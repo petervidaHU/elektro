@@ -1,7 +1,15 @@
 # Power-defence: game design
 
 Status: **design + implementation plan** (design 2026-11-16, plan 2026-12-03).
-See the plan's Decisions (Q27) and §4 (*M6*); the buildable plan is §7. Task IDs in this document use the prefix `PD`.
+See the plan's Decisions (Q27); the buildable plan is §7.
+
+> **Standalone, not part of the roadmap** (decided 2026-12-03). This document is
+> self-contained: the game's milestones (PD-M1, PD-M2), tasks and open questions
+> (Q30–Q32) are tracked here only, not in `ROADMAP.md` or the plan's §4/§5. The
+> game does not block and does not wait for the roadmap milestones; only PD8
+> (dawn) needs the measurement simulator. All app-wide rules (`CLAUDE.md`:
+> electrical correctness, reference-data process, i18n, touch-only, roles) still
+> apply. Task IDs in this document use the prefix `PD`.
 
 A practice mode inside the elektro app where the student defends a plot (a
 warehouse against zombies) by planning and running its electrical installation.
@@ -206,10 +214,10 @@ phone and watch whether they calculate or guess. Only then build PD4.
 
 ### 7.5 Acceptance tests
 
-- **Slice (M6a):** a student opens the game on a phone viewport, builds a
+- **PD-M1, slice (PD1, PD2, PD3, PD5):** a student opens the game on a phone viewport, builds a
   circuit with a lamp and a turret by touch only, answers the prediction, sees
   the server's verdict with the worked calculation, and the topic shows progress.
-- **MVP (M6):** the same, then survives a night (resetting a tripped breaker by
+- **PD-M2, MVP (PD4, PD6):** the same, then survives a night (resetting a tripped breaker by
   tap), and the run appears in History. A tier-3 level shows "Hamarosan" while
   its tables are unverified.
 
@@ -246,5 +254,5 @@ data and the simulator.
 | Q28 | Theme: warehouse vs. zombies, or something milder? | **Decided 2026-11-16:** zombies for now; may change later |
 | Q29 | Rendering library | **Decided 2026-11-16:** **PixiJS** (renderer only); the game loop and state are our own code |
 | Q30 | Does game play count towards mastery, or only towards "started/practising"? | **Open.** Default: only correct predictions count as solved tasks (stored as practice attempts, §7.3) |
-| Q31 | Can the MVP start before the measurement simulator (M5)? Only PD8 (dawn) needs it | **Open.** Proposed: yes; build the slice (PD1–PD3, PD5) now, M6 stays after M5 only for PD8 |
+| Q31 | Is the game scheduled on the roadmap (after the simulator)? | **Decided 2026-12-03:** no, it is a standalone track with its own milestones (PD-M1, PD-M2); only PD8 waits for the simulator |
 | Q32 | Who checks a level's job-spec values (class B, §7.1) before students see it? | **Open.** Default: levels are files reviewed by a teacher; until then their student visibility follows the existing `allowUnapprovedDrafts` setting |
