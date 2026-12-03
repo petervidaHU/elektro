@@ -1,59 +1,79 @@
 ---
 title: Érintésvédelmi osztályok
-summary: Az I., II. és III. érintésvédelmi osztály jelentése, a jelölésük, és az, hogy mit jelent ez a készülék bekötésénél.
+summary: A villamos készülékek 0., I., II. és III. érintésvédelmi osztálya, jelölésük, és mit jelent ez a készülék bekötésénél.
 verify:
-  - "I. osztály: a védelem az alapszigetelésen túl a készülék testének védővezetőre kötésére épül; II. osztály: kettős vagy megerősített szigetelés, védővezető nélkül; III. osztály: SELV-táplálás – MSZ EN 61140 szerkezete szerint; szakmai alapismeret, forrásból nem ellenőriztem, az oktatónak kell megerősítenie"
-  - "Az I. osztály jele a védőföld jel, a II. osztályé két egymásba rajzolt négyzet, a III. osztályé egy rombuszba írt római három – szakmai alapismeret; forrásból nem ellenőriztem, az oktatónak kell megerősítenie"
+  - "0. osztály: csak alapszigetelés, védővezető-csatlakozás nincs; az EU-ban nem engedélyezett, saját jele nincs – de.wikipedia: Schutzklasse (Elektrotechnik); Wikipedia: Appliance classes"
+  - "I. osztály: az érinthető vezetőképes részek a védővezetőhöz csatlakoznak; zöld-sárga védővezető – de.wikipedia: Schutzklasse (Elektrotechnik); Wikipedia: Appliance classes"
+  - "II. osztály: kettős vagy megerősített szigetelés, nem kell védőföldelés; jele két egymásba rajzolt négyzet – Wikipedia: Appliance classes"
+  - "III. osztály: SELV- (vagy PELV-) forrásról táplálható – Wikipedia: Appliance classes; de.wikipedia: Schutzklasse (Elektrotechnik)"
+  - "HIÁNYZIK: a III. érintésvédelmi osztály rajzjele (rombuszba írt III) és az I. osztályú készülék védőföldelési kapcsának jele – IEC 60417 (forrás nem olvasva)"
+  - "A projektvizsgán az érintésvédelmi hiba érvénytelen vizsgát jelent – docs/THEORY_TOC.md (shock-protection témakör)"
 ---
 
 :::goals
-- Meg tudod nevezni az I., II. és III. érintésvédelmi osztály lényegét.
-- Fel tudod ismerni a jelölésüket a készüléken.
-- Tudod, mit kell csinálnod a bekötésnél az egyes osztályoknál.
+- Ismered a négy érintésvédelmi osztályt és a különbségüket.
+- Felismered a II. osztályú készülékek jelölését.
+- Tudod, hogyan kell bekötni az I. és a II. osztályú készüléket.
+- Tudod, melyik osztályhoz milyen táplálás kell.
 :::
 
-## Mi az érintésvédelmi osztály?
+## Mit mutat az érintésvédelmi osztály?
 
-Az **érintésvédelmi osztály** azt mondja meg, **hogyan védi a készülék a használóját** az áramütéstől. A gyártó besorolja a készüléket, a besorolás a típustáblán vagy a készüléken látható. Három osztály van, és az osztálytól függ, mit kell tenned a **bekötésnél**.
+Az érintésvédelmi osztály azt mutatja meg, hogyan oldja meg a **készülék** a hibavédelmet, vagyis mi akadályozza meg, hogy egy belső szigetelési hiba esetén a megérinthető részek veszélyes feszültség alá kerüljenek. Ebből következik, hogyan kell a készüléket a hálózatra kötni.
+
+## 0. osztály
+
+A 0. osztályú készüléknek csak **alapszigetelése** van, és nincs védővezető-csatlakozása. Ha az alapszigetelés meghibásodik, a fémháza feszültség alá kerülhet, és semmi nem kapcsolja le.
+
+A 0. osztályú készülék az Európai Unióban **nem engedélyezett**, saját jele nincs. Régi berendezésekben még találkozhatsz vele: ilyen készüléket nem szabad újra üzembe helyezni.
 
 ## I. osztály
 
-Az I. osztályú készüléknek alapszigetelése van, de a **fém burkolatát védővezetőre kell kötni**. Ha az alapszigetelés meghibásodik, és a burkolat feszültség alá kerül, a védővezetőn hibaáram folyik, és a védőkészülék lekapcsol (önműködő lekapcsolás).
+Az I. osztályú készülékben az alapszigetelés mellett a **megérinthető fémrészek** a **védővezetőhöz** csatlakoznak. A hibavédelmet a védővezető és a hálózat védelmi eszköze együtt adja: testzárlatkor a hibaáram a védővezetőn folyik, és a kismegszakító vagy az ÁVK lekapcsol.
 
-- **Jele:** a **védőföld jel** (földjel) a készüléken, vagy a védővezető csatlakozásánál.
-- **Bekötés:** a **védővezető (zöld-sárga) bekötése kötelező**. Háromeres a csatlakozó (fázis, nulla, védővezető).
-- **Példa:** fém házú mosógép, hűtőszekrény, vasaló.
+Bekötése:
+
+- a csatlakozózsinór **háromeres** (egyfázisú készüléknél fázis, nulla, védővezető), a védővezető **zöld-sárga**,
+- a dugó **védőérintkezős**, és csak védőérintkezős dugaszolóaljzatba szabad csatlakoztatni,
+- fix bekötésnél a zöld-sárga vezetőt a készülék védőföldelési kapcsára kell kötni.
+
+Ilyen a legtöbb fémházas készülék: mosógép, villanytűzhely, vízmelegítő, sok lámpatest.
 
 ## II. osztály
 
-A II. osztályú készüléken **kettős vagy megerősített szigetelés** van, ezért védővezető **nincs és nem is kell**.
+A II. osztályú készüléknek **kettős vagy megerősített szigetelése** van. A hibavédelmet maga a szigetelés adja, ezért **nem kell** a védővezetőhöz kötni.
 
-- **Jele:** **két egymásba rajzolt négyzet**.
-- **Bekötés:** védővezető nincs, a csatlakozó kétpólusú (fázis és nulla). A készülék fém részeit **nem szabad** védővezetőre kötni.
-- **Példa:** sok kisebb háztartási gép, hajszárító, villamos fúrógép műanyag házzal.
+- Jelölése két, egymásba rajzolt **négyzet** (⧈).
+- Csatlakozózsinórja általában **kéteres**, dugója védőérintkező nélküli.
+- Ha a II. osztályú készüléket fixen kötöd be, és a vezetékben van védővezető, azt nem kötöd a készülékre, hanem szigetelten lezárod.
+
+Ilyenek a kézi elektromos szerszámok többsége, a hajszárítók, porszívók, sok kis háztartási készülék.
 
 ## III. osztály
 
-A III. osztályú készüléket **SELV törpefeszültségről** táplálják, így az érintés általában nem veszélyes.
+A III. osztályú készüléket **törpefeszültségű, SELV- vagy PELV-forrásról** kell táplálni (például biztonsági transzformátorról vagy SELV-tápegységről). A hibavédelmet a kis feszültség adja.
 
-- **Jele:** **rombuszba írt római három**.
-- **Bekötés:** a készüléket csak a **biztonsági törpefeszültségű** forrásról (biztonsági transzformátor, akkumulátor) szabad táplálni.
-- **Példa:** biztonsági törpefeszültségű lámpa, amelyet biztonsági transzformátor táplál.
+A III. osztályú készüléket **nem szabad** közvetlenül a 230 V-os hálózatra kötni, és olyan forrásról sem, amely nem biztosít biztonsági elválasztást.
 
-## Összehasonlítás
+:::example
+Egy mennyezeti lámpatest dobozán a két egymásba rajzolt négyzet jele látható. A falból háromeres vezeték (barna, kék, zöld-sárga) jön ki. Hogyan kötöd be?
 
-- **I. osztály:** alapszigetelés + védővezető. **Védővezető kötelező.**
-- **II. osztály:** kettős szigetelés. **Védővezető nincs.**
-- **III. osztály:** törpefeszültség. **Csak SELV-forrásról.**
+1. A jel szerint a lámpatest II. osztályú, nem kell védővezető.
+2. A barnát a fázis-, a kéket a nullakapocsra kötöd.
+3. A zöld-sárga vezetőt nem kötöd a lámpatestre, hanem szigetelten, sorkapoccsal lezárod, hogy egy későbbi I. osztályú lámpatesthez felhasználható maradjon.
+:::
 
 :::safety
-Az I. osztályú készüléket **soha nem szabad védővezető nélkül** üzemeltetni (például a védővezető levágásával vagy átalakító adapterrel, amely nem vezeti tovább). A II. osztályú készülék védővezetője nem kell, de ha a készülék sérül (a ház eltörik, a szigetelés lehorzsolódik), a védelem megszűnik, és a készüléket ki kell vonni a használatból.
+- I. osztályú készüléket csak védővezetővel szabad üzemeltetni. A védőérintkező nélküli hosszabbító vagy elosztó használata megszünteti a hibavédelmet.
+- A védővezetőt soha ne kösd a nullavezetőre, és ne használd fázis- vagy nullavezetőként.
+- II. osztályú készülék burkolatát ne bontsd meg, és ne pótold fém alkatrésszel: a hibavédelmet a burkolat adja.
+- Bekötés előtt mindig feszültségmentesítsd az áramkört.
 :::
 
 :::mistake
-„Minden fém házú készüléket földelni kell.” Nem: a II. osztályú fém burkolatú készüléken a fém rész nincs bekötve, mert a kettős szigetelés végig elválasztja a használótól. Csak az I. osztályú készüléket kell védővezetőre kötni.
+Gyakori hiba, hogy egy II. osztályú készülék fémfelületét (például díszlécet) a védővezetőre kötik, vagy egy I. osztályú készüléket kéteres zsinórral kötnek be, „mert úgy is működik”. Az I. osztályú készülék védővezető nélkül hiba esetén életveszélyes.
 :::
 
 :::exam
-A projektvizsgán az érintésvédelmi hiba érvénytelen vizsgát jelent. Tipikus hiba: az I. osztályú készülék védővezetőjét nem kötötték be, vagy a II. osztályú készüléket védővezetőre kötötték. A vizsgán az osztályt a jele alapján kell felismerni.
+A projektvizsgán az érintésvédelmi hiba (például bekötetlen vagy rosszul bekötött védővezető) érvénytelen vizsgát jelent. Minden bekötésnél ellenőrizd a készülék érintésvédelmi osztályát és a védővezető helyes bekötését.
 :::

@@ -1,51 +1,71 @@
 ---
 title: A földelés alapfogalmai
-summary: Mi a földelő, a földelővezető, a védővezető és a fő földelősín, és mi a különbség az üzemi és a védőföldelés között.
+summary: Mi a földelő, a földelővezető, a védővezető és a fő földelősín, mi a különbség az üzemi és a védőföldelés között, és mekkora keresztmetszetű védővezető kell.
 verify:
-  - "A földelés fogalmai (földelő, földelővezető, védővezető, fő földelősín) – MSZ HD 60364-1 definíciói szerint; szakmai alapismeret, forrásból nem ellenőriztem, az oktatónak kell megerősítenie"
-  - "A védővezető színe zöld-sárga, a nullavezetőé kék – szakmai alapismeret; forrásból nem ellenőriztem, az oktatónak kell megerősítenie"
+  - "Földelő: szigeteletlen, villamosan vezető elem, a földelőrendszer része, a földdel közvetlen érintkezésben – de.wikipedia: Erder (Elektroinstallation)"
+  - "Védővezető: a PE-, a PEN-vezető és az EPH-vezető közös gyűjtőneve; PE-vezető: a hibavédelem céljára a villamos szerkezetek testére csatlakozó vezető – MEE VÉT kézikönyv II.16. táblázat, 349. o."
+  - "Fő földelősín (MEB) / fő földelőkapocs (MET); a fő földelősínt megfelelő földelőn keresztül földpotenciálra kell rögzíteni; minden vezetéket külön oldható kötéssel kell rá rögzíteni – MEE VÉT kézikönyv, 308. és 310. o."
+  - "Üzemi földelés: az üzemszerűen áramot vezető pontok földhöz viszonyított potenciáljának rögzítése; védőföldelés: az üzemszerűen feszültség alatt nem álló fémrészek földelése – MEE VÉT kézikönyv, 351. o."
+  - "Védővezető legkisebb keresztmetszete: fázisvezető ≤ 16 mm² → azonos; ≤ 35 mm² → 16 mm²; > 35 mm² → legalább a fele – de.wikipedia: Schutzleiter (DIN VDE 0100-540, harmonizált HD 60364-5-54)"
+  - "Zöld-sárga szín csak védővezetőre (és PEN-re) használható – de.wikipedia: Schutzleiter"
+  - "HIÁNYZIK: a külön (kábelen kívül) szerelt védővezető legkisebb keresztmetszete (mechanikai védelemmel / anélkül) – MSZ HD 60364-5-54, 543.1.3"
 ---
 
 :::goals
-- Meg tudod nevezni a földelés részeit: földelő, földelővezető, védővezető, fő földelősín.
+- Ismered a földelőrendszer elemeit és elnevezésüket.
 - Meg tudod különböztetni az üzemi és a védőföldelést.
-- Érted, mit jelent a földelési ellenállás.
+- Tudod, mi a fő földelősín feladata.
+- Ki tudod választani a védővezető legkisebb keresztmetszetét a fázisvezetőhöz.
 :::
 
-## Mi a földelés?
+## A földelőrendszer elemei
 
-A **földelés** a villamos berendezés valamely pontjának **szándékos, vezetőképes összekötése a földdel**. A földet vezetőnek tekintjük: nagy kiterjedése miatt a benne folyó áram sehol nem okoz észrevehető feszültségesést, és a potenciálja gyakorlatilag nulla.
+Egy épület földelőrendszere a következő elemekből áll:
 
-A földelésnek két célja lehet, ennek megfelelően kétféle földelést különböztetünk meg.
+- **Földelő:** a földben elhelyezett, **szigeteletlen**, villamosan vezető elem (rúd, szalag, az alapba betonozott acél), amely közvetlenül érintkezik a talajjal. Ezen keresztül jut az áram a földbe.
+- **Földelővezető:** a földelőt a fő földelősínnel összekötő vezető.
+- **Fő földelősín** (fő földelőkapocs): az épület földelőrendszerének központi csatlakozási pontja. Ide fut be a földelővezető, ide csatlakoznak a védővezetők és az egyenpotenciálra hozó (EPH) vezetők. A fő földelősínt megfelelő földelőn keresztül a földhöz kell kötni, és minden vezetőt **külön-külön, oldható kötéssel** kell rá rögzíteni, hogy mérés céljából egyenként leválaszthatók legyenek.
+- **Védővezető:** a gyűjtőneve a PE-, a PEN- és az EPH-vezetőnek.
+- **PE-vezető:** a hibavédelem céljára a készülékek, elosztók testére csatlakozó vezető.
+
+[Ábra: épület földelőrendszere. A földbe fektetett földelő, földelővezetővel a fő földelősínhez kötve; a sínre csatlakozik a betáplálás PEN-vezetője, az elosztó PE-vezetője, a víz- és gázvezeték EPH-vezetője.]
 
 ## Üzemi és védőföldelés
 
-- **Üzemi földelés:** a hálózat egy pontjának (például a transzformátor csillagpontjának) földelése. A hálózat működéséhez tartozik, és meghatározza a hálózati rendszert (TN, TT).
-- **Védőföldelés:** a berendezések fém testének földelése, az emberi élet védelmére. Hiba esetén ezen keresztül folyik a hibaáram.
+A földelésnek két, különböző célú fajtája van:
 
-## A földelés részei
+- **Üzemi földelés:** a villamos rendszer egy **üzemszerűen áramot vezető** pontját (jellemzően a transzformátor csillagpontját) köti a földhöz. Célja, hogy a rendszer potenciálját a földhöz képest rögzítse. Ez az elosztóhálózat feladata.
+- **Védőföldelés:** a berendezések **üzemszerűen feszültség alatt nem álló** fémrészeit (testeit) köti a földhöz. Célja az érintésvédelem: hiba esetén a test potenciálja a föld potenciálja közelében maradjon, és a hibaáram lefolyhasson.
 
-1. **Földelő:** a földdel közvetlenül érintkező fém vezető rész, amely a hibaáramot a földbe vezeti. Lehet földbe vert rúd, a földbe fektetett szalag, vagy az épület alapjában elhelyezett vezető.
-2. **Földelővezető:** a földelőt a fő földelősínnel (földelő csatlakozóval) összekötő vezető.
-3. **Fő földelősín:** az a gyűjtősín, amelyhez a földelővezető, a védővezetők és az egyenpotenciálra hozó vezetők csatlakoznak. Az épület fő védőcsomópontja.
-4. **Védővezető (PE):** a berendezések fém testét köti a fő földelősínhez (:term[védővezető]{id=protective-conductor}). Színe **zöld-sárga**.
+TN-rendszerben a testek a védővezetőn keresztül a földelt csillagponthoz kapcsolódnak, a fő földelősín földelése pedig az épület potenciálját is a földhöz köti. TT-rendszerben a védőföldelés közvetlenül a hibavédelem része.
 
-A hibaáram útja testzárlatnál: fázisvezető → hibahely → védővezető → (fő földelősín) → a tápforrás földelt pontja vagy földelő → vissza a tápforráshoz.
+## A védővezető keresztmetszete
 
-## A földelési ellenállás
+A védővezetőnek testzárlatkor a teljes hibaáramot el kell bírnia, amíg a védelem lekapcsol. Ezért a keresztmetszete a fázisvezetőéhez igazodik. A kábelben, a fázisvezetővel együtt vezetett védővezető legkisebb keresztmetszete (azonos anyagnál):
 
-A földelő és a távoli föld közötti ellenállás a **földelési ellenállás** (:term[földelési ellenállás]{id=earth-resistance}). Minél kisebb, annál jobban vezeti a földelő a hibaáramot a földbe, és annál kisebb feszültség alakul ki a földelő környezetében.
+- ha a fázisvezető legfeljebb **16 mm²**: a védővezető **ugyanakkora**, mint a fázisvezető,
+- ha a fázisvezető **16 mm² felett, legfeljebb 35 mm²**: a védővezető legalább **16 mm²**,
+- ha a fázisvezető **35 mm² felett**: a védővezető legalább a fázisvezető **fele**.
 
-A földelési ellenállás nem állandó: a talaj nedvességétől, hőmérsékletétől és összetételétől függ. Ezért kell a földelést rendszeresen mérni (a mérésről a Mérés modulban lesz szó).
+:::example
+Mekkora védővezető kell a következő fázisvezetőkhöz?
+
+1. 2,5 mm² fázis: 2,5 mm² védővezető.
+2. 25 mm² fázis: 16 mm² védővezető.
+3. 70 mm² fázis: legalább 35 mm² védővezető.
+:::
+
+A védővezető színe **zöld-sárga**. Ez a színkombináció **csak** védővezetőre (és PEN-vezetőre) használható, semmi másra.
 
 :::safety
-A földelés és a védővezető folytonossága a **hibavédelem alapja**. Egy megszakadt, lazán csatlakozó vagy korrodált védővezető-kötés nem látszik, a készülék közben működik, de a védelem nem működik. Szereléskor minden védővezető-csatlakozást szorosan, szakszerűen kell kialakítani, és a zöld-sárga vezetőt **csak védővezetőként** szabad használni.
+- A földelővezetőt és a fő földelősín kötéseit csak feszültségmentesített berendezésen szabad bontani. Üzemelő berendezésben a földelővezető megszakítása a testek védelmét is megszünteti.
+- Zöld-sárga vezetőt soha ne használj fázis- vagy nullavezetőként, még ideiglenesen sem.
 :::
 
 :::mistake
-„A védővezető is vezeti az üzemi áramot, mint a nulla.” Nem: a védővezetőn normál üzemben **nem folyik áram**. Csak hiba esetén vezeti a hibaáramot. Ha a védővezetőn üzemi áram folyna, az hibát jelez (például a nulla és a védővezető összekötése a szétválasztás után).
+Gyakori hiba, hogy a földelést és a nullavezetőt azonosnak tekintik, „mert mindkettő földpotenciálon van”. A nullavezető üzemi áramot vezet, a védővezető csak hibaáramot. A szétválasztás után a kettőt összekötni tilos.
 :::
 
 :::exam
-A IV. részben gyakori kérdés a földelés részeinek megnevezése és a védővezető szerepe. A fő földelősín és a földelővezető különbségét is kérdezik.
+A vizsgán kérdés lehet a földelőrendszer elemeinek megnevezése, az üzemi és a védőföldelés különbsége, és a védővezető keresztmetszetének kiválasztása.
 :::

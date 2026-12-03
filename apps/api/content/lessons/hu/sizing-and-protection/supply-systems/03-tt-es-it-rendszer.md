@@ -1,49 +1,80 @@
 ---
 title: TT- és IT-rendszer
-summary: A TT- és az IT-rendszer felépítése és alkalmazása, és az, hogy a védelem szempontjából miben különböznek a TN-rendszerektől.
+summary: A TT- és az IT-rendszer felépítése, hol alkalmazzák őket, és mi következik belőlük a hibavédelemre: miért kell TT-rendszerben ÁVK, és miért nem kapcsol le az IT-rendszer az első hibánál.
 verify:
-  - "A TT-rendszerben a hibaáram útja a föld, ezért a hurokimpedancia nagy; a védelem jellemzően ÁVK-val oldható meg – szakmai alapismeret; forrásból nem ellenőriztem, az oktatónak kell megerősítenie"
-  - "Az IT-rendszerben az első testzárlat nem okoz lekapcsolást, szigetelés-ellenőrző készülék szükséges – szakmai alapismeret; forrásból nem ellenőriztem, az oktatónak kell megerősítenie"
-  - "HIÁNYZIK: az IT-rendszer alkalmazási területei (pl. kórházi operációs helyiségek, folyamatos üzemű ipar) és az erre vonatkozó szabályozás – az oktatónak kell kiegészítenie"
-  - "HIÁNYZIK: a TT-rendszer földelési ellenállására vonatkozó feltétel (érintési feszültség határ és ÁVK névleges kioldó árama) – MSZ HD 60364-4-41 – az oktatónak kell kiegészítenie"
+  - "TT: a táplálás közvetlenül földelt, a fogyasztói berendezés testei a táplálás földelésétől független, saját földelőhöz csatlakoznak – Wikipedia: Earthing system; MEE VÉT kézikönyv, 351. o."
+  - "TT-rendszerben a túláramvédelem gyors működéséhez szükséges nagy hibaáram általában nem jön létre, ezért ÁVK-t alkalmaznak – Wikipedia: Earthing system; de.wikipedia: TT-System"
+  - "TT-rendszer ÁVK-val: R_A · IΔn ≤ 50 V; 30 mA-nél R_A < 1667 Ω, 300 mA-nél < 167 Ω – de.wikipedia: TT-System (a képlet a forrásból kiolvasható példával); U_L = 50 V AC – MEE VÉT kézikönyv, 349. o."
+  - "IT: a táplálás a földtől elszigetelt vagy nagy impedancián át földelt; az első hiba nem okozhat lekapcsolást; szigetelésfigyelő folyamatosan méri a vezetők földhöz képesti ellenállását; második hibánál önműködő lekapcsolás kell; alkalmazás: kórházi műtők – de.wikipedia: IT-System (Elektrotechnik); Wikipedia: Earthing system"
+  - "Lekapcsolási idő TT-rendszerben, legfeljebb 32 A-es végáramkör, U₀ ≤ 230 V: 0,2 s – MEE VÉT kézikönyv II.17. táblázat, 353. o."
+  - "Példa (R_A = 20 Ω, R_B = 2 Ω: 10,5 A, 210 V) – számított, szemléltető értékek"
 ---
 
 :::goals
-- Le tudod írni a TT- és az IT-rendszer felépítését.
-- Meg tudod magyarázni, miért más a hibaáram útja a TT-rendszerben, mint a TN-ben.
-- Tudod, miért igényel külön figyelmet az első testzárlat az IT-rendszerben.
+- Fel tudod rajzolni a TT- és az IT-rendszer felépítését.
+- Megérted, miért kicsi a hibaáram TT-rendszerben, és miért kell ott áram-védőkapcsoló.
+- Ki tudod számítani a TT-rendszer földelési ellenállásának felső határát ÁVK esetén.
+- Tudod, mi történik az IT-rendszerben az első és a második hibánál.
 :::
 
-## TT-rendszer: két külön földelés
+## A TT-rendszer felépítése
 
-A TT-rendszerben a tápforrás közvetlenül földelve van (az első **T**), és a fogyasztók fém teste is közvetlenül földelve van, **a tápforrás földelésétől függetlenül** (a második **T**). A két földelés között nincs fémes összeköttetés: csak a talaj köti össze őket.
+A TT-rendszerben a transzformátor csillagpontja **közvetlenül földelt** (üzemi földelés, ellenállása R_B). A fogyasztói berendezés testeit viszont nem a csillagponthoz, hanem egy **saját, független földelőhöz** kötik (védőföldelés, ellenállása R_A). A táplálás és a testek között tehát nincs fémes összeköttetés: a hibaáram csak a **földön keresztül** tud visszajutni a transzformátorhoz.
 
-Testzárlatnál ezért a hibaáram a fázisvezetőn megy a hibahelyre, onnan a **védővezetőn** (PE) a fogyasztó **saját földelőjébe**, majd a talajon át jut vissza a tápforrás földeléséhez. A talajon átfolyó áram útja nagy ellenállású, ezért a hibaáram sokkal kisebb, mint a TN-rendszerben.
+[Ábra: TT-rendszer. Transzformátor földelt csillagponttal (R_B), L1, L2, L3, N vezető; a fogyasztó fémháza PE-vezetővel egy külön földelőhöz (R_A) kötve. A hibaáram útja: fázis → testzárlat → PE → R_A → föld → R_B → csillagpont.]
 
-## Mi következik ebből a védelemre?
+## Miért kell TT-rendszerben ÁVK?
 
-A kis hibaáramot a kismegszakító vagy a biztosító gyakran nem érzékeli: lehet, hogy nem kapcsol le, miközben a burkolaton veszélyes feszültség áll. Ezért a TT-rendszerben a hibavédelmet általában **áram-védőkapcsolóval** (:term[ÁVK]{id=rcd}) oldjuk meg, amely már kis hibaáramra is gyorsan lekapcsol. A földelő ellenállása a megbízható működés feltétele, ezért rendszeresen mérni kell.
+Testzárlatkor a hibaáramot a két földelési ellenállás korlátozza, amelyek a vezetékek ellenállásánál jóval nagyobbak.
 
-A TT-rendszer jellemzően ott fordul elő, ahol az épület saját földelővel rendelkezik, és a közcélú hálózat nem biztosít védővezetőt.
+:::example
+TT-rendszer: a fogyasztó földelőjének ellenállása R_A = 20 Ω, az üzemi földelésé R_B = 2 Ω. Egy készüléken testzárlat keletkezik.
 
-## IT-rendszer: a tápforrás nincs földelve
+1. A hibaáram: I_f = U₀ / (R_A + R_B) = 230 V / (20 Ω + 2 Ω) ≈ 10,5 A.
+2. A test feszültsége a földhöz képest: U_t = I_f · R_A = 10,5 A · 20 Ω = 210 V.
+3. A 10,5 A egy 16 A-es kismegszakítót **egyáltalán nem** old ki, a test tartósan életveszélyes feszültségen marad.
+:::
 
-Az IT-rendszerben a tápforrás **nincs földelve**, vagy csak nagy impedancián keresztül. A fogyasztók fém teste földelve van.
+A túláramvédelem gyors működéséhez nagy zárlati áram kellene, ezt TT-rendszerben gyakorlatilag nem lehet elérni. Ezért a TT-rendszer hibavédelmét **áram-védőkapcsolóval** oldják meg: az ÁVK már néhány tized amperes hibaáramnál kiold.
 
-Ha egy aktív vezető a testtel érintkezik (**első testzárlat**), a hibaáram útja nem záródik zárt hurokban, ezért csak nagyon kis áram folyik, és a berendezés **tovább működik**. Ez az előnye: az első hiba nem okoz üzemszünetet, és a testen sem alakul ki veszélyes feszültség.
+A feltétel: a test feszültsége a kioldóáramnál sem haladhatja meg a megengedett 50 V-os érintési feszültséget:
 
-A hátránya, hogy az első hibát észre kell venni és meg kell szüntetni, mielőtt egy **második hiba** is bekövetkezne egy másik fázison: akkor ugyanis a két testzárlat együtt zárlatot alkot, amelyet a védőkészüléknek kell lekapcsolnia. Ezért az IT-rendszerben **szigetelés-ellenőrző készülék** (szigetelési ellenállást folyamatosan figyelő műszer) figyeli az állapotot, és jelez az első hibánál.
+`R_A · IΔn ≤ 50 V`
 
-## Összehasonlítás
+- R_A: a földelő és a védővezető ellenállásának összege, Ω,
+- IΔn: az ÁVK névleges kioldó különbözeti árama, A.
 
-- **TN:** a hibaáram fémes hurkon folyik, nagy; kismegszakító, biztosító is lekapcsol.
-- **TT:** a hibaáram a talajon át záródik, kicsi; a védelem általában ÁVK.
-- **IT:** az első hiba kis áramot okoz, nincs lekapcsolás; szigetelés-ellenőrzés szükséges, a második hibánál a védőkészülék kapcsol.
+:::example
+Mekkora lehet legfeljebb a földelési ellenállás 30 mA-es, illetve 300 mA-es ÁVK esetén?
+
+1. 30 mA-nél: R_A ≤ 50 V / 0,03 A ≈ 1667 Ω.
+2. 300 mA-nél: R_A ≤ 50 V / 0,3 A ≈ 167 Ω.
+:::
+
+Az ÁVK-nak emellett a megengedett időn belül ki is kell oldania: TT-rendszerben, legfeljebb 32 A-es végáramkörben, 230 V-os fázisfeszültségnél a leghosszabb lekapcsolási idő **0,2 s**.
+
+## Az IT-rendszer
+
+Az IT-rendszerben a táplálás aktív részei **el vannak szigetelve a földtől**, vagy egy pontjuk **nagy impedancián** át földelt. A fogyasztói testek földelve vannak.
+
+**Első hiba:** ha egy fázis testzárlatot kap, a hibaáramnak nincs zárt útja vissza a táplálásba (csak a vezetékek kis kapacitásán át folyik elhanyagolható áram). Ezért az első hiba **nem okozhat lekapcsolást**: a berendezés tovább üzemel. Ez az IT-rendszer legnagyobb előnye.
+
+Az első hibát egy **szigetelésfigyelő** készülék jelzi: folyamatosan méri a vezetők földhöz képesti ellenállását, és hiba esetén fény- és hangjelzést ad. Az első hibát a lehető leghamarabb meg kell keresni és ki kell javítani.
+
+**Második hiba:** ha egy másik fázison is testzárlat keletkezik, a két hiba között zárlati kör alakul ki. Ekkor már **önműködő lekapcsolás** szükséges, ugyanúgy, mint egy TN-rendszerben.
+
+Az IT-rendszert ott alkalmazzák, ahol az áramszünet életveszélyt vagy súlyos kárt okozna, például a **kórházi műtőkben**.
 
 :::safety
-A TT-rendszerben a készülékek védővezetőjét **mindig a saját földelőhöz** kell kötni, és az ÁVK-t rendszeresen ki kell próbálni a próbagombbal. Az IT-rendszerben az első hibát nem szabad figyelmen kívül hagyni, akkor sem, ha „minden működik”: a második hiba már életveszélyes lehet.
+- TT-rendszerben a hibavédelem az ÁVK-n és a védőföldelés kis ellenállásán múlik. ÁVK nélkül, vagy túl nagy földelési ellenállással a testek tartósan életveszélyes feszültségen maradhatnak, miközben a biztosíték nem old ki.
+- IT-rendszerben az első hiba után a berendezés tovább üzemel, de a második hiba már zárlatot okoz. A szigetelésfigyelő jelzését soha ne hagyd figyelmen kívül.
+- Bármelyik rendszerben a hibakeresés és a javítás csak feszültségmentesített berendezésen végezhető.
+:::
+
+:::mistake
+Gyakori hiba azt gondolni, hogy a TT-rendszerben a „földelés” elég a védelemhez. A példában a jól megépített, 20 Ω-os földelés mellett is 210 V marad a testen. A földelés csak az ÁVK-val együtt véd.
 :::
 
 :::exam
-A vizsgán gyakran kell megnevezni a három rendszer hibaáramának útját és azt, melyik védelem lép működésbe: TN-nél a túláramvédelem, TT-nél jellemzően az ÁVK, IT-nél az első hibánál a szigetelés-ellenőrző jelez.
+A vizsgán kérdés lehet a TT- és IT-rendszer felépítése, az, hogy miért kell TT-rendszerben ÁVK, és mi a szigetelésfigyelő szerepe.
 :::

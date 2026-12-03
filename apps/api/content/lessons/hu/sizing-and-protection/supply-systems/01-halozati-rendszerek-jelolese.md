@@ -1,59 +1,69 @@
 ---
 title: A hálózati rendszerek betűjelei
-summary: Mit jelent a TN, TT és IT jelölés, és mi a különbség az N-, a PE- és a PEN-vezető között.
+summary: Mit jelent a TN, a TT és az IT jelölés első és második betűje, mit jelent a -C, -S és -C-S kiegészítés, és mi a különbség az N-, a PE- és a PEN-vezető között.
 verify:
-  - "A hálózati rendszerek betűjelei: első betű a tápforrás (transzformátor) földeléséhez, második betű a berendezés testének földeléséhez való viszonyt jelöli; T = közvetlen földelés, I = nincs földelve vagy nagy impedancián keresztül, N = a test a tápforrás földelt pontjához csatlakozik – szakmai alapismeret; forrásból nem ellenőriztem, az oktatónak kell megerősítenie"
-  - "C = nullavezető és védővezető egyesítve (PEN), S = külön vezető – szakmai alapismeret; forrásból nem ellenőriztem, az oktatónak kell megerősítenie"
-  - "HIÁNYZIK: a PEN-vezető legkisebb megengedett keresztmetszete és a mechanikai védelmével kapcsolatos előírások (MSZ HD 60364-5-54) – az oktatónak kell kiegészítenie"
+  - "1. betű: T = egy ponton közvetlenül földelt, I = a földtől elszigetelt vagy impedancián keresztül földelt; 2. betű: T = a testek közvetlenül a földhöz csatlakoznak, N = a testek az energiaellátó rendszer földelt pontjához csatlakoznak; S = külön védővezető, C = közös PEN-vezető – MEE VÉT kézikönyv VII. fejezet, 351. o."
+  - "N: üzemi nullavezető (csak üzemi áramokat vezethet), PE: védővezető (csak testzárlati áramokat vezethet), PEN: közösített nullavezető (mindkettőt vezetheti) – MEE VÉT kézikönyv, 352. o. (II.21. ábra)"
+  - "TT: földeléses rendszer védőföldeléssel; IT: szigetelt rendszer védőföldeléssel – MEE VÉT kézikönyv, 351. o.; Wikipedia: Earthing system"
 ---
 
 :::goals
-- Meg tudod mondani, mit jelent a hálózati rendszer jelölésének első és második betűje.
-- Különbséget tudsz tenni az N-, a PE- és a PEN-vezető között.
-- Tudod, miért fontos, hogy melyik vezető mire való.
+- Ismered a hálózati rendszerek jelölésének felépítését.
+- Meg tudod mondani, mit jelent az első és a második betű.
+- Tudod, mit jelent a TN-rendszerek -C, -S és -C-S kiegészítése.
+- Meg tudod különböztetni az N-, a PE- és a PEN-vezetőt.
 :::
 
-## Miért kell hálózati rendszert megnevezni?
+## Miért fontos a hálózati rendszer?
 
-Az áramütés elleni védelem azon múlik, **hogyan van földelve** a tápforrás és a fogyasztó fém teste. Ha egy készülék burkolata hiba miatt feszültség alá kerül, a hibaáram útja a hálózati rendszertől függ. Ettől függ, hogy mi kapcsolja le a hibát, és mennyi idő alatt. Ezért a villamos hálózatokat rendszerekbe soroljuk, és két-három betűvel jelöljük őket.
+A hálózati rendszer (földelési rendszer) azt írja le, hogyan kapcsolódik a földhöz a **táplálás** (a transzformátor csillagpontja) és a **fogyasztói berendezés testei** (a készülékek, elosztók fémburkolatai). Ettől függ, milyen úton folyik a hibaáram egy testzárlatkor, mekkora lesz, és ezért milyen védelem kapcsolja le a hibát. Mielőtt egy berendezés érintésvédelmét megtervezed vagy ellenőrzöd, tudnod kell, milyen rendszerről táplálják.
 
-## Az első betű: a tápforrás földelése
+## Az első betű: a táplálás és a föld
 
-Az első betű azt mondja meg, hogyan viszonyul a **tápforrás** (a transzformátor csillagpontja) a földhöz:
+Az első betű az **energiaellátó rendszer** (a transzformátor) kapcsolatát adja meg a földdel:
 
-- **T** (terra, föld): a tápforrás egy pontja **közvetlenül** földelve van.
-- **I** (izolált): a tápforrás **nincs földelve**, vagy csak nagy impedancián keresztül.
+- **T** (francia *terre*, föld): a táplálás egy pontja, általában a transzformátor csillagpontja, **közvetlenül földelt**.
+- **I** (angol *isolated*, elszigetelt): a táplálás minden aktív része **el van szigetelve a földtől**, vagy egy pontja **impedancián keresztül** földelt.
 
-## A második betű: a berendezés testének földelése
+## A második betű: a testek és a föld
 
-A második betű azt mondja meg, hogyan van földelve a **fogyasztó fém teste** (például a mosógép burkolata):
+A második betű a **fogyasztói berendezés testeinek** kapcsolatát adja meg:
 
-- **T**: a test a **saját földelőjén** keresztül közvetlenül földelve van, függetlenül a tápforrás földelésétől.
-- **N** (nulla): a test a **tápforrás földelt pontjához** csatlakozik, vezetőn keresztül.
+- **T:** a testek **közvetlenül a földhöz** csatlakoznak, saját földelőn keresztül, amely független a táplálás földelésétől.
+- **N** (*neutral*): a testek az energiaellátó rendszer **földelt pontjához** (a csillagponthoz) csatlakoznak, egy vezetőn keresztül.
 
-Ebből jön ki a három alaprendszer: **TN** (a tápforrás földelve, a test a tápforrás földelt pontjához kötve), **TT** (a tápforrás is, a test is külön földelve) és **IT** (a tápforrás nincs földelve, a test földelve van).
+Ebből három alaprendszer adódik:
 
-## A harmadik betű: a nulla- és a védővezető
+- **TN-rendszer:** földelt csillagpont, a testek védővezetővel a csillagponthoz kötve.
+- **TT-rendszer:** földelt csillagpont, a testek saját földelőhöz kötve. Közkeletű neve: *földeléses rendszer védőföldeléssel*.
+- **IT-rendszer:** földtől elszigetelt táplálás, a testek földelve. Közkeletű neve: *szigetelt rendszer védőföldeléssel*.
 
-A TN-rendszerek harmadik betűje azt adja meg, hogy a nullavezető és a védővezető **egy vezető vagy két külön vezető**:
+## A TN-rendszerek további betűi
 
-- **C** (combined, egyesített): a két feladatot **egy** vezető látja el.
-- **S** (separated, külön): a nullavezető és a védővezető **két külön** vezető.
+TN-rendszerben a nullavezető és a védővezető lehet külön vezető vagy egy közös vezető. Ezt a kötőjel utáni betű jelzi:
 
-## Három vezető, három feladat
+- **S** (*separated*, különválasztott): a védelmi feladatot **külön védővezető** látja el. **TN-S**: a teljes rendszerben külön N és PE.
+- **C** (*common*, közös): a nullavezető és a védővezető **közös**, ez a **PEN-vezető**. **TN-C**: a teljes rendszerben PEN.
+- **TN-C-S:** a rendszer egy részében közös PEN-vezető van, egy ponton ezt szétválasztják külön N- és PE-vezetőre.
 
-- **N, nullavezető:** az üzemi áram visszavezetője. Normál működésnél áram folyik rajta, ezért feszültség lehet rajta a föld felé. A kapcsolási rajzokon és a bekötésnél kék.
-- **PE, védővezető** (:term[védővezető]{id=protective-conductor}): a berendezések fém testét köti a földeléshez. Normál működésnél **nem folyik rajta áram**, csak hiba esetén vezeti a hibaáramot a védőkészülékhez. Zöld-sárga.
-- **PEN-vezető:** a nulla- és a védővezető feladatát egyszerre ellátó vezető. Mivel üzemi áramot is visz, de védővezető is, a hibája különösen veszélyes.
+A hazai lakóépületek többsége TN-C-S rendszerű: a szolgáltató hálózata a csatlakozásig PEN-vezetővel érkezik, és az épületben ezt szétválasztják.
+
+## Az N-, a PE- és a PEN-vezető
+
+- **N – üzemi nullavezető:** az üzemi (a fogyasztók által felvett) áramot vezeti vissza. **Csak üzemi áramot** vezethet. Színe kék.
+- **PE – védővezető:** a hibavédelem céljára a készülékek testéhez csatlakozik. **Csak hibaáramot** (testzárlati áramot) vezethet, üzemszerűen nem folyik rajta áram. Színe zöld-sárga.
+- **PEN – közösített nullavezető:** egyszerre tölti be a nullavezető és a védővezető feladatát, ezért **üzemi és hibaáramot is** vezethet. Jelölése zöld-sárga, a végein kék jelöléssel (vagy kék, a végein zöld-sárgával).
+
+A **védővezető** a PE-, a PEN-vezető és az egyenpotenciálra hozó (EPH) vezető közös gyűjtőneve.
 
 :::safety
-A védővezetőt és a PEN-vezetőt **soha nem szabad megszakítani** kapcsolóval, biztosítóval vagy kismegszakítóval úgy, hogy a készülék teste közben feszültség alatt maradhat. Egy szakadt védővezető mellett a készülék működik, de a burkolata már nincs védve: az első testzárlatnál életveszélyes feszültség jelenik meg rajta.
+A PEN-vezető egyszerre szállítja az üzemi áramot és köti a testeket a csillagponthoz. Ha a PEN megszakad, a hozzá kötött készülékek fémháza a fogyasztókon keresztül **fázisfeszültséget** kaphat. Ezért a PEN- és a nullavezetőbe tilos olyan biztosítót, szakaszolót vagy más készüléket beiktatni, amely a nullavezetőt a fázisvezetők nélkül, önmagában megszakíthatja.
 :::
 
 :::mistake
-A „nulla” és a „föld” nem ugyanaz. A TN-rendszerben a nullavezető a tápforrás földelt pontjához csatlakozik, de a nullán üzemi áram folyik, a védővezetőn nem. Ha a kettőt összekötöd vagy felcseréled, a védelem megszűnik, vagy a burkolatokon üzemi feszültség jelenhet meg.
+Gyakori hiba, hogy a TN-rendszer „N” betűjét a nullavezetőre értik. A második betű a **testek** bekötési módját jelzi (a csillagponthoz kötve), nem azt, hogy van-e nullavezető.
 :::
 
 :::exam
-A központi interaktív vizsga IV. (villamos biztonsági) részében gyakori kérdés a hálózati rendszerek jelölésének megfejtése, például: „Mit jelent a TN-S?” A válasz: a tápforrás földelve van, a test a tápforrás földelt pontjához kötött, és a nulla- meg a védővezető külön van vezetve.
+A vizsgán kérdés lehet a TN, TT és IT jelölés betűinek jelentése, és az N-, PE- és PEN-vezető feladata és színe.
 :::

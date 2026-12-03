@@ -1,48 +1,80 @@
 ---
-title: TN-C, TN-S és TN-C-S rendszer
-summary: A három TN-rendszer felépítése, és az, hogy a PEN-vezető szétválasztása után miért tilos a két vezetőt újra összekötni.
+title: TN-C, TN-S, TN-C-S
+summary: A TN-rendszerek három változatának felépítése, hol találkozol velük, hogyan kell szétválasztani a PEN-vezetőt, és miért tilos a szétválasztás után újra összekötni a nulla- és a védővezetőt.
 verify:
-  - "A TN-C-S rendszerben a PEN-vezető a szétválasztás után nem köthető újra össze a nullavezetővel és a védővezetővel – szakmai alapismeret; forrásból nem ellenőriztem, az oktatónak kell megerősítenie"
-  - "HIÁNYZIK: a PEN-vezető legkisebb keresztmetszete (rézre és alumíniumra) és a szétválasztás helyének előírt kialakítása – MSZ HD 60364-5-54"
-  - "HIÁNYZIK: a hazai kisfeszültségű közcélú hálózat jellemző rendszere és ennek aktuális szabályozása (DSO-előírás, pl. csatlakozási szabályzat) – az oktatónak kell kiegészítenie"
+  - "TN-S: a PE és az N teljesen külön vezető; TN-C: egyetlen közös PEN-vezető; TN-C-S: a rendszer egy részében PEN, amelyet egy ponton külön PE- és N-vezetőre választanak szét – Wikipedia: Earthing system; MEE VÉT kézikönyv, 351. o."
+  - "A PEN-vezető szétválasztása a fő földelősínen történik; a sínt tartósan „PEN” felirattal kell ellátni; minden vezetéket külön oldható kötéssel kell rögzíteni – MEE VÉT kézikönyv, 310. o."
+  - "PEN-vezető csak fixen szerelve, legalább 10 mm² réz vagy 16 mm² alumínium keresztmetszettel; hordozható készülékek csatlakozóvezetékében nem alkalmazható – de.wikipedia: PEN-Leiter (DIN VDE 0100, harmonizált HD 60364)"
+  - "A szétválasztás után az N-vezetőt nem szabad a berendezés más földelt részével összekötni, sem a védővezetővel újra egyesíteni – de.wikipedia: PEN-Leiter (DIN VDE 0100-540, 543.4.3)"
+  - "PEN-vezető nem kapcsolható és nem szakítható meg külön, túláramvédelmi eszközzel sem – de.wikipedia: PEN-Leiter; MEE VÉT kézikönyv, 355. o."
+  - "Az ÁVK TN-C rendszerben nem működik – Wikipedia: Earthing system"
+  - "PEN jelölése: zöld-sárga, a végein kék jelöléssel – de.wikipedia: PEN-Leiter"
 ---
 
 :::goals
-- Le tudod írni a TN-C, TN-S és TN-C-S rendszer felépítését.
-- Meg tudod mondani, hol szét kell választani a PEN-vezetőt.
-- Érted, miért tilos a szétválasztott vezetők újraegyesítése.
+- Fel tudod rajzolni a TN-C, a TN-S és a TN-C-S rendszer felépítését.
+- Tudod, hol és hogyan kell a PEN-vezetőt szétválasztani.
+- Megérted, miért tilos a szétválasztás után a nulla- és a védővezetőt újra összekötni.
+- Tudod, miért nem működik az áram-védőkapcsoló TN-C rendszerben.
 :::
 
-## A TN-rendszerek közös tulajdonsága
+## TN-C rendszer
 
-Mindhárom TN-rendszerben a tápforrás (a transzformátor csillagpontja) közvetlenül földelve van, és a fogyasztók fém teste **vezetőn keresztül ehhez a földelt ponthoz csatlakozik**. Testzárlatnál ezért a hibaáram nem a földön át, hanem egy fémes vezetőhurkon folyik vissza a tápforráshoz: a fázisvezetőn megy, a védő- vagy PEN-vezetőn jön vissza. A hurok kis impedanciája miatt nagy hibaáram alakul ki, amelyet a túláramvédelem (kismegszakító, biztosító) le tud kapcsolni.
+A TN-C rendszerben a transzformátortól a fogyasztóig **egyetlen közös PEN-vezető** látja el a nullavezető és a védővezető feladatát. Egy háromfázisú leágazás négy vezetőből áll: L1, L2, L3, PEN.
 
-## TN-C: egyesített nulla- és védővezető
+A szolgáltatói kisfeszültségű elosztóhálózat jellemzően ilyen. Új épületen belüli szerelésben a PEN csak korlátozottan használható:
 
-A TN-C rendszerben a nulla- és a védővezető feladatát **végig egy PEN-vezető** látja el. A készülékek testét a PEN-vezetőre kötik.
+- csak **fixen szerelt** vezetékben lehet,
+- keresztmetszete legalább **10 mm² réz** vagy **16 mm² alumínium**,
+- hordozható készülékek csatlakozóvezetékében és a lakások végáramköreiben nem alkalmazható.
 
-A rendszer olcsó, mert kevesebb vezeték kell hozzá. Hátránya, hogy a PEN-vezető üzemi áramot is visz, ezért feszültség lehet rajta, és ha megszakad, a készülékek burkolatán veszélyes feszültség jelenhet meg. A modern épületek belső hálózatán ezért nem ezt alakítjuk ki.
+A TN-C rendszer hátránya, hogy a PEN-en üzemi áram is folyik, ezért a feszültségesés miatt a hozzá kötött testek potenciálja eltér a földétől, és a PEN szakadásakor a testek fázisfeszültséget kaphatnak. **Áram-védőkapcsoló TN-C rendszerben nem működik**, mert a hibaáram a PEN-en tér vissza, és így átmegy a védőkapcsolón.
 
-## TN-S: külön nulla- és védővezető
+[Ábra: TN-C rendszer. Transzformátor földelt csillagponttal, L1, L2, L3 és PEN vezető; a fogyasztó fémháza a PEN-re kötve.]
 
-A TN-S rendszerben a nullavezető (N) és a védővezető (PE) **a tápforrástól kezdve végig két külön vezető**. A fogyasztók testét a PE-vezetőre kötik.
+## TN-S rendszer
 
-A védővezetőn normál üzemben nem folyik áram, ezért a készülék teste biztosan nincs feszültség alatt, és a rendszer a legbiztonságosabb a TN-rendszerek közül.
+A TN-S rendszerben a nullavezető (N) és a védővezető (PE) a **teljes rendszerben külön** vezető. Egy háromfázisú leágazás öt vezetőből áll: L1, L2, L3, N, PE. A védővezetőn üzemszerűen nem folyik áram, a testek potenciálja a földével egyezik.
 
-## TN-C-S: a kettő kombinációja
+Ilyen rendszert ott alakítanak ki, ahol a táplálás saját transzformátorról történik (ipari üzemek, nagyobb épületek), és a transzformátor csillagpontjától kezdve öt vezetővel szerelnek.
 
-A TN-C-S rendszerben a hálózat elején PEN-vezető van, az épületben pedig a vezeték **két részre válik**: egy ponton a PEN-vezetőt N- és PE-vezetőre szétválasztják, onnan TN-S rendszerként épül tovább. Az épületek jellemző kialakítása ez: a közcélú hálózat felől PEN-vezető érkezik, a fő csatlakozási pont után pedig külön N- és PE-vezető fut tovább.
+[Ábra: TN-S rendszer. Transzformátor földelt csillagponttal, L1, L2, L3, N és PE vezető; a fogyasztó fémháza a PE-re kötve.]
 
-A szétválasztás előtt a PEN-vezetőt a fő földelősínhez (főelosztó, csatlakozó berendezés) kötik, onnan indul a PE és az N.
+## TN-C-S rendszer
+
+A TN-C-S rendszerben a hálózat egy része TN-C (PEN-vezetővel), egy ponton a PEN-t **szétválasztják** külön N- és PE-vezetőre, és onnan a rendszer TN-S. Ez a leggyakoribb kialakítás lakóépületekben: a szolgáltató PEN-vezetővel érkezik, az épületben pedig külön N és PE fut.
+
+A szétválasztás helye a **fő földelősín**. A szabályok:
+
+- A fő földelősínt jól látható, tartós **„PEN”** felirattal kell ellátni.
+- A beérkező PEN-vezető a fő földelősínre csatlakozik. Innen indul a PE-vezető, és innen indul az N-vezető is, egy külön N-sínről vagy kapocsról, a PEN-hez kötve.
+- A fő földelősínre minden vezetéket **külön-külön, oldható kötéssel** kell rögzíteni.
+- A fő földelősínt földelőn keresztül a földhöz kell kötni.
+
+[Ábra: TN-C-S rendszer. A PEN-vezető a fő földelősínre érkezik; onnan külön PE és N vezető indul a fogyasztók felé.]
+
+## A szétválasztás után: soha többé együtt
+
+A szétválasztás pont után a nullavezetőt és a védővezetőt **szigorúan külön** kell vezetni:
+
+- az N-vezetőt **nem szabad** a berendezés semmilyen más földelt részével összekötni,
+- az N-t és a PE-t **nem szabad** újra egyesíteni, egyik elosztóban és egyik készülékben sem.
+
+Ha a szétválasztás után az N-t és a PE-t valahol újra összekötik, a nullavezető üzemi árama a védővezetőn és a testeken, az épület fémszerkezetein is folyni kezd. Ennek következményei:
+
+- a testeken feszültség jelenik meg,
+- az áram-védőkapcsoló a különbségi áram miatt indokolatlanul kiold, ha az összekötés a védőkapcsoló után van.
 
 :::safety
-A PEN-vezető szétválasztása után az N- és a PE-vezetőt **soha nem szabad újra összekötni**. Ha a szétválasztás után az N és a PE valahol összeér (például egy hibás fogyasztó nullavezetője a testtel), a nullavezető üzemi árama a védővezetőre kerül: a fém burkolatokon és csővezetékeken áram folyik, és feszültség jelenhet meg rajtuk. A szétválasztás helye után az N-vezetőt a PE-től **elszigetelten** kell vezetni.
+- A PEN-vezetőt és a nullavezetőt tilos önmagában megszakítani. Biztosítót, szakaszolót vagy más olyan készüléket, amely a nullát a fázisvezetők nélkül szakítja meg, nem szabad beiktatni. Kapcsolni csak a fázisvezetőket, vagy mechanikusan csatolt két- vagy négypólusú kapcsolóval együtt az összes vezetőt szabad.
+- A PEN-vezető bontása előtt a teljes berendezést feszültségmentesítsd az öt biztonsági művelettel: ha a PEN terhelés alatt szakad meg, a testek fázisfeszültséget kaphatnak.
+- Szétválasztás után az N-t és a PE-t soha ne kösd össze újra, még „ideiglenesen” sem.
 :::
 
 :::mistake
-„A PEN-vezetőt a szétválasztás helye után is fel lehet használni nullavezetőnek, ha a szín stimmel.” Nem lehet: a PEN-vezető szétválasztás után külön N-vezetőre és külön PE-vezetőre kerül, és a két vezetőnek különböző a szerepe, színe és bekötése.
+Gyakori hiba, hogy egy régi, kétvezetékes (fázis + PEN) áramkörben a dugaszolóaljzat védőérintkezőjét egy átkötéssel a nullakapocsra kötik („nullázás a dugaljban”). Ha ez a vezető megszakad, a csatlakoztatott készülék fémháza fázisfeszültséget kap. A korszerűsítéskor külön védővezetőt kell kiépíteni.
 :::
 
 :::exam
-Gyakori vizsgakérdés: „Hol kell a PEN-vezetőt N-re és PE-re szétválasztani, és mi a szétválasztás utáni legfontosabb szabály?” A válasz a csatlakozó berendezésnél (fő földelősín), és az, hogy a szétválasztás után az N és a PE tilos újra összekötni.
+A vizsgán kérdés lehet a TN-C, TN-S és TN-C-S rendszer felépítése, a PEN-vezető szétválasztásának helye, és hogy miért tilos a szétválasztás után újra egyesíteni.
 :::

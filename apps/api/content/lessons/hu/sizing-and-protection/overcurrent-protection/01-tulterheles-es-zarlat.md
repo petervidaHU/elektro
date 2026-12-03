@@ -1,60 +1,82 @@
 ---
 title: Túlterhelés és zárlat
-summary: A túláram két fajtája, a keletkezésük és a hatásuk, és az, hogy a bekapcsolási áramlökés miért nem hiba.
+summary: A túláram két fajtája, a túlterhelés és a zárlat: hogyan keletkeznek, mit tesznek a vezetékkel, mekkora áram folyhat zárlatkor, és mi a bekapcsolási áramlökés.
 verify:
-  - "A túlterhelés és a zárlat fogalma; a zárlati áram I_k = U₀ / Z_s (Ohm törvénye a hibahurokra) – fizikai alapismeret"
-  - "A bekapcsolási áramlökés (motor, transzformátor, izzólámpa) rövid ideig tart, és a védelemnek nem szabad kioldania rajta – szakmai alapismeret; forrásból nem ellenőriztem, az oktatónak kell megerősítenie"
+  - "Ohm törvényéből számított zárlati áramok (230 V / 0,5 Ω = 460 A; 230 V / 0,2 Ω = 1150 A) és a Joule-hő I²-tel arányos növekedése – számított értékek"
+  - "A túlterhelést a kismegszakító bimetálos (termikus), a zárlatot elektromágneses kioldója kapcsolja le – Wikipedia: Circuit breaker"
+  - "Példa (16 A-es kör, 2,5 mm²: 2000 W + 2200 W + 1000 W = 22,6 A) – számított érték"
 ---
 
 :::goals
 - Meg tudod különböztetni a túlterhelést és a zárlatot.
-- Meg tudod magyarázni, mit okoz a túláram a vezetékben.
-- Érted, mi a bekapcsolási áramlökés, és miért nem hiba.
+- Megérted, miért veszélyes mindkettő a vezetékre és a környezetére.
+- Ki tudod számítani a zárlati áram nagyságát a hurok impedanciájából.
+- Tudod, mi a bekapcsolási áramlökés, és miért nem hiba.
 :::
 
 ## Mi a túláram?
 
-**Túláramnak** nevezzük azt az áramot, amely nagyobb, mint a vezeték vagy a készülék névleges árama. Két fajtája van: a túlterhelés és a zárlat. A védelem szempontjából a kettő másképp viselkedik, ezért érdemes külön megérteni.
+**Túláram** minden olyan áram, amely nagyobb a vezeték vagy a berendezés névleges, tartósan megengedett áramánál. Két fajtája van, és a kettő egészen másképp viselkedik:
+
+- **Túlterhelés:** ép áramkörben, a fogyasztók miatt folyik a megengedettnél nagyobb áram.
+- **Zárlat:** hiba miatt két, különböző potenciálú vezető (például fázis és nulla, fázis és védővezető, két fázis) közvetlenül vagy nagyon kis ellenálláson át összeér.
+
+A túláramvédelem feladata, hogy mindkettőt lekapcsolja, mielőtt a vezeték vagy a környezete károsodna.
 
 ## Túlterhelés
 
-**Túlterhelésről** akkor beszélünk, ha az áramkör ép, de a vezetéken a terhelhetőségénél **valamivel nagyobb** áram folyik. Például egy konnektorra túl sok fogyasztót dugnak, vagy egy motor mechanikusan elakad.
+Túlterhelés akkor keletkezik, ha egy áramkörre egyszerre több fogyasztót kapcsolnak, mint amennyit elbír, vagy ha egy motor mechanikailag túlterhelt (megszorul, túl nagy terhet hajt).
 
-A túlterhelés nem azonnal veszélyes. Az áram a névlegesnél nagyobb, de nem nagyságrendekkel, ezért a vezeték **lassan melegszik**. A veszély időben épül fel: ha a túlterhelés elég sokáig tart, a szigetelés károsodik. A túlterhelés ellen az védekezik, hogy a védelem **idővel arányosan** old ki: kis túlterhelésnél hosszabb idő után, nagyobbnál hamarabb.
+:::example
+Egy 16 A-es kismegszakítóval védett, 230 V-os konyhai áramkörön egyszerre működik egy 2000 W-os vízforraló, egy 2200 W-os mikrohullámú sütő (felvett teljesítmény) és egy 1000 W-os kávéfőző.
+
+1. P = 2000 W + 2200 W + 1000 W = 5200 W.
+2. I = P / U = 5200 W / 230 V ≈ 22,6 A.
+3. Ez a 16 A-nek kb. 1,4-szerese: túlterhelés.
+:::
+
+A túlterhelési áram a névleges áramnak általában legfeljebb néhányszorosa. Nem azonnal veszélyes, de a vezetékben keletkező hő az áram **négyzetével** nő (`P = I² · R`): 1,4-szeres áramnál kb. kétszeres hő keletkezik. A vezeték lassan, percek alatt melegszik túl. A szigetelés gyorsabban öregszik, rideggé válik, végül tönkremegy, ami zárlathoz vagy tűzhöz vezet.
+
+Mivel a túlterhelés lassú folyamat, a védelemnek nem kell azonnal lekapcsolnia: elég, ha a vezeték túlmelegedése előtt kapcsol le. A kismegszakítóban ezt a **termikus (bimetálos) kioldó** végzi.
 
 ## Zárlat
 
-**Zárlat** akkor keletkezik, ha két különböző potenciálú vezető (például fázis és nulla, vagy két fázis) **gyakorlatilag ellenállás nélkül** érintkezik. A zárlati áramot csak a hurok kis impedanciája korlátozza:
+Zárlatkor az áramot már nem a fogyasztó, hanem csak a **hurok impedanciája** korlátozza: a transzformátor tekercse, a hálózati vezetékek és a lakás vezetékeinek ellenállása a hiba helyéig és vissza. Ez nagyon kicsi, ezért a zárlati áram a névleges áram sokszorosa.
 
 `I_k = U₀ / Z_s`
 
 - I_k: a zárlati áram, A,
-- U₀: a fázisfeszültség, V,
-- Z_s: a hibahurok impedanciája, Ω.
+- U₀: a fázisfeszültség (földhöz képest), V,
+- Z_s: a zárlati hurok impedanciája, Ω.
 
-Mivel a Z_s nagyon kicsi, az áram nagyságrendekkel nagyobb a névlegesnél. A hőteljesítmény az árammal négyzetesen nő (`P = I² · R`), ezért a zárlat a vezetéket **másodpercek törtrésze alatt** károsíthatja, ívet gyújthat, tüzet okozhat, és hatalmas mechanikai erőket fejt ki a vezetőkre. Zárlatnál ezért a védelemnek **azonnal**, a lehető leggyorsabban kell lekapcsolnia.
+:::example
+Egy dugaszolóaljzatnál a zárlati hurok impedanciája 0,5 Ω. Mekkora áram folyik fázis–nulla zárlatkor?
 
-## Összehasonlítás
+1. I_k = 230 V / 0,5 Ω = 460 A.
+2. Ha a hurok impedanciája csak 0,2 Ω (a transzformátorhoz közeli elosztóban), I_k = 230 V / 0,2 Ω = 1150 A.
+:::
 
-- **Túlterhelés:** az áram kicsit nagyobb a megengedettnél, a hatás lassan alakul ki, a védelem késleltetve old ki.
-- **Zárlat:** az áram a névleges sokszorosa, a hatás azonnali, a védelemnek azonnal kell kioldania.
+A zárlati áram 460 A-nél a 16 A-es kör névleges áramának kb. 29-szerese, a hő pedig kb. 830-szorosa. A vezeték másodperc törtrésze alatt felizzik, a hiba helyén **ív** keletkezik, amely olvasztja a fémet és tüzet okoz. Az elektromágneses erők a vezetékeket és a sínek rögzítését is megterhelik.
 
-Ezért kétféle kioldó kell: egy **időfüggő** a túlterhelésre és egy **azonnali** a zárlatra. A kismegszakító mindkettőt tartalmazza.
+Ezért a zárlatot a védelemnek **azonnal**, a lehető legrövidebb idő alatt kell lekapcsolnia. A kismegszakítóban ezt az **elektromágneses (gyors) kioldó** végzi.
+
+Ugyanez az összefüggés miatt fontos a hurokimpedancia mérése: ha a hurok impedanciája túl nagy, a zárlati áram túl kicsi lesz ahhoz, hogy a gyorskioldó működjön, és a hiba nem kapcsolódik le elég gyorsan.
 
 ## Bekapcsolási áramlökés
 
-Egyes fogyasztók a bekapcsolás pillanatában **rövid ideig** a névlegesnél jóval nagyobb áramot vesznek fel. Ilyen a motor (az indításkor még áll a forgórész), a transzformátor (a bekapcsoláskor a mágnesezés) és az izzólámpa (hidegen kisebb az ellenállása).
+Egyes fogyasztók bekapcsoláskor rövid ideig a névleges áramuk többszörösét veszik fel:
 
-Ez az **áramlökés** nem hiba, és néhány ezredmásodperctől legfeljebb néhány másodpercig tart. A védelmet úgy kell megválasztani, hogy az áramlökésen **ne** oldjon ki, de a valódi zárlatot mégis lekapcsolja. Ez a kioldási jelleggörbe feladata, amelyről a kismegszakítók leckéje szól.
+- a **motorok** indításkor, amíg fel nem pörögnek (az indítóáram és a névleges áram arányát az adattábla `I_A / I_N` értéke adja meg),
+- a **transzformátorok** és a vasmagos fojtók a vasmag felmágnesezésekor,
+- a **kapcsolóüzemű tápegységek** és LED-meghajtók a bemeneti kondenzátorok feltöltésekor,
+- a hideg **izzólámpa**, mert a hideg izzószál ellenállása kisebb.
 
-:::safety
-A zárlat elleni védelem **életvédelmi szempontból is fontos**: a zárlati áram hőt és ívet okoz, amely égési sérülést és tüzet idézhet elő. Hibakeresésnél soha ne zárd rövidre a védelmet, és ne hidald át a biztosítót.
-:::
+Ez a bekapcsolási áramlökés nem hiba, és a védelemnek **nem szabad** miatta lekapcsolnia. Ezért kell a kismegszakító jelleggörbéjét a fogyasztóhoz választani: nagy indítóáramú fogyasztóhoz olyan kioldó kell, amelynek gyorskioldója csak nagyobb áramnál működik. Ezt a kismegszakítókról szóló leckében tanulod.
 
 :::mistake
-„A zárlat és a túlterhelés ugyanaz, csak az áram mérete más.” Nem csak a mérete: a túlterhelés ép áramkörben, a vezeték terhelhetőségének túllépésével jön létre, a zárlat pedig hibás áramkörben, ellenállás nélküli összekötéssel. A védelmük is más elven működik.
+Gyakori tévhit, hogy „ha a kismegszakító lekapcsolt, nagyobbat kell betenni”. A kismegszakító a **vezetéket** védi. Ha túlterhelés miatt old ki, a fogyasztókat kell több áramkörre szétosztani. Ha zárlat miatt old ki, a hibát kell megkeresni és kijavítani.
 :::
 
 :::exam
-A vizsga IV. része kérdezheti a két túláram megkülönböztetését, és azt, melyik ellen milyen kioldó véd.
+A vizsgán kérdés lehet a túlterhelés és a zárlat különbsége, a zárlati áram kiszámítása a hurokimpedanciából, és hogy a kismegszakító melyik kioldója melyik esetben működik.
 :::

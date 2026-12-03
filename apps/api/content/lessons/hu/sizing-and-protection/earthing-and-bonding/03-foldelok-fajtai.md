@@ -1,47 +1,76 @@
 ---
 title: Földelők fajtái
-summary: A rúd-, szalag- és alapföldelő felépítése, és az, hogy mitől függ a földelési ellenállás.
+summary: A rúdföldelő, a szalagföldelő és az alapföldelő felépítése és alkalmazása, és mitől függ a földelési ellenállás.
 verify:
-  - "A földelők fajtái: rúd-, szalag-, lemez- és alapföldelő; a földelési ellenállást a talaj fajlagos ellenállása, nedvessége, hőmérséklete és a földelő mérete, mélysége befolyásolja – szakmai alapismeret; forrásból nem ellenőriztem, az oktatónak kell megerősítenie"
-  - "HIÁNYZIK: a földelők anyaga és legkisebb mérete (korrózióvédelem szerint) – MSZ HD 60364-5-54 / MSZ EN 62561"
-  - "HIÁNYZIK: a földelési ellenállás megengedett értéke a rendszer és a védelem szerint – MSZ HD 60364-4-41"
+  - "Rúdföldelő: függőlegesen a talajba vert cső vagy köracél; mélyföldelő nedves talajban legalább 9 m mélységig – de.wikipedia: Erder (Elektroinstallation)"
+  - "Felületi (szalag)földelő: kis mélységben, legalább 0,5 m-en, a felszínnel párhuzamosan fektetve; a szalagot élére állítva ássák be; vízszintes földelő lehetőleg gyűrűs kialakítású – de.wikipedia: Erder (Elektroinstallation)"
+  - "Alapföldelő: az alap betonjába ágyazott gyűrűs földelő, lehetőleg zárt gyűrűként a körítő alapokban, adott esetben a betonvassal összekötve; tűzihorganyzott acélszalag vagy köracél; legnagyobb hurokméret 20 m × 20 m, villámvédelemmel 10 m × 10 m – de.wikipedia: Fundamenterder"
+  - "A földelési ellenállás a talaj fajlagos ellenállásától (talajfajta, állapot, nedvességtartalom) és a földelő méreteitől, elrendezésétől függ; a nedvességtartalom ingadozása miatt csak mérsékelt pontossággal számítható – de.wikipedia: Erder (Elektroinstallation); de.wikipedia: Erdung"
+  - "TT-rendszer: R_A · IΔn ≤ 50 V – lásd supply-systems/03"
+  - "HIÁNYZIK: a földelők anyagára és legkisebb méreteire vonatkozó hazai előírás – MSZ HD 60364-5-54, 542.2; MSZ EN 62561-2"
 ---
 
 :::goals
-- Fel tudod sorolni a földelők fő fajtáit.
-- Meg tudod magyarázni, mitől függ a földelési ellenállás.
-- Tudod, mi az alapföldelő előnye.
+- Ismered a rúd-, a szalag- és az alapföldelő felépítését.
+- Tudod, melyik földelőt mikor alkalmazzák.
+- Megérted, mitől függ a földelési ellenállás.
+- Tudod, miért változik a földelési ellenállás az év során.
 :::
 
-## A földelő feladata
+## Mitől jó egy földelő?
 
-A **földelő** a földdel érintkező fém rész, amely a hibaáramot a talajba vezeti. Minél nagyobb a talajjal érintkező felület, és minél jobban vezető a talaj, annál kisebb a **földelési ellenállás**, és annál jobban működik a védelem.
+A földelő feladata, hogy az áramot **kis ellenálláson** át vezesse a talajba. A földelő és a távoli föld közötti ellenállás a **földelési ellenállás** (szétterjedési ellenállás). Minél kisebb, annál jobb a földelés.
 
-## A földelők fajtái
+A földelési ellenállás két dologtól függ:
 
-- **Rúdföldelő:** függőlegesen a földbe vert fémrúd (vagy cső). Kis helyen is elhelyezhető, és mély, nedvesebb talajrétegekig leér, ahol a talaj jobban vezet. Hosszabbítható több rúd összekötésével.
-- **Szalagföldelő:** vízszintesen a földbe fektetett fémszalag vagy -huzal, az épület körül, a fagyhatár alatt. Nagy felületet érintkeztet a talajjal.
-- **Lemezföldelő:** a földbe süllyesztett, nagyobb felületű fémlemez. Ma ritkábban használják.
-- **Alapföldelő:** az épület **betonalapjába** beágyazott fémszalag vagy -rács. A beton nedvességtartó, így az alapföldelő ellenállása stabil, és az épület alatt nagy felületen érintkezik a talajjal. Új épületeknél az alapföldelő a jellemző megoldás, mert már az építéskor kialakítható.
+- **a talaj fajlagos ellenállásától:** ez a talaj fajtájától (agyag, homok, kavics, szikla), állapotától és főként **nedvességtartalmától** függ. A nedves, agyagos talaj jól vezet, a száraz homok és a kőzet rosszul,
+- **a földelő méreteitől és elrendezésétől:** a hosszabb, mélyebbre jutó, nagyobb felületen érintkező földelőnek kisebb az ellenállása.
 
-## Mitől függ a földelési ellenállás?
+Mivel a talaj nedvessége az évszakokkal és az időjárással változik, a földelési ellenállás is ingadozik, és csak mérsékelt pontossággal számítható előre. Ezért a földelési ellenállást **meg kell mérni**, és a mért értékkel kell a védelmet ellenőrizni.
 
-1. **A talaj fajlagos ellenállása.** A nedves, agyagos talaj jobban vezet, mint a száraz, homokos vagy köves talaj.
-2. **A talaj nedvessége és hőmérséklete.** Szárazság és fagy növeli az ellenállást: a megfagyott talaj rossz vezető. Ezért a földelő mély rétegben legyen, a fagyhatár alatt.
-3. **A földelő mérete és mélysége.** A hosszabb, nagyobb felületű, mélyebben elhelyezett földelő ellenállása kisebb.
-4. **A földelők száma és távolsága.** Több, egymástól kellő távolságra levő földelő kisebb eredő ellenállást ad.
-5. **A kötések minősége.** A korrodált vagy laza csatlakozás az ellenállást megnöveli.
+## Rúdföldelő
 
-A talajviszonyok évszakonként változnak, ezért a földelési ellenállást **rendszeresen mérni** kell, nem elég egyszer, a kivitelezéskor.
+A **rúdföldelő** függőlegesen a talajba vert cső vagy köracél rúd. Előnye, hogy kis helyen elhelyezhető, és a mélyebb, általában nedvesebb talajrétegeket is eléri, ezért ellenállása az év során kevésbé ingadozik.
+
+A **mélyföldelő** a rúdföldelő hosszabb változata, toldható rudakból: nedves talajban legalább 9 m mélyre, egyes esetekben 30 m-ig verik le. Ott használják, ahol a felső talajréteg rossz vezető, és kis földelési ellenállás kell.
+
+Ha egy rúd nem ad elég kis ellenállást, több rudat vernek le egymástól távolabb, és összekötik őket.
+
+## Szalagföldelő
+
+A **szalagföldelő** (felületi földelő) a felszínnel párhuzamosan, kis mélységben, **legalább 0,5 m** mélyen fektetett acélszalag vagy köracél. A szalagot **élére állítva** ássák be, mert így jobban érintkezik a talajjal.
+
+A vízszintesen fektetett földelőt lehetőség szerint **gyűrű** alakban, az épület körül zárt hurokként kell kialakítani: a gyűrűs földelő az épület körül egyenletesebb potenciált ad.
+
+A felszínhez közeli földelő ellenállását jobban befolyásolja a talaj kiszáradása, mint a mélyre vert rúdét.
+
+## Alapföldelő
+
+Az **alapföldelő** az épület alapjának betonjába ágyazott gyűrűs földelő. Lehetőleg **zárt gyűrűként** vezetik a körítő alapokban, és adott esetben összekötik a betonvassal. Anyaga tűzihorganyzott acélszalag vagy köracél.
+
+Nagy alapterületű épületnél a gyűrűt belső összekötésekkel hálóvá bővítik: a háló egy hurka legfeljebb **20 m × 20 m** lehet, villámvédelemmel együtt tervezett épületnél legfeljebb **10 m × 10 m**.
+
+Az alapföldelő előnye, hogy az épülettel együtt, külön földmunka nélkül készül, nagy felületen érintkezik a talajjal, és a beton védi a korróziótól. Új épületeknél ez a jellemző megoldás. Utólag viszont nem lehet elkészíteni: ha az alap öntésekor kimarad, csak rúd- vagy szalagföldelővel pótolható.
+
+A földelőből a fő földelősínig **csatlakozó vezetéket** (földelőzászlót) vezetnek ki, amelyhez a földelővezető csatlakozik.
+
+:::example
+Egy TT-rendszerű hétvégi házban 30 mA-es ÁVK védi az áramköröket. A frissen levert rúdföldelő mért ellenállása 120 Ω. Megfelel-e?
+
+1. A megengedett legnagyobb érték: R_A ≤ 50 V / 0,03 A ≈ 1667 Ω.
+2. 120 Ω ≤ 1667 Ω, a feltétel teljesül.
+3. Mivel a földelési ellenállás évszakonként változik, a mérést száraz időszakban célszerű megismételni.
+:::
 
 :::safety
-A földelő és a földelővezető csatlakozása a földben nem ellenőrizhető szemmel. A kötéseket korrózióálló módon kell kialakítani, a földelő kivezetését pedig jól hozzáférhető, jelölt mérési ponton kell kivinni, hogy később lehessen mérni. A földelőt **nem szabad** fa- vagy vízvezeték helyettesítésére használni, ha az nem erre való.
+- Földelőt leverni csak úgy szabad, hogy előtte tisztázod a földben futó kábelek és csővezetékek helyét: egy levert rúd átütheti a földkábelt vagy a gázvezetéket.
+- A földelővezetőt üzemelő berendezésen nem szabad lekötni: előbb feszültségmentesíts.
 :::
 
 :::mistake
-„Minél mélyebbre verem a rudat, annál jobb.” Általában igaz, de nem mindig: sziklás talajban nem lehet mélyre verni, és a talaj rétegződése is számít. A földelési ellenállást mérni kell, nem elég feltételezni.
+Gyakori hiba azt hinni, hogy egy egyszer megmért földelési ellenállás „örökre jó”. A talaj kiszáradása és a földelő korróziója növeli az ellenállást, ezért a földelést időszakosan ellenőrizni kell.
 :::
 
 :::exam
-A IV. részben megkérdezik a földelőfajták nevét, jellemzőit, és azt, mitől függ a földelési ellenállás. Az alapföldelő előnyei (nedves beton, nagy felület) tipikus vizsgakérdés.
+A vizsgán kérdés lehet a földelők fajtái, az alapföldelő előnye, és hogy mitől függ a földelési ellenállás.
 :::

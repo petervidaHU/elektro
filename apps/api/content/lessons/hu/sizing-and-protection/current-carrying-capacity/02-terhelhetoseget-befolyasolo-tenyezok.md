@@ -1,58 +1,74 @@
 ---
 title: A terhelhetőséget befolyásoló tényezők
-summary: Mitől függ egy vezeték terhelhetősége a keresztmetszeten kívül, és mi az a helyesbítő tényező.
+summary: Hogyan módosítja a vezeték terhelhetőségét a szerelési mód, a környezeti hőmérséklet, a csoportosítás és a szigetelés anyaga, és hogyan számolsz a helyesbítő tényezőkkel.
 verify:
-  - "A terhelhetőséget a szerelési mód, a környezeti hőmérséklet, a csoportosítás és a szigetelés anyaga befolyásolja – MSZ HD 60364-5-52 szerkezete szerint; táblázati értékek nélkül"
-  - "HIÁNYZIK: a szerelési referencia-módok (A1, A2, B1, B2, C, D, E, F, G) pontos jelentése és táblázatai – MSZ HD 60364-5-52 B melléklet; a K8 hivatkozási táblázatokban kell rögzíteni"
-  - "HIÁNYZIK: a környezeti hőmérséklet és a csoportosítás helyesbítő tényezőinek értékei – MSZ HD 60364-5-52 B melléklet; hitelesített táblázatból"
+  - "Szigetelőanyagok tartós üzemi hőmérséklete: PVC 70 °C, EPR 90 °C – de.wikipedia: Mantelleitung"
+  - "A terhelhetőségi táblázatok és a helyesbítő tényezők a referencia-szerelési módokra és 30 °C-os levegő-hőmérsékletre vonatkoznak – Wikipedia: Ampacity (30 °C-os környezeti levegő-hőmérséklet mint szokásos alap)"
+  - "HIÁNYZIK: a referencia-szerelési módok betűjelei és leírása, valamint a hőmérsékleti és csoportosítási helyesbítő tényezők táblázatai – MSZ HD 60364-5-52, B melléklet; a lecke szándékosan nem közöl táblázati értéket (THEORY_TOC)"
+  - "Példa (24 A · 0,87 · 0,8 ≈ 16,7 A) – a feladatban megadott, szemléltető tényezőkkel számított érték"
 ---
 
 :::goals
-- Fel tudod sorolni, mi befolyásolja a vezeték terhelhetőségét.
-- Érted, hogy a hűtés romlásakor miért csökken a terhelhetőség.
-- Tudod, mi a helyesbítő tényező, és hogyan alkalmazod.
+- Ismered a vezeték terhelhetőségét befolyásoló négy fő tényezőt.
+- Megérted, miért csökkenti a terhelhetőséget a meleg környezet és a csoportosítás.
+- Tudod, mi a helyesbítő tényező, és hogyan számolsz vele.
+- Ki tudod számítani a helyesbített terhelhetőséget a feladatban megadott értékekből.
 :::
 
-## Mindig a hőleadás számít
+## A szerelési mód
 
-A vezeték terhelhetőségét az dönti el, hogy a keletkező hő mennyire tud eltávozni. Minél rosszabb a hűtés, annál kisebb áramot vihet át tartósan a vezeték. Négy fő tényező számít.
+A terhelhetőségi táblázatok a vezetékeket **referencia-szerelési módok** szerint csoportosítják. A szerelési mód azt írja le, hogyan és mibe kerül a vezeték, és ettől függ, mennyire tudja leadni a hőt:
 
-## 1. Szerelési mód
+- vezeték **hőszigetelt falban**, védőcsőben: a hő nehezen távozik, a terhelhetőség a legkisebb,
+- vezeték **falon belül vagy vakolat alatt**, védőcsőben: közepes hőleadás,
+- vezeték **közvetlenül a falon**, rögzítve: jobb hőleadás,
+- vezeték vagy kábel **szabad levegőn**, kábeltálcán, egymástól távolabb: a legjobb hőleadás, a legnagyobb terhelhetőség,
+- kábel **a földben**: a talaj hővezetésétől függ.
 
-Ugyanaz a vezeték másképp hűl, ha szabadon a levegőben van, ha falon van rögzítve, ha csőben fut, hőszigetelt falban halad, vagy a földben fekszik. A szabvány ezeket **szerelési referencia-módokra** osztja, és mindegyikhez külön terhelhetőségi értékeket ad meg. A hőszigetelt falban futó vezeték hűlése a legrosszabb, ott a legkisebb a terhelhetőség.
+Ugyanannak a keresztmetszetnek tehát szerelési módonként más a terhelhetősége. A feladatban mindig meg kell határoznod, melyik szerelési mód vonatkozik a vezetékre, és abból az oszlopból kell olvasnod.
 
-## 2. Környezeti hőmérséklet
+## A környezeti hőmérséklet
 
-A terhelhetőségi táblázatok egy alapul vett környezeti hőmérsékletre vonatkoznak. Ha a környezet melegebb (például tetőtér, kazánház), a vezeték kevésbé tud hőt leadni, ezért a terhelhetősége **csökken**. Hidegebb környezetben nőhetne, de a szabvány ennek kihasználását szigorúan szabályozza.
+A táblázati értékek egy megadott **alap környezeti hőmérsékletre** vonatkoznak (levegőben szerelt vezetékeknél jellemzően 30 °C-ra). Ha a környezet melegebb (kazánház, padlás nyáron, meleg technológiai tér), a vezeték kevesebb hőt tud leadni, ezért a terhelhetősége **csökken**. Hidegebb környezetben nőhet.
 
-## 3. Csoportosítás
+Ezt a **hőmérsékleti helyesbítő tényező** (f_θ) veszi figyelembe. Értéke melegebb környezetben 1-nél kisebb.
 
-Ha több áramkör vezetéke fut **egymás mellett vagy egy csőben**, kölcsönösen melegítik egymást, és kevésbé hűlnek. Minél több az egymás mellett haladó áramkör, annál kisebb az egyes vezetékek terhelhetősége.
+## Csoportosítás
 
-## 4. A szigetelés anyaga
+Ha több, egyszerre terhelt áramkör vezetéke fut **egymás mellett** (közös védőcsőben, kötegben, kábeltálcán), a vezetékek egymást is melegítik. Mindegyik kevesebb hőt tud leadni, mint egyedül, ezért mindegyik terhelhetősége **csökken**.
 
-A különböző szigetelőanyagok más hőmérsékletet bírnak el tartósan. Amelyik anyag magasabb hőmérsékletet visel, az azonos keresztmetszetű vezetéken nagyobb áramot enged meg.
+Ezt a **csoportosítási helyesbítő tényező** (f_cs) veszi figyelembe. Minél több áramkör van egy csoportban, annál kisebb az értéke.
 
-## A helyesbítő tényező
+## A szigetelés anyaga és a helyesbítés menete
 
-A terhelhetőségi táblázat egy **alapfeltételre** (adott szerelési mód, adott környezeti hőmérséklet, egyedül futó vezeték) ad értéket. Ha a valós körülmények eltérnek, az alapértéket **helyesbítő tényezőkkel** (k) szorozzuk meg:
+A szigetelés anyaga megszabja a vezető legnagyobb megengedett hőmérsékletét: a PVC 70 °C-ot, a hőálló PVC és az EPR 90 °C-ot visel el tartósan. A nagyobb hőállóságú szigetelésű vezetéknek ugyanakkora keresztmetszet mellett **nagyobb** a terhelhetősége, ezért a táblázatok külön oszlopban adják meg az értékeiket.
 
-`I_z = k₁ · k₂ · … · I_z,táblázat`
+A helyesbített terhelhetőség a táblázati érték és a helyesbítő tényezők szorzata:
 
-- I_z: a tényleges terhelhetőség a valós körülmények között, A,
-- k₁, k₂, …: a helyesbítő tényezők (például a hőmérséklet és a csoportosítás), egynél kisebb értékek rosszabb hűlésnél,
-- I_z,táblázat: a táblázatból kiolvasott alapérték, A.
+`I_z = I_táblázat · f_θ · f_cs`
 
-Több eltérő körülmény esetén a tényezőket **összeszorozzuk**. Az eredmény mindig kisebb, mint a táblázati érték, ha a hűtés romlik.
+- I_táblázat: a táblázatból az adott szerelési módra és keresztmetszetre kiolvasott érték, A,
+- f_θ: a hőmérsékleti helyesbítő tényező,
+- f_cs: a csoportosítási helyesbítő tényező.
 
-:::mistake
-A tényezőket nem kell és nem szabad összeadni vagy átlagolni. Ha két rosszabb körülmény áll fenn (meleg környezet és csoportosítás), a kettő hatása szorzódik.
+:::example
+Egy 2,5 mm²-es, PVC szigetelésű rézvezeték a feladatban megadott kivonat szerint az adott szerelési módban 24 A-t visel el. A környezeti hőmérséklet miatt a feladat f_θ = 0,87, a csoportosítás miatt f_cs = 0,8 tényezőt ad meg.
+
+1. I_z = 24 A · 0,87 · 0,8 ≈ 16,7 A.
+2. A vezetékre legfeljebb 16 A-es védelem tehető, mert I_n ≤ I_z.
+3. Ha a terhelő áram 18 A, a 2,5 mm² nem elég. A következő keresztmetszettel kell újraszámolni a feladatban megadott táblázati értékkel.
 :::
+
+A helyesbítés után a terhelhetőség jelentősen kisebb lehet a táblázati értéknél. Ezért kell a helyesbítő tényezőket mindig alkalmazni, ha a feladat megadja őket.
 
 :::safety
-A helyesbítés elhagyása a terhelhetőség **túlbecsléséhez** vezet: a vezeték a szükségesnél vékonyabb lesz, és tartósan túlmelegszik. Soha ne hagyd el a helyesbítést „mert a vezeték úgyis csak ritkán van teljes terhelésen”.
+Ha a gyakorlatban nem ismered pontosan a szerelési körülményeket (például hőszigetelés van-e a falban, hány vezeték fut egy csőben), a kedvezőtlenebb esettel számolj. A túl kicsire vett terhelhetőség legfeljebb egy nagyobb vezetéket jelent, a túl nagyra vett terhelhetőség tűzveszélyt.
+:::
+
+:::mistake
+Gyakori hiba, hogy a helyesbítő tényezőkkel **osztanak** a szorzás helyett, vagy csak az egyiket alkalmazzák. Meleg környezetben és csoportosításnál mindkét tényező 1-nél kisebb, és mindkettő csökkenti a terhelhetőséget: a táblázati értéket mindkettővel meg kell szorozni.
 :::
 
 :::exam
-A III. rész feladataiban a táblázatot és a helyesbítő tényezők értékeit kivonatként kapod meg. A feladatod az, hogy a megfelelő sort kiolvasd, és helyesen alkalmazd a tényezőket.
+A vizsga III. részében a táblázati kivonat mellett a feladat megadhatja a helyesbítő tényezőket is. A helyesbített terhelhetőséggel kell a védelmet és a keresztmetszetet ellenőrizni.
 :::

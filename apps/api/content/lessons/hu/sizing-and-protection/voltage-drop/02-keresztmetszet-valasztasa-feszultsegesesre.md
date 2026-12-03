@@ -1,75 +1,99 @@
 ---
 title: Keresztmetszet választása feszültségesésre
-summary: Hogyan számolod ki a megengedett feszültségesésből a szükséges legkisebb keresztmetszetet, és hogyan választasz belőle szabványos méretet.
+summary: Hogyan számítod ki a megengedett feszültségesésből a szükséges legkisebb keresztmetszetet, hogyan kerekítesz a szabványos sorra, és hogyan ellenőrzöd a választott vezetéket.
 verify:
-  - "A szabványos keresztmetszet-sor (1,5; 2,5; 4; 6; 10; 16; 25; 35 mm²) az alkalmazás referenciaadata, a tankönyvi sorral össze kell vetni – szakmai alapismeret; forrásból nem ellenőriztem, az oktatónak kell megerősítenie"
-  - "HIÁNYZIK: a megengedett feszültségesés szabványos értéke (fogyasztói leágazás, főelosztó-vezeték, világítás/egyéb) – a példában a feladat adja meg"
+  - "Szabványos névleges keresztmetszetek: 1,5; 2,5; 4; 6; 10; 16; 25; 35; 50; 70; 95; 120; 150; 185; 240; 300 mm² – MSZ EN 60228 (packages/shared/src/reference/conductors.ts)"
+  - "Réz fajlagos ellenállása üzemi hőmérsékleten 0,0225 Ω·mm²/m – MSZ HD 60364-5-52, G melléklet (packages/shared/src/reference/conductors.ts)"
+  - "HIÁNYZIK: a megengedett feszültségesés szabványos értékei (MSZ HD 60364-5-52, G melléklet); a lecke példái a feladatban megadott értékkel számolnak"
+  - "Példák (3,91 mm² → 4 mm², 6,75 V = 2,93 %; 4,64 mm² → 6 mm², 6,19 V = 1,55 %) – számított értékek"
 ---
 
 :::goals
-- Ki tudod számítani a megengedett feszültségesést voltban.
-- Ki tudod számolni a legkisebb keresztmetszetet, és szabványos méretre kerekíted felfelé.
-- Ellenőrizni tudod, hogy a kiválasztott keresztmetszettel a feszültségesés valóban megfelel.
+- Ki tudod számítani a megengedett feszültségesést voltban a százalékos értékből.
+- Ki tudod számítani a feszültségesés szempontjából szükséges legkisebb keresztmetszetet.
+- A számított értéket a szabványos keresztmetszet-sorra kerekíted.
+- Ellenőrzöd, hogy a választott vezetéken a feszültségesés a megengedett alatt marad.
 :::
 
-## A feladat: ismert a megengedett érték
+## A feladat menete
 
-Az előző leckében kiszámoltad, mekkora a feszültségesés egy adott vezetéken. A tervezésnél fordítva kérdezünk: **mekkora keresztmetszet kell**, hogy a :term[feszültségesés]{id=voltage-drop} egy megadott határon belül maradjon? A határt a feladat vagy a tervezési előírás adja meg százalékban.
+Az előző leckében adott vezetékre számítottad ki a feszültségesést. A tervezésnél fordított a kérdés: adott a terhelés, a vezeték hossza és a **megengedett** feszültségesés, és azt keresed, **legalább mekkora keresztmetszet** kell. A menet négy lépés:
 
-## 1. lépés: a megengedett feszültségesés voltban
+1. A megengedett feszültségesés kiszámítása voltban.
+2. A szükséges legkisebb keresztmetszet kiszámítása.
+3. Kerekítés **felfelé** a következő szabványos keresztmetszetre.
+4. Ellenőrzés: a választott keresztmetszettel kiszámított feszültségesés nem nagyobb a megengedettnél.
 
-A százalékos határt először át kell váltani voltra a névleges feszültség alapján:
+A megengedett feszültségesés százalékos értékét a feladat mindig megadja. Ezzel dolgozz.
+
+## 1. és 2. lépés: megengedett esés és legkisebb keresztmetszet
+
+A százalékos értéket a névleges feszültség segítségével váltod át voltra. Egyfázisú körben a névleges feszültség 230 V, háromfázisúban 400 V:
 
 ::formula{id="permitted-voltage-drop"}
 
-## 2. lépés: a legkisebb keresztmetszet
-
-A feszültségesés képletét átrendezzük a keresztmetszetre:
+A feszültségesés képletét a keresztmetszetre rendezve kapod a szükséges legkisebb keresztmetszetet:
 
 ::formula{id="minimum-cross-section"}
 
-- b: 2 egyfázisú, √3 háromfázisú áramkörben,
-- ρ: a fajlagos ellenállás (ebben a tananyagban az üzemi hőmérsékletre vonatkozó érték: réz 0,0225 Ω·mm²/m),
+- b: egyfázisú körben 2, háromfázisúban √3,
+- ρ: fajlagos ellenállás, Ω·mm²/m (ebben a tananyagban réznél 0,0225, alumíniumnál 0,036, az üzemi hőmérsékletre vonatkozó érték),
 - L: a vezeték egyirányú hossza, m,
 - I: a terhelő áram, A,
 - cos φ: a teljesítménytényező,
-- ΔUₘₐₓ: a megengedett feszültségesés voltban.
+- ΔUₘₐₓ: a megengedett feszültségesés, V.
 
-Az eredmény a **matematikai minimum**, amely pontosan a határra esik. Ennél kisebb keresztmetszet nem felel meg.
+## 3. és 4. lépés: kerekítés és ellenőrzés
 
-## 3. lépés: kerekítés a szabványos sorra
+A számított keresztmetszet szinte sosem esik egybe egy gyártott mérettel. A vezetékek névleges keresztmetszetének szabványos sora:
 
-Keresztmetszetet csak a szabványos sorból választhatsz: 1,5; 2,5; 4; 6; 10; 16; 25; 35 mm². A kiszámolt minimumot **mindig felfelé** kerekítjük a következő szabványos értékre, mert a lefelé kerekítés megsértené a határt.
+1,5 – 2,5 – 4 – 6 – 10 – 16 – 25 – 35 – 50 – 70 – 95 – 120 – 150 – 185 – 240 – 300 mm²
 
-## 4. lépés: ellenőrzés a választott keresztmetszettel
+Mindig a számított értéknél **nem kisebb**, legközelebbi szabványos méretet választod. 3,1 mm²-ből 4 mm² lesz, nem 2,5 mm².
 
-A választott keresztmetszettel újra kiszámoljuk a feszültségesést:
+Az ellenőrzésnél a választott keresztmetszettel újra kiszámítod a feszültségesést:
 
 ::formula{id="voltage-drop-direct"}
 
-Ennek kisebbnek kell lennie, mint a megengedett érték. Ez az ellenőrzés kiszűri a számítási hibát is.
+majd százalékban is:
 
-## Kidolgozott példa
+::formula{id="voltage-drop-percent"}
+
+Ha az eredmény nem nagyobb a megengedettnél, a választás feszültségesésre megfelelő.
+
+## Kidolgozott példák
 
 :::example
-Egy egyfázisú, 230 V-os áramkör 40 m hosszú rézvezetéken 16 A-es ohmos terhelést (cos φ = 1) táplál. A feladat a megengedett feszültségesést 3 %-ban adja meg. Fajlagos ellenállás: 0,0225 Ω·mm²/m.
+Egyfázisú, 230 V-os áramkör, rézvezeték, egyirányú hossz L = 30 m, terhelő áram I = 20 A, cos φ = 1. A feladat szerint a megengedett feszültségesés 3 %, ρ = 0,0225 Ω·mm²/m.
 
-1. ΔUₘₐₓ = 3 · 230 / 100 = 6,9 V
-2. Sₘᵢₙ = 2 · 0,0225 · 40 · 16 · 1 / 6,9 = 28,8 / 6,9 ≈ 4,17 mm²
-3. Felfelé kerekítve a szabványos sorban: **6 mm²**
-4. Ellenőrzés: ΔU = 2 · 0,0225 · 40 / 6 · 16 · 1 = 4,8 V, vagyis 4,8 / 230 · 100 ≈ 2,09 %, ami kisebb, mint 3 %.
-
-::calculator{id="voltage-drop" system=single-phase material=copper current=16 length=40 crossSection=6}
+1. ΔUₘₐₓ = 3 · 230 V / 100 = 6,9 V.
+2. Sₘᵢₙ = 2 · 0,0225 · 30 · 20 · 1 / 6,9 = 27 / 6,9 ≈ 3,91 mm².
+3. A következő szabványos méret: **4 mm²**.
+4. Ellenőrzés: ΔU = 2 · 0,0225 · 30 / 4 · 20 · 1 = 6,75 V.
+5. ΔU% = 6,75 / 230 · 100 ≈ 2,93 %, ez nem nagyobb 3 %-nál. A 4 mm² feszültségesésre megfelel.
 :::
 
+:::example
+Háromfázisú, 400 V-os áramkör, rézvezeték, L = 60 m. A fogyasztó 11 kW, cos φ = 0,85. A feladat szerint a megengedett feszültségesés 2 %, ρ = 0,0225 Ω·mm²/m.
+
+1. A terhelő áram: I = 11 000 W / (√3 · 400 V · 0,85) ≈ 18,68 A.
+2. ΔUₘₐₓ = 2 · 400 V / 100 = 8 V.
+3. Sₘᵢₙ = √3 · 0,0225 · 60 · 18,68 · 0,85 / 8 ≈ 4,64 mm².
+4. A következő szabványos méret: **6 mm²**.
+5. Ellenőrzés: ΔU = √3 · 0,0225 · 60 / 6 · 18,68 · 0,85 ≈ 6,19 V.
+6. ΔU% = 6,19 / 400 · 100 ≈ 1,55 %, ez nem nagyobb 2 %-nál. A 6 mm² megfelel.
+:::
+
+A második példában a 4 mm²-es vezetéken az esés 9,28 V, azaz 2,32 % lenne. Ez több a megengedettnél, ezért nem elég.
+
 :::mistake
-A 4,17 mm²-t nem „kerekítjük 4-re”. A 4 mm² kisebb a szükséges minimumnál, a feszültségesés meghaladná a megengedett értéket. Mindig a következő nagyobb szabványos keresztmetszetet válaszd.
+Gyakori hiba a **lefelé** kerekítés, mert a számított 4,64 mm² „közelebb van” a 4 mm²-hez. A keresztmetszetet mindig felfelé kerekíted: a kisebb vezetéken a feszültségesés a megengedett fölé kerül.
 :::
 
 :::safety
-A feszültségesés szerint kiválasztott keresztmetszet még nem biztos, hogy megfelel a **terhelhetőség** és a **túláramvédelem** szempontjából. Mindhárom feltételnek teljesülnie kell, és a három közül a legnagyobb keresztmetszetet adó dönt.
+A feszültségesésre kiválasztott keresztmetszet még nem a végleges döntés. Ugyanarra a vezetékre ellenőrizni kell a **terhelhetőséget** és a **túláramvédelemmel való összehangolást** is, és a három közül a legnagyobb keresztmetszetet kell választani. Egy hosszú vezetéknél jellemzően a feszültségesés, egy rövidnél a terhelhetőség a döntő.
 :::
 
 :::exam
-A központi interaktív vizsga III. részében a megengedett feszültségesést a feladat adja meg. A lépések: százalék átváltása voltra, Sₘᵢₙ kiszámítása, felfelé kerekítés a szabványos sorra, ellenőrzés.
+A vizsga III. részében ez a feladat a vezetékválasztás része: a feszültségesésre számított keresztmetszetet a terhelhetőségre kapott értékkel együtt értékeled, és a nagyobbat választod.
 :::

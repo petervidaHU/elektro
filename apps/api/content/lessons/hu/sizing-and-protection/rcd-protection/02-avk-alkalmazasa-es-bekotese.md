@@ -1,50 +1,82 @@
 ---
 title: Az ÁVK alkalmazása és bekötése
-summary: Az ÁVK típusai és névleges kioldó áramai, hol kötelező, és hogyan kell bekötni: a nullavezetőt is át kell vezetni.
+summary: Az ÁVK típusai (AC, A, F, B), a kioldási idők, hol kötelező a 30 mA-es kiegészítő védelem, és hogyan kell helyesen bekötni és próbagombbal ellenőrizni.
 verify:
-  - "A bekötésnél az áramkör összes aktív vezetőjét (fázis, nulla) át kell vezetni az ÁVK-n; az ÁVK utáni nullavezető nem érintkezhet az ÁVK előtti nullával vagy a védővezetővel – szakmai alapismeret; forrásból nem ellenőriztem, az oktatónak kell megerősítenie"
-  - "HIÁNYZIK: az ÁVK névleges kioldó áramai (pl. 10 mA, 30 mA, 100 mA, 300 mA) és a használatuk szerinti felosztás – MSZ EN 61008-1 / MSZ EN 61009-1"
-  - "HIÁNYZIK: az ÁVK típusai (AC, A, F, B) és melyik fogyasztónál melyik kell – MSZ EN 61008-1"
-  - "HIÁNYZIK: hol kötelező ÁVK-t alkalmazni (kiegészítő védelem: konnektorok, fürdőszoba, kültér, stb.) – MSZ HD 60364-4-41, 41.3. és az OTSZ/MSZ 2364 vonatkozó szakaszai"
+  - "Típusok: AC – szinuszos váltakozó különbözeti áram; A – ezen felül lüktető egyenáramú különbözeti áram; F – ezen felül vegyes frekvenciájú (1 kHz-ig) különbözeti áram; B – ezen felül sima egyenáramú különbözeti áram is – de.wikipedia: Fehlerstrom-Schutzschalter; Wikipedia: Residual-current device"
+  - "Legnagyobb kioldási idő késleltetés nélküli ÁVK-nál: 0,3 s IΔn-nél, 0,15 s 2·IΔn-nél, 0,04 s 5·IΔn-nél; szelektív (késleltetett, S) ÁVK-nál 0,5 s / 0,2 s / 0,15 s – de.wikipedia: Fehlerstrom-Schutzschalter (EN 61008-1); hu.wikipedia: Áram-védőkapcsoló (adatlappélda: 300 ms / 150 ms / 40 ms)"
+  - "Legfeljebb 30 mA-es ÁVK szükséges: laikusok által általános használatra szánt, legfeljebb 32 A-es dugaszolóaljzatok végáramköreire; szabadban használt hordozható eszközök legfeljebb 32 A-es végáramköreire; lakások világítási áramköreire – de.wikipedia: Fehlerstrom-Schutzschalter (DIN VDE 0100-410:2018, 411.3.3 = HD 60364-4-41); MEE VÉT kézikönyv, 350. o. (kiegészítő védelem legfeljebb 30 mA-es ÁVK-val)"
+  - "HIÁNYZIK: a hazai MSZ HD 60364-4-41 és -7-701 (fürdőszoba) szövege a 30 mA-es ÁVK kötelező alkalmazási helyeiről – a tanár ellenőrizze a hatályos magyar szöveg szerint"
+  - "A próbagomb belső vizsgáló áramkörrel mesterséges különbözeti áramot hoz létre – Wikipedia: Residual-current device"
 ---
 
 :::goals
-- Tudod, hogyan kell az ÁVK-t bekötni, és miért kell a nullavezetőt is átvezetni rajta.
-- Tudod, mit jelent a névleges kioldó áram és a típusjelölés.
-- Tudod, mikor használunk ÁVK-t kiegészítő védelemként.
+- Ismered az ÁVK típusait, és tudod, melyik milyen hibaáramot érzékel.
+- Ismered a kioldási idők követelményeit.
+- Tudod, hol kötelező a legfeljebb 30 mA-es kiegészítő védelem.
+- Helyesen kötöd be az ÁVK-t, és tudod, hogyan ellenőrzöd a próbagombbal.
 :::
 
-## A névleges kioldó áram és a típus
+## Az ÁVK típusai
 
-Az ÁVK-n két alapadat van:
+A korszerű fogyasztók (frekvenciaváltók, inverterek, elektromos autó töltők, tápegységek) hibája esetén a különbözeti áram nem mindig szinuszos. Az ÁVK típusa azt mutatja, milyen alakú különbözeti áramot érzékel megbízhatóan:
 
-- **Névleges kioldó áram (I_Δn):** az a hibaáram, amelynél az ÁVK kioldásra képes. Minél kisebb, annál érzékenyebb, de annál könnyebben old ki zavaró hatásokra is. A konkrét szabványos értékeket a tervezés választja ki, az értékeket táblázatból kell kiolvasni.
-- **Típus:** az ÁVK-k különböző típusúak aszerint, hogy milyen alakú hibaáramot érzékelnek (szinuszos váltakozó, pulzáló egyenáramú, sima egyenáramú összetevővel). A fogyasztók (például elektronikus készülékek, frekvenciaváltók) többféle hibaáramot okozhatnak, ezért a típust a fogyasztó szerint kell választani.
+- **AC típus:** csak **szinuszos váltakozó** különbözeti áramot érzékel. Elektronikus fogyasztók egyenáramú összetevőjét tartalmazó hibájánál nem old ki biztosan.
+- **A típus:** az AC típuson felül **lüktető egyenáramú** különbözeti áramot is érzékel (például egyenirányítós, diódás tápegységek hibájánál). Ez a leggyakrabban használt típus.
+- **F típus:** az A típuson felül **vegyes frekvenciájú** (1 kHz-ig) különbözeti áramot is érzékel. Egyfázisú frekvenciaváltós készülékekhez (például inverteres mosógép, hőszivattyú) való.
+- **B típus:** az F típuson felül **sima (szűrt) egyenáramú** különbözeti áramot is érzékel. Háromfázisú frekvenciaváltókhoz és más olyan berendezésekhez használják, amelyek hibája sima egyenáramú különbözeti áramot okozhat; ha a gyártó előírja, például elektromos autó töltőhöz.
 
-## Hol alkalmazzuk?
+A típust a készülék előlapján betűvel és rajzjellel jelölik. Mindig a fogyasztó gyártójának előírása szerinti típust építsd be.
 
-Az ÁVK kétféle szerepben van:
+## Kioldási idők
 
-- **Hibavédelem:** ott, ahol a túláramvédelem önmagában nem biztosítja a gyors lekapcsolást, például **TT-rendszerben**, ahol a földelési ellenállás nagy.
-- **Kiegészítő védelem:** olyan helyeken, ahol az áramütés veszélye fokozott (például konnektoros áramkörök, nedves helyiségek, kültér). A kis kioldó áramú ÁVK itt a második védvonal, ha az alapvédelem vagy a hibavédelem hibásodna.
+A szabvány előírja, legfeljebb mennyi idő alatt kell az ÁVK-nak kioldania. Késleltetés nélküli (általános) ÁVK-nál:
 
-A kötelező alkalmazás helyeit a vonatkozó előírások adják meg; ezt a tervezésnél mindig a hatályos szabvány szerint kell meghatározni.
+- IΔn-nél: legfeljebb **0,3 s**,
+- 2 · IΔn-nél: legfeljebb **0,15 s**,
+- 5 · IΔn-nél: legfeljebb **0,04 s**.
 
-## A bekötés szabályai
+A **szelektív** (S jelű, késleltetett) ÁVK szándékosan lassabb: IΔn-nél legfeljebb 0,5 s, 2 · IΔn-nél 0,2 s, 5 · IΔn-nél 0,15 s. Főelosztóba, sorba kapcsolt ÁVK-k közül a betáplálási oldalra kerül, hogy egy végáramköri hibánál csak a hibás kör alatti ÁVK oldjon ki.
 
-1. **Minden aktív vezetőt át kell vezetni az ÁVK-n.** Egyfázisú áramkörben a fázist **és** a nullát, háromfázisúban mind a három fázist és a nullát. Az ÁVK csak így tudja képezni az összegáramot. A **védővezető nem megy át** az ÁVK-n.
-2. **Az ÁVK utáni nullavezető elkülönített.** Az ÁVK után a nullavezető nem érintkezhet a védővezetővel, és nem kerülhet össze az **ÁVK előtti** nullával vagy más áramkör nullavezetőjével. Ha az ÁVK után a nulla bárhol kapcsolatba kerül a védővezetővel vagy másik nullával, az áram „kitér" a mérőn kívülre, és az ÁVK feleslegesen, vagy egyáltalán nem old ki.
-3. **Egy ÁVK mögé csak az ahhoz tartozó áramköröket kell kötni**, és a nullát nem szabad több ÁVK között megosztani.
-4. A **bekötés után** próbagombbal ki kell próbálni, és a berendezés ellenőrzésénél műszeres kioldóáram-méréssel is.
+:::example
+Egy 30 mA-es, késleltetés nélküli ÁVK vizsgálatakor a mérőműszer 150 mA-es próbaáramot ad. Legfeljebb mennyi idő alatt kell kioldania?
+
+1. 150 mA / 30 mA = 5, tehát a próbaáram 5 · IΔn.
+2. A megengedett leghosszabb kioldási idő: 0,04 s = 40 ms.
+:::
+
+## Hol kötelező a 30 mA-es ÁVK?
+
+A legfeljebb 30 mA-es ÁVK **kiegészítő védelem**: arra az esetre, ha az alapvédelem és a hibavédelem is meghibásodik, vagy a felhasználó gondatlan. Legfeljebb 30 mA-es ÁVK-val kell védeni:
+
+- a laikusok által általános használatra szánt, legfeljebb **32 A-es dugaszolóaljzatok** végáramköreit,
+- a **szabadban** használt hordozható készülékek legfeljebb **32 A-es** végáramköreit,
+- a **lakások világítási** áramköreit.
+
+Ezen felül a különleges helyiségekre (fürdőszoba, uszoda, szauna, építési terület) külön előírások vonatkoznak, amelyeket az adott helyiség szabványrésze tartalmaz.
+
+## Bekötés és próbagomb
+
+Bekötési szabályok:
+
+- Az ÁVK-n a védett kör **összes** üzemi vezetőjét át kell vezetni: a fázisvezető(ke)t **és a nullavezetőt** is.
+- A **védővezetőt (PE) nem** szabad átvezetni rajta.
+- Az ÁVK utáni nullavezetőt **nem szabad** más ÁVK nullavezetőjével vagy egy védelem nélküli kör nullájával összekötni, és a védővezetővel sem: a különbözeti áram miatt az ÁVK indokolatlanul kiold, vagy a hibát nem érzékeli.
+- Az ÁVK TN-C rendszerben nem használható, csak a PEN-vezető szétválasztása után (TN-C-S, TN-S), illetve TT-rendszerben.
+- Az ÁVK nem véd túláram ellen: a kör túláramvédelméről külön kismegszakítóval vagy kombinált (RCBO) készülékkel gondoskodni kell.
+
+A **próbagomb** (T jelű) a készülék belső vizsgáló áramkörén mesterséges különbözeti áramot hoz létre. Megnyomásakor az ÁVK-nak ki kell oldania. A próbagomb a kioldó mechanikát ellenőrzi, a kioldási időt és a tényleges kioldóáramot csak műszeres méréssel lehet ellenőrizni.
 
 :::safety
-Rossz bekötésnél (például az ÁVK utáni nulla összekötve a védővezetővel) az ÁVK **kioldhat feleslegesen**, vagy ami veszélyesebb, a védelem **nem működik**, miközben a próbagomb még kioldat. A bekötés után ezért a próbagomb önmagában nem elég: a szerelői ellenőrzés a műszeres vizsgálatot is tartalmazza.
+- Az ÁVK-t és a hozzá tartozó áramköröket csak feszültségmentes állapotban, az öt biztonsági művelet után szabad bekötni vagy átkötni.
+- Az ÁVK bekötése után a próbagombbal és műszeres méréssel is ellenőrizd a működést, mielőtt a berendezést átadod.
+- Ha az ÁVK visszakapcsolás után azonnal újra kiold, ne próbáld erővel bekapcsolva tartani: a körben szigetelési hiba van, amelyet meg kell keresni.
+- A 30 mA-es ÁVK kiegészítő védelem: nem helyettesíti a védővezetőt és nem teszi megengedetté a feszültség alatti munkát.
 :::
 
 :::mistake
-„Elég az ÁVK-n átvezetni a fázist, a nulla mehet mellette." Nem: ha a nulla nem megy át az ÁVK-n, az összegáram nem lesz nulla ép áramkörben sem, és az ÁVK folyton kiold, vagy épp nem érzékeli a hibát.
+Gyakori hiba, hogy a nullavezetőt nem az ÁVK-n át, hanem közvetlenül a nullasínről kötik a védett körre. Ilyenkor a fogyasztó üzemi árama is különbözeti áramnak látszik, és az ÁVK az első bekapcsolásnál kiold.
 :::
 
 :::exam
-A IV. részben kérdezik a bekötést (mely vezetők mennek át az ÁVK-n), az ÁVK-s nulla elkülönítését és a próbagomb szerepét. A projektvizsgán a hibás ÁVK-bekötés érintésvédelmi hibának számít.
+A vizsgán kérdés lehet az ÁVK típusainak jelentése, a 30 mA-es kiegészítő védelem kötelező alkalmazási helyei, és a helyes bekötés (N átvezetése, PE nem).
 :::
