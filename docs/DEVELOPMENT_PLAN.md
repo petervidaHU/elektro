@@ -763,7 +763,8 @@ adds Playwright for the acceptance tests.
 | **M3** Exam-relevant breadth | K7, K13, K8 + U13, K8a, K9, S5 glossary, S6 intros, K11; lessons for modules A, B (phase 1), E | All P1 physics calculators with practice; reference-table workflow live; `cable-selection` live once tables are verified; ~15 approved lessons |
 | **M4** Further calculators & content | K10, lessons for modules C, D, G (phase 1) | P2 calculators live; verification topics have lessons ready for the simulator |
 | **M5+** | Simulator (phase 4), AI drafting (phase 5: task texts move to DB), pilot (phase 6), content phase 2–3 topics | per roadmap |
-| **M6** Power-defence game MVP | PD1–PD6 ([`POWER_DEFENCE.md`](POWER_DEFENCE.md)); PD7–PD9 later | A student wires a lamp and a turret by touch, answers the prediction, survives a night, and the result shows in topic progress |
+| **M6a** Power-defence slice | PD1 PD2 PD3 PD5 ([`POWER_DEFENCE.md`](POWER_DEFENCE.md) §7.4) | A student builds a lamp + turret circuit by touch, answers the prediction, gets a server-checked verdict, and the topic shows progress |
+| **M6** Power-defence game MVP | PD4 PD6 (tiers 1–2 playable, tier 3 locked until its tables are verified); PD7–PD9 later | The slice, plus surviving a night by tap actions; the run shows in History |
 
 Every PR runs `npm run lint && npm run typecheck && npm test`. Tests are required for:
 - the calculation engine;
@@ -787,3 +788,5 @@ None of these questions blocks work: each has a default that is built until it i
 | Q20 | **GDPR basis for the approval record**: legal basis, retention period and wording in the privacy notice for keeping deleted reviewers' name and email (Q11 exception). The owner will elaborate. | Keep the snapshot; hide it from the UI; admin-only retrieval; no automatic erasure |
 | Q14 | **Textbook**: which textbook does the course use? It decides material constants, worked examples for tests, and which reference tables to verify first. Still unknown. | Teachers verify the tables against the standards directly; engine tests use the standard-based values |
 | Q30 | **Power-defence**: does game play count towards mastery? | Only correct predictions count as solved tasks (see [`POWER_DEFENCE.md`](POWER_DEFENCE.md) §9) |
+| Q31 | **Power-defence before the simulator?** Only PD8 (dawn) needs the simulator ([`POWER_DEFENCE.md`](POWER_DEFENCE.md) §7.4) | M6 stays after M5; proposed: start the slice (PD1–PD3, PD5) now |
+| Q32 | **Power-defence level review**: who checks a level's job-spec values (§7.1 of the game doc)? | Level files reviewed by a teacher; student visibility follows `allowUnapprovedDrafts` |

@@ -1,7 +1,7 @@
 # Power-defence: game design
 
-Status: **idea / design draft** (2026-11-16). Not scheduled yet; see the plan's
-Decisions (Q27) and §4 (*M6*). Task IDs in this document use the prefix `PD`.
+Status: **design + implementation plan** (design 2026-11-16, plan 2026-12-03).
+See the plan's Decisions (Q27) and §4 (*M6*); the buildable plan is §7. Task IDs in this document use the prefix `PD`.
 
 A practice mode inside the elektro app where the student defends a plot (a
 warehouse against zombies) by planning and running its electrical installation.
@@ -97,26 +97,131 @@ Each level is tagged with topic IDs, so play counts towards topic progress.
   predictions right/wrong); the game state itself is client-side for the MVP.
 - **Access:** login required, like practice and the simulator.
 
-## 7. MVP and tasks
+## 7. Implementation plan
 
-MVP = tiers 1–3, single-phase, five components (source, cable, MCB, lamp, turret),
-one map, five nights, no dawn phase (it needs the simulator).
+### 7.1 Where every number comes from
 
-| ID | Task |
+The rule in §3 ("all numbers from the engine and verified reference data") is
+only buildable if each threshold the game uses has a legitimate source. Each
+electrical quantity in a level falls into exactly one of three classes:
+
+| Class | Examples | Source | Gate |
+| --- | --- | --- | --- |
+| **A. Physics** | I = P/U, conductor R, ΔU, ΔU%, I_k = U₀/Z_s, phase currents | Existing engine functions (`conductorResistance`, `voltageDropFromResistance`, `voltageDropPercentOf`, `calculateShortCircuit`, `powerSinglePhase`, `calculatePhaseLoad`) | none |
+| **B. Job spec** | "ΔU to the turret must stay ≤ 3 %", "this breaker trips above 32 A", supply limit, cable lengths | The **level file**, shown to the student as the requirement or device data of *this job*, never as a standard value. Same precedent as the voltage-drop practice templates ("the designer's requirement for that run") and the `tripCurrent_A` input of `short-circuit-current` | Level review (Q32) |
+| **C. Standard tables** | Current-carrying capacity Iz, correction factors, permitted ΔU by standard, MCB conventional and instantaneous trip currents, RCD trip times | **Verified reference tables** (plan §2.3), read at level start | Level is "Hamarosan" until every table it needs is verified (reuses `requirementStates`) |
+
+Consequences for the MVP:
+- **Tiers 1–2 need class A and B only**, so they can ship without any verified
+  table. Tier 2 states the ΔU limit as the job's spec.
+- **Tier 3 (MCB sizing, Ib ≤ In ≤ Iz) needs class C**: `current-carrying-capacity`
+  (already in `REQUIRED_TABLES`, still empty because of Q26) and a new
+  `mcb-trip-characteristics` table (conventional non-tripping/tripping current
+  and instantaneous trip range per characteristic). Tier-3 levels are listed but
+  locked until those are verified, exactly like `cable-selection`.
+- **The "undersized cable is always penalised" rule (§3) depends on Iz**, so it
+  starts in tier 3. Tiers 1–2 never offer a cross-section that the level's own
+  current range could overload (the level validator checks this, the same
+  "2–4 A/mm²" guard the voltage-drop templates use).
+- **Trip model, kept honest:** overload trips only when the current reaches the
+  device's tripping current (class B in tiers 1–2, class C from tier 3), after a
+  delay stated in the level as a game simplification; instantaneous trip when
+  I_k reaches the instantaneous threshold. No made-up curve is ever drawn or
+  shown as a characteristic.
+
+### 7.2 Architecture
+
+```
+packages/shared/src/game/power-defence/
+  circuit.ts      PD1  radial network model + solve() -> per-branch I, ΔU, ΔU%, delivered P, trips
+  level.ts        PD2  zod schema for level files, validate() (class-B ranges, solvable, safe options only)
+  prediction.ts   PD5  which value to predict for a design; checks it with practice/tolerance.ts
+  sim.ts          PD4  deterministic night step(state, dt, events, rng): pure, seeded, testable
+apps/api/content/games/power-defence/levels/*.json   PD6  level files (texts are i18n keys)
+apps/api   routes/game.ts   PD5  GET levels (+ lock state), POST run (design, prediction, outcome)
+apps/web   routes/game-power-defence.tsx, game-level.tsx  PD3/PD4  Mantine shell + client-only PixiJS canvas
+```
+
+- **One source of truth for the physics:** `circuit.ts` only composes existing
+  engine functions; it never re-implements a formula. A test asserts that for
+  every branch the game's ΔU equals the `voltage-drop` calculator's result for
+  the same inputs ("the game never contradicts the calculators").
+- **Simulation is pure and seeded** (`practice/rng.ts`): the same design, seed
+  and tap log always give the same night. This makes nights testable, replayable
+  in History, and checkable on the server later if needed.
+- **Fixed time step:** the circuit is re-solved only on events (load change,
+  damage, trip, reset), not per frame. Radial networks with ≤ 30 branches solve
+  in microseconds, so phones are not a concern.
+- **Rendering stays dumb:** PixiJS draws the state `sim.ts` returns and turns taps
+  into events. It is loaded with a dynamic `import()` inside the client-only
+  game component, so SSR and every other route stay Pixi-free.
+- **Grid and touch:** portrait 8 × 12 grid with ≥ 44 px cells; tap a component
+  in the Mantine tray, tap a cell to place; tap a cell, tap another to run a
+  cable; cable size and device rating are chosen in a Mantine bottom sheet, not
+  on the canvas. No drag, pinch or long-press is required.
+
+### 7.3 Progress and trust
+
+- **The server checks every prediction.** The client posts the level id, seed,
+  the full design and the predicted value. The API rebuilds the circuit with the
+  shared solver and decides right or wrong with the practice tolerance rules;
+  the client's verdict is never stored (same rule as §2.5 of the plan).
+- **Predictions are stored as practice attempts** (`practice_attempts` with
+  `session_id = NULL`, `task_ref = "power-defence.<levelId>.prediction"`,
+  difficulty = tier, capped at 3). A correct prediction is `unaided`; a wrong
+  one is `solution_shown`, because the results screen then shows the worked
+  calculation. This feeds `computeMastery` unchanged and matches Q30's default.
+- **Night results are not trusted for mastery.** They go to a new `game_runs`
+  table (user, level, seed, design JSON, nights survived, penalties, timestamps)
+  for History (🎮 entries) and teacher insights only.
+- **Access:** login required (like practice). Teachers see students' game runs
+  in the existing student detail page.
+
+### 7.4 Tasks and order
+
+Each task is one PR. Sizes: S ≈ 1 day, M ≈ 2–3 days, L ≈ 1 week.
+
+| ID | Task | Depends on | Size | Done when |
+| --- | --- | --- | --- | --- |
+| PD1 | Radial circuit solver (`circuit.ts`): source → main breaker → circuits → cables → loads; per-branch I, ΔU, ΔU%, delivered P, overload/short-circuit trip decisions from explicit device data. Test-first, first tests from textbook voltage-drop examples plus the calculator-parity test | – | M | Unit tests green; parity test against `calculateVoltageDrop` |
+| PD2 | Level format + validator (`level.ts`) and the `mcb-trip-characteristics` key in `REQUIRED_TABLES`; `content:check` also validates level files | PD1 | S | A broken or unsafe level file fails `content:check` |
+| PD3 | Game route, client-only Pixi canvas, grid, build mode with tap-to-place and tap-to-connect, bottom sheet for sizes and ratings, live ΔU readout per load | PD1, PD2 | L | One level can be built with touch only on a phone viewport |
+| PD5 | Prediction prompt, `POST /api/game/runs` with server-side check, `game_runs` table + migration, results screen with the worked calculation, History entry | PD1, PD3 | M | Fastify `inject` tests per role; a correct prediction raises topic progress |
+| PD4 | Night loop (`sim.ts`): seeded waves, load spikes, cable damage, trips, tap actions (reset, isolate, switch zone); lamp radius and turret rate from delivered power | PD1, PD3 | L | Deterministic sim tests; one night playable end to end |
+| PD6 | Content: one map, 5 nights across tiers 1–2 (playable without tables) + tier-3 levels written but locked until tables are verified | PD2, PD4 | M | Levels pass the validator; teacher has checked them (Q32) |
+| PD7 | Later: RCD, insulation faults, hazard events (tier 4); needs a verified RCD table | PD4 | M | – |
+| PD8 | Later: dawn verification with the simulator's instruments (tier 5) | M5 simulator | M | – |
+| PD9 | Later: three-phase supply, sub-boards, selectivity (tier 6) | PD4 | L | – |
+
+**Order:** PD1 → PD2 → PD3 → PD5 → PD4 → PD6. The prediction (PD5) comes
+before the night (PD4), so after four PRs there is already a **vertical slice**:
+build a circuit, predict, get a server-checked verdict and progress. If the
+slice does not work for learners, the costly real-time part is not built yet.
+
+**Checkpoint after the slice:** let one or two students play the slice on a
+phone and watch whether they calculate or guess. Only then build PD4.
+
+**Estimate:** MVP (PD1–PD6) ≈ 4–5 weeks of focused work; the vertical slice
+(PD1, PD2, PD3, PD5) ≈ 2–2½ weeks.
+
+### 7.5 Acceptance tests
+
+- **Slice (M6a):** a student opens the game on a phone viewport, builds a
+  circuit with a lamp and a turret by touch only, answers the prediction, sees
+  the server's verdict with the worked calculation, and the topic shows progress.
+- **MVP (M6):** the same, then survives a night (resetting a tripped breaker by
+  tap), and the run appears in History. A tier-3 level shows "Hamarosan" while
+  its tables are unverified.
+
+### 7.6 Main risks to viability
+
+| Risk | Mitigation in this plan |
 | --- | --- |
-| PD1 | Radial circuit solver in `packages/shared` (currents, ΔU per load, trip decisions), test-first |
-| PD2 | Level format (JSON: map, budget, components, waves, topic IDs) + zod schema + validator |
-| PD3 | Game route with a canvas: grid, build mode, touch wiring |
-| PD4 | Night loop: waves, live simulation, trip/reset actions |
-| PD5 | Prediction prompt + results screen + storing results to topic progress |
-| PD6 | Tiers 1–3 content (levels) |
-| PD7 | Later: RCD and fault events (tier 4) |
-| PD8 | Later: dawn verification using the simulator (tier 5); depends on the simulator |
-| PD9 | Later: three-phase and selectivity (tier 6) |
-
-Acceptance test (MVP, phone viewport): a student opens the game, wires a lamp and
-a turret with touch only, answers the prediction, survives a night, and the result
-appears in their topic progress.
+| Tables stay empty (Q26), so tier 3+ never unlocks | Tiers 1–2 are useful without tables; the locked tier-3 cards show teachers exactly which tables are missing |
+| PixiJS + React Router SSR friction | Client-only dynamic import inside one route; Pixi is a renderer only, all state is our pure TS |
+| Real-time night is the most expensive and least certain part | Built last, after the slice has been tried by real students |
+| A game simplification teaches something false | Class A/B/C rule (§7.1); every simplification is written in the level file and reviewed (Q32) |
+| Balancing eats time | Game-only numbers (zombie HP, turret damage, budget) live in level files; no new code for new levels |
 
 ## 8. Strengths and risks
 
@@ -140,4 +245,6 @@ data and the simulator.
 | - | --- | --- |
 | Q28 | Theme: warehouse vs. zombies, or something milder? | **Decided 2026-11-16:** zombies for now; may change later |
 | Q29 | Rendering library | **Decided 2026-11-16:** **PixiJS** (renderer only); the game loop and state are our own code |
-| Q30 | Does game play count towards mastery, or only towards "started/practising"? | **Open.** Default: only correct predictions count as solved tasks |
+| Q30 | Does game play count towards mastery, or only towards "started/practising"? | **Open.** Default: only correct predictions count as solved tasks (stored as practice attempts, §7.3) |
+| Q31 | Can the MVP start before the measurement simulator (M5)? Only PD8 (dawn) needs it | **Open.** Proposed: yes; build the slice (PD1–PD3, PD5) now, M6 stays after M5 only for PD8 |
+| Q32 | Who checks a level's job-spec values (class B, §7.1) before students see it? | **Open.** Default: levels are files reviewed by a teacher; until then their student visibility follows the existing `allowUnapprovedDrafts` setting |
