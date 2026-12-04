@@ -5,14 +5,15 @@ See the plan's Decisions (Q27); the buildable plan is §7.
 
 > **Standalone, not part of the roadmap** (decided 2026-12-03). This document is
 > self-contained: the game's milestones (PD-M1, PD-M2), tasks and open questions
-> (Q30–Q32) are tracked here only, not in `ROADMAP.md` or the plan's §4/§5. The
+> (Q28–Q37) are tracked here only, not in `ROADMAP.md` or the plan's §4/§5. The
 > game does not block and does not wait for the roadmap milestones; only PD8
 > (dawn) needs the measurement simulator. All app-wide rules (`CLAUDE.md`:
 > electrical correctness, reference-data process, i18n, touch-only, roles) still
 > apply. Task IDs in this document use the prefix `PD`.
 
 A practice mode inside the elektro app where the student defends a plot (a
-warehouse against zombies) by planning and running its electrical installation.
+store and its yard against zombies, §7.4b) by planning and running its
+electrical installation.
 Calculations are not asked as questions: they are the moves. A wrong cable,
 breaker or missing RCD shows up as a dark zone, a stalled turret or a hazard.
 
@@ -72,7 +73,7 @@ Rules:
 | Cable | ✓ | Material, cross-section, length → R (`conductor-resistance`), ΔU (`voltage-drop`), Iz `[REF DATA]` |
 | MCB | ✓ | In and characteristic; overload and magnetic trip `[REF DATA]` |
 | Lamp | ✓ | Fixed power; light radius scales with delivered power |
-| Turret | ✓ | Power draw with an inrush spike when firing; fire rate scales with voltage |
+| Turret | ✓ | Power draw with an inrush spike when firing; fire rate scales with voltage. Fires only at lit targets; each turret type is a real kind of load (§7.4b) |
 | Junction box + connectors (WAGO-type) | ✓ (PD3b) | Electrically ideal node; the only place a cable may branch; 3 connectors (L, N, PE) per box, each with enough ports for every cable in the box |
 | RCD | later | IΔn; trips on earth fault |
 | Sensor | later | Small load; switches lamps/turrets on (control circuits) |
@@ -298,7 +299,149 @@ Decided with the user on 2026-12-04 (Q33), after playing the slice:
   inventory holds exactly once (e.g. "the turret"), because the player decides
   where it stands.
 - **Later (Q33 follow-up):** further electrician materials (switches, sockets,
-  conduit, cable clips) once their game role is decided.
+  conduit, cable clips) once their game role is decided. Proposed roles: §7.4b.
+
+### 7.4b Game world and visual design (design canvas, Q34–Q37)
+
+Worked out with the user on 2026-12-04 on a design canvas (private claude.ai
+design artifact: <https://claude.ai/artifact/9mHbAa1g4FS6SVkaXBzyRa>). It is
+a **design direction, not built yet**. Each part becomes a PD task when it is
+picked up. The rule above all of it: **the story and the turret weapons are
+fiction; sources, cables, boards, breakers, connectors and lighting behave as
+they do on a real job.**
+
+**What the player defends (Q28 update).** The store ("Villanybolt") and its yard.
+- **Stock:** crates are the stock. Crates still standing at dawn become the next
+  day's budget, a game-only quantity (§3).
+- **Structures:** walls and fences (from level 1); the warehouse with shelves,
+  the gate and sandbags (level 2); the container, the motorised shutter and the
+  loading dock (level 3).
+- **Structures have no electrical meaning**, except where a part is a load (the
+  shutter and gate motors) or a protection for cables (below).
+- **Cable routing:** a cable in conduit on a wall, or buried, cannot be damaged.
+  A loose cable across the yard is what cable biters attack.
+
+**Sources.**
+- **Grid:** a single-phase service connection with a meter and a main fuse.
+- **Generator:** a backup generator that may connect **only through an
+  interlocked changeover switch**, so it can never feed back into the grid.
+- **Later (level 6):** battery storage and PV with an inverter.
+- **Grid failure:** a night event. Until the player switches to the generator,
+  only the emergency lighting stays on.
+
+**Lighting is the turrets' eyes (Q34).**
+- **Vision:** a turret fires only at zombies standing in light. Most turrets have
+  no lamp of their own, so lighting design is the core of the build phase.
+- **Voltage drop:** the lit radius follows delivered power (§3), so voltage drop
+  shrinks the area the turrets can see.
+- **Zombies in the dark:** they are drawn as faint outlines. The player sees
+  them; the turrets don't.
+- **Lighting parts:**
+  - a single-pole switch, which must break L;
+  - two-way switching;
+  - a motion sensor (L in, N, switched L to the lamp);
+  - a twilight switch;
+  - emergency lighting with its own battery (duration from reference data, never
+    invented);
+  - a floodlight.
+- **Separate circuits:** lighting on its own circuits stays on when a turret
+  circuit trips, and is not dimmed by turret inrush.
+- **Topics:** `lighting-circuits` and `public-lighting`.
+
+**Wiring rules the game enforces.** A forbidden step is refused; a design that
+breaks a rule is flagged as a design error.
+- Branching is allowed only in junction boxes (§7.4a).
+- Each conductor (L, N, PE) has its own connector, with enough ports for the
+  cables in the box.
+- A switch is placed in L. A switch wired into N is refused, because the lamp
+  would go dark but stay live.
+- PE is never switched or interrupted, by a switch or an MCB.
+- After the PEN split at the board, N and PE are never joined again.
+- The generator connects only through the changeover switch.
+- An outdoor socket needs RCD protection (level 4).
+- An electric fence works only through a certified fence energiser, never straight
+  from the mains.
+- A short circuit trips instantly and an overload trips with a delay. The event
+  log always says which one happened, and that a broken lamp is an open circuit,
+  not a short circuit.
+- A circuit damaged at night must be measured at dawn before it is switched back
+  on (§2).
+
+**Turrets are real kinds of load (Q36).** Each unlocks in the level that teaches
+its load type.
+
+| Turret | Real load | Level | Teaches |
+| --- | --- | --- | --- |
+| Hőtorony (heat tower) | Heating resistor: resistive, I = P/U, no inrush (matches the PD1 solver's resistive loads) | 1 | Ohm's law, power, cross-section |
+| Motoros ágyú (motor cannon) | Motor with inrush at every start | 3 | MCB sizing, Ib ≤ In ≤ Iz |
+| Vakító reflektor (dazzler) | Floodlight on a lighting circuit; the only turret with its own light, a narrow cone | 3 | `lighting-circuits` |
+| Háromfázisú ágyú (three-phase cannon) | Three-phase motor | 6 | `three-phase-systems` |
+
+**Zombies each punish a real mistake (Q36).** All are red squares (game-only
+numbers in the level file).
+
+| Zombie | Attacks | Counter |
+| --- | --- | --- |
+| Sétáló (walker) | The store | Any lit firing area |
+| Futó (runner) | The shortest path | A long, lit approach; fences |
+| Falbontó (wall breaker) | Walls and gates | Motor cannons on a correctly sized MCB |
+| Raj (swarm) | Everything at once | Heat towers (high, steady current) |
+| Kábelharapó (cable biter) | Loose cables: short circuits, and earth faults from level 4 | Conduit, routing on walls, RCD |
+| Ládatolvaj (crate thief) | The crates | A lit warehouse door and gate |
+| Fénytörő (light smasher) | Lamps | Two lamps per zone, separate lighting circuits |
+| Árnyjáró (shadow walker) | The store, through darkness only | Lighting with no gaps, motion sensors |
+
+**The parts library grows by level (Q36).**
+- **Layout:** category chips (structures, sources, distribution, cables and
+  connectors, lighting, turrets, measuring), with tiles in five states:
+  available, selected, new, used up, and locked (showing the unlock level).
+- **New-part card:** each new part gets a card at level start, showing its game
+  role, its real wiring and its level data, with a link to the matching theory
+  lesson.
+- **Unlock order** (a proposal, following the tiers in §5):
+
+| Level | Unlocks |
+| --- | --- |
+| 1 | Service connection, board, MCB, 3×1,5 mm² cable, junction box, 3-port connectors, lamp, switch, heat tower, store, crates, wall, fence |
+| 2 | 3×2,5 mm² cable, 5-port connectors, two-way switching, warehouse, gate, sandbags |
+| 3 | Motion sensor, twilight switch, floodlight, generator with changeover switch, motor cannon, motorised shutter and gate, container, loading dock |
+| 4 | RCD, outdoor socket, portable floodlight, emergency lighting, electric fence |
+| 5 | Measuring instruments, lockout padlock |
+| 6 | Three-phase supply, sub-board, PV with inverter, battery storage, three-phase cannon |
+
+**Screens (Q35).**
+1. **Briefing:** the customer's request, the job spec as class-B values, the
+   parts order, the night forecast, the new parts and today's prediction
+   question.
+2. **Build:** the library, the map and an inspector with design errors.
+3. **Prediction** (PD5).
+4. **Night:** board, event log and yard controls; the board close-up opens from
+   here.
+5. **Results:** the server verdict with the worked calculation, the crates
+   saved, topic progress and tomorrow's budget.
+6. **Dawn:** safe isolation, inspection and repair, then measurements and the
+   measurement report (PD8).
+
+**Visual language.**
+- **Palette and shapes:**
+  - only powered things glow;
+  - squares attack, circles defend, rectangles carry power;
+  - structures are grey; stock is rounded tan crates;
+  - red is for zombies only, and a tripped breaker is amber;
+  - conductor colours are real (L brown, N blue, PE green-yellow) and shown only
+    in close-ups.
+- **Pixi:**
+  - draw with `Graphics` only;
+  - make the glow with additive blending;
+  - use a `ParticleContainer` for swarms;
+  - run the ticker only at night.
+
+**Not verified yet:**
+- The real-world statements on this page and in part and event texts must be
+  checked by a teacher before they reach students, like job-spec values (Q32).
+  They are listed as Q37.
+- No number on the canvas is a standard value: every one of them is a
+  placeholder for level data or reference data.
 
 ### 7.5 Acceptance tests
 
@@ -339,9 +482,13 @@ data and the simulator.
 
 | # | Question | Status |
 | - | --- | --- |
-| Q28 | Theme: warehouse vs. zombies, or something milder? | **Decided 2026-11-16:** zombies for now; may change later |
+| Q28 | Theme: warehouse vs. zombies, or something milder? | **Decided 2026-11-16:** zombies for now; may change later. **Updated 2026-12-04:** zombies attack a store ("Villanybolt") and its yard; crates of stock saved at dawn become the next day's budget (§7.4b) |
 | Q29 | Rendering library | **Decided 2026-11-16:** **PixiJS** (renderer only); the game loop and state are our own code |
 | Q30 | Does game play count towards mastery, or only towards "started/practising"? | **Open.** Default, implemented in PD5: every prediction is a practice attempt (§7.3); a correct one is `unaided`, a wrong one `solution_shown`, so only correct predictions count towards "mastered"; night results never count |
 | Q31 | Is the game scheduled on the roadmap (after the simulator)? | **Decided 2026-12-03:** no, it is a standalone track with its own milestones (PD-M1, PD-M2); only PD8 waits for the simulator |
 | Q32 | Who checks a level's job-spec values (class B, §7.1) before students see it? | **Decided 2026-12-04:** Claude pre-fills the job-spec values (e.g. breaker trip currents from the B characteristic of MSZ EN 60898-1) and lists each one in the level file's `verify` array. A level with open `verify` items is **unreviewed**: teachers and admins always see it, students only when the admin allows unapproved drafts. A teacher removes each item after checking it against the source. Players never receive the reference design or the `verify` notes |
-| Q33 | Build-mode interaction after the slice | **Decided 2026-12-04:** parts library (lamps, turrets, cables, breakers, junction boxes, WAGO-type connectors) with an inventory per level; modals for every extra step, input, validation and question (§7.4a). Which further materials (switches, sockets, conduit…) join, and what they do in the game: **open** |
+| Q33 | Build-mode interaction after the slice | **Decided 2026-12-04:** parts library (lamps, turrets, cables, breakers, junction boxes, WAGO-type connectors) with an inventory per level; modals for every extra step, input, validation and question (§7.4a). Which further materials (switches, sockets, conduit…) join, and what they do in the game: **proposed 2026-12-04** in §7.4b (lighting control, conduit as cable protection, outdoor socket, structures); confirmed together with Q36 |
+| Q34 | What makes lighting matter in the game? | **Decided 2026-12-04:** turrets fire only at zombies in lit areas, and most turrets have no lamp of their own. Lighting control parts (switch in L, two-way switching, motion sensor, twilight switch, emergency lighting) and separate lighting circuits follow real practice (§7.4b) |
+| Q35 | Which screen size does the game design target first? | **Decided 2026-12-04:** desktop first for the design work. The app-wide touch-only rule still applies: every learning interaction must also work on a phone with touch only (`CLAUDE.md`) |
+| Q36 | Turret and zombie roster, and the order parts unlock by level | **Open:** proposal in §7.4b; to confirm before PD6 level content |
+| Q37 | Who checks the real-world statements in part descriptions, event-log texts and design-error messages? | **Open:** default proposal: the same `verify` process as job-spec values (Q32); a teacher checks each statement before students see it |
