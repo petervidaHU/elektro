@@ -211,6 +211,15 @@ exported as the `powerDefence` namespace. Simplifications in the MVP solver:
 resistive loads (cos φ = 1), load current at nominal voltage, nominal voltage
 at the board, short circuit line-to-neutral at the far end of a run with
 Z_s = Z_board + Σ 2·R_run.
+PD2 done (2026-12-04): `level.ts` (level and design schemas, `checkDesign`,
+`buildNetwork`, `checkLevel`, `levelLockState`), the `mcb-trip-characteristics`
+table key, and `content:check` validating
+`apps/api/content/games/power-defence/levels/*.json`. A design is circuits
+(each with a breaker option) plus cable runs given as grid waypoints, fed from
+a circuit at the board or from the far end of another run; a load is connected
+to the run that ends on its cell. No level file ships yet (PD6): the tier-1–2
+breaker device data (overload and instant trip currents) must come from the
+user or a teacher, not be invented.
 
 **Checkpoint after the slice:** let one or two students play the slice on a
 phone and watch whether they calculate or guess. Only then build PD4.

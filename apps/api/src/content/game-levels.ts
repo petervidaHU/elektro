@@ -1,0 +1,50 @@
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { powerDefence } from "@elektro/shared";
+
+/**
+ * Power-defence level files (docs/POWER_DEFENCE.md §7.2, PD2):
+ *
+ *     content/games/power-defence/levels/<levelId>.json
+ *
+ * Each file is parsed with the shared `levelSchema` and checked with
+ * `checkLevel` (job-spec ranges, safe cable options, a solvable reference
+ * design). `content:check` fails on any issue, so a broken or unsafe level
+ * never reaches a student.
+ */
+export interface LevelFileIssue {
+  /** File name relative to the levels root. */
+  path: string;
+  code: "bad-json" | "invalid-schema" | "id-mismatch" | powerDefence.LevelIssueCode;
+  detail?: string;
+}
+
+export function loadLevelFiles(root: string): { levels: powerDefence.Level[]; issues: LevelFileIssue[] } {
+  const levels: powerDefence.Level[] = [];
+  const issues: LevelFileIssue[] = [];
+  if (!existsSync(root)) return { levels, issues };
+
+  for (const name of readdirSync(root).filter((file) => file.endsWith(".json")).sort()) {
+    let raw: unknown;
+    try {
+      raw = JSON.parse(readFileSync(join(root, name), "utf8"));
+    } catch (error) {
+      issues.push({ path: name, code: "bad-json", detail: (error as Error).message });
+      continue;
+    }
+    const parsed = powerDefence.levelSchema.safeParse(raw);
+    if (!parsed.success) {
+      for (const issue of parsed.error.issues) {
+        issues.push({ path: name, code: "invalid-schema", detail: `${issue.path.join(".")}: ${issue.message}` });
+      }
+      continue;
+    }
+    const level = parsed.data;
+    if (name !== `${level.id}.json`) issues.push({ path: name, code: "id-mismatch", detail: level.id });
+    for (const issue of powerDefence.checkLevel(level)) {
+      issues.push({ path: name, code: issue.code, ...(issue.detail !== undefined && { detail: issue.detail }) });
+    }
+    levels.push(level);
+  }
+  return { levels, issues };
+}

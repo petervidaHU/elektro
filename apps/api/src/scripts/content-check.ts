@@ -1,13 +1,15 @@
 import { checkLessonFiles, loadLessonFiles } from "../content/lesson-files.js";
-import { LESSONS_ROOT } from "./content-root.js";
+import { loadLevelFiles } from "../content/game-levels.js";
+import { LESSONS_ROOT, POWER_DEFENCE_LEVELS_ROOT } from "./content-root.js";
 
 /**
  * Validates the lesson files before seeding (docs/THEORY_TOC.md): paths,
  * front matter, topics, slugs, positions and lesson bodies. Also lists the
- * claims authors flagged for a teacher to verify. Exits 1 on any problem.
+ * claims authors flagged for a teacher to verify. Also validates the
+ * power-defence level files (docs/POWER_DEFENCE.md §7.2). Exits 1 on any problem.
  */
 const { files, issues: loadIssues } = loadLessonFiles(LESSONS_ROOT);
-const issues = [...loadIssues, ...checkLessonFiles(files)];
+const issues: { path: string; code: string; detail?: string }[] = [...loadIssues, ...checkLessonFiles(files)];
 
 const byTopic = new Map<string, number>();
 for (const file of files) {
@@ -26,6 +28,12 @@ if (toVerify.length > 0) {
     console.log(`  ${file.path}`);
     for (const claim of file.verify) console.log(`    - ${claim}`);
   }
+}
+
+const { levels, issues: levelIssues } = loadLevelFiles(POWER_DEFENCE_LEVELS_ROOT);
+console.log(`\n${levels.length} power-defence level file(s)`);
+for (const issue of levelIssues) {
+  issues.push({ path: `games/power-defence/levels/${issue.path}`, code: issue.code, ...(issue.detail !== undefined && { detail: issue.detail }) });
 }
 
 if (issues.length > 0) {

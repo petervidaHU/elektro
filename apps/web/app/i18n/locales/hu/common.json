@@ -1276,7 +1276,8 @@
       "current-carrying-capacity": "Vezetékek terhelhetősége (szerelési módok, szigetelés, anyag szerint)",
       "correction-factor-ambient-temperature": "Helyesbítő tényezők: környezeti hőmérséklet",
       "correction-factor-grouping": "Helyesbítő tényezők: csoportosítás",
-      "permitted-voltage-drop": "Megengedett feszültségesés"
+      "permitted-voltage-drop": "Megengedett feszültségesés",
+      "mcb-trip-characteristics": "Kismegszakítók kioldási jellemzői (névleges nem-kioldó és kioldó áram, pillanatkioldási tartomány)"
     },
     "missing": {
       "title": "A(z) {{calculator}} számológép még nem érhető el",

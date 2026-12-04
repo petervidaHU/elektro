@@ -1,7 +1,8 @@
 import type { TableStatus } from "./tables.js";
 
 /**
- * Reference tables a planned calculator cannot work without (plan §2.3, K9).
+ * Reference tables a planned calculator or a power-defence level cannot work
+ * without (plan §2.3, K9; docs/POWER_DEFENCE.md §7.1).
  * Only the keys and what they are for are fixed here - never a value. A teacher
  * creates each table with its source and verifies it; until every table of a
  * calculator is verified, the calculator stays "Hamarosan" and the teacher area
@@ -12,6 +13,9 @@ export const REQUIRED_TABLES = [
   { key: "correction-factor-ambient-temperature" },
   { key: "correction-factor-grouping" },
   { key: "permitted-voltage-drop" },
+  // Power-defence tier 3+ (docs/POWER_DEFENCE.md §7.1): conventional
+  // non-tripping/tripping current and instantaneous trip range per characteristic.
+  { key: "mcb-trip-characteristics" },
 ] as const;
 
 export type RequiredTableKey = (typeof REQUIRED_TABLES)[number]["key"];
