@@ -28,6 +28,8 @@ export const ERROR_CODES = {
   PRACTICE_SESSION_CLOSED: "PRACTICE_SESSION_CLOSED",
   /** A session can only be finished when every task is done. */
   PRACTICE_NOT_COMPLETE: "PRACTICE_NOT_COMPLETE",
+  /** Power-defence: the design is invalid, over budget or leaves a load unconnected. */
+  GAME_DESIGN_NOT_READY: "GAME_DESIGN_NOT_READY",
   RATE_LIMITED: "RATE_LIMITED",
   INTERNAL_ERROR: "INTERNAL_ERROR",
 } as const;

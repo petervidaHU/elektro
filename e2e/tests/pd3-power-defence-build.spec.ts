@@ -1,27 +1,13 @@
-import { expect, test, type Locator, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import hu from "../../apps/web/app/i18n/locales/hu/common.json" with { type: "json" };
 import { E2E_TEACHER } from "../global-setup";
-import { logIn } from "../helpers";
+import { buildFirstLight, logIn } from "../helpers";
 
 /**
  * PD3 (docs/POWER_DEFENCE.md §7.4): one level can be built with touch only on
  * a phone viewport. The level is still unreviewed (Q32), so a teacher plays it;
  * students see it once it is reviewed or the admin allows drafts.
  */
-async function tapCell(canvas: Locator, x: number, y: number) {
-  const size = Number(await canvas.getAttribute("data-cell-size"));
-  await canvas.tap({ position: { x: x * size + size / 2, y: y * size + size / 2 } });
-}
-
-async function runCable(page: Page, canvas: Locator, from: [number, number], to: [number, number]) {
-  await tapCell(canvas, ...from);
-  await expect(page.getByText(hu.powerDefence.build.tapEnd)).toBeVisible();
-  await tapCell(canvas, ...to);
-  const place = page.getByRole("button", { name: hu.powerDefence.sheet.place });
-  await place.tap();
-  await expect(place).toBeHidden();
-}
-
 test("PD3: a level is built by touch only and the readout follows the design", async ({ page }) => {
   // Six cables, each with a bottom sheet that animates open and closed.
   test.setTimeout(90_000);
@@ -37,12 +23,7 @@ test("PD3: a level is built by touch only and the readout follows the design", a
   await expect(readout.getByText(hu.powerDefence.readout.unconnected)).toHaveCount(4);
 
   // Board (3,11) up to a junction, then out to every lamp and the turret.
-  await runCable(page, canvas, [3, 11], [3, 7]);
-  await runCable(page, canvas, [3, 7], [0, 7]);
-  await runCable(page, canvas, [3, 7], [6, 7]);
-  await runCable(page, canvas, [3, 7], [3, 2]);
-  await runCable(page, canvas, [3, 2], [1, 2]);
-  await runCable(page, canvas, [3, 2], [6, 2]);
+  await buildFirstLight(page, canvas);
 
   await expect(readout.getByText(hu.powerDefence.readout.unconnected)).toHaveCount(0);
   // 115 W at 230 V is 0,5 A; the total stays hidden: it is the level's prediction.

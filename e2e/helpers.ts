@@ -79,3 +79,29 @@ export async function solveTask(page: Page) {
     await expect(step).toHaveAttribute("data-step-state", "done");
   }
 }
+
+/** Taps the centre of a grid cell of the power-defence canvas. */
+export async function tapCell(canvas: Locator, x: number, y: number) {
+  const size = Number(await canvas.getAttribute("data-cell-size"));
+  await canvas.tap({ position: { x: x * size + size / 2, y: y * size + size / 2 } });
+}
+
+/** Runs a power-defence cable from one cell to another and places it with the sheet's defaults. */
+export async function runCable(page: Page, canvas: Locator, from: [number, number], to: [number, number]) {
+  await tapCell(canvas, ...from);
+  await expect(page.getByText(hu.powerDefence.build.tapEnd)).toBeVisible();
+  await tapCell(canvas, ...to);
+  const place = page.getByRole("button", { name: hu.powerDefence.sheet.place });
+  await place.tap();
+  await expect(place).toBeHidden();
+}
+
+/** Builds the t1-first-light reference layout: board up to a junction, then out to every load. */
+export async function buildFirstLight(page: Page, canvas: Locator) {
+  await runCable(page, canvas, [3, 11], [3, 7]);
+  await runCable(page, canvas, [3, 7], [0, 7]);
+  await runCable(page, canvas, [3, 7], [6, 7]);
+  await runCable(page, canvas, [3, 7], [3, 2]);
+  await runCable(page, canvas, [3, 2], [1, 2]);
+  await runCable(page, canvas, [3, 2], [6, 2]);
+}

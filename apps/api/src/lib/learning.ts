@@ -8,13 +8,13 @@ import {
   type TopicId,
 } from "@elektro/shared";
 import { db } from "../db/index.js";
-import { lessonReads, practiceAttempts, practiceSessions } from "../db/schema/app.js";
+import { gameRuns, lessonReads, practiceAttempts, practiceSessions } from "../db/schema/app.js";
 import { lessons, lessonTranslations, lessonVersions } from "../db/schema/content.js";
 import { allowUnapprovedDrafts } from "./settings.js";
 
 /**
- * A user's activity as one feed (plan §3.4 J6): lessons opened or completed
- * and practice sessions, newest first. Archived lessons are left out (Q23).
+ * A user's activity as one feed (plan §3.4 J6): lessons opened or completed,
+ * practice sessions and game runs, newest first. Archived lessons are left out (Q23).
  */
 export async function historyOf(userId: string, locale: Locale, limit = 200): Promise<HistoryEntry[]> {
   const reads = await db()
@@ -56,6 +56,19 @@ export async function historyOf(userId: string, locale: Locale, limit = 200): Pr
     .orderBy(desc(practiceSessions.startedAt))
     .limit(limit);
 
+  const runs = await db()
+    .select({
+      id: gameRuns.id,
+      levelId: gameRuns.levelId,
+      topicId: gameRuns.topicId,
+      result: gameRuns.result,
+      createdAt: gameRuns.createdAt,
+    })
+    .from(gameRuns)
+    .where(eq(gameRuns.userId, userId))
+    .orderBy(desc(gameRuns.createdAt))
+    .limit(limit);
+
   const entries: HistoryEntry[] = [
     ...reads.map(
       (read): HistoryEntry => ({
@@ -81,6 +94,16 @@ export async function historyOf(userId: string, locale: Locale, limit = 200): Pr
           status: session.status,
         }),
       ),
+    ...runs.map(
+      (run): HistoryEntry => ({
+        kind: "game",
+        at: run.createdAt.toISOString(),
+        topicId: run.topicId,
+        runId: run.id,
+        levelId: run.levelId,
+        verdict: run.result.verdict,
+      }),
+    ),
   ];
   return entries.sort((a, b) => Date.parse(b.at) - Date.parse(a.at)).slice(0, limit);
 }

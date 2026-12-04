@@ -136,3 +136,28 @@ export function hiddenReadouts(prediction: Level["prediction"]): HiddenReadouts 
   if (prediction.quantity === "load-current") return { totalCurrent: false, loadCurrent: [prediction.loadId], loadDrop: [] };
   return { totalCurrent: false, loadCurrent: [], loadDrop: [prediction.loadId] };
 }
+
+/** How a load is named on screen: its kind and its number among loads of that kind ("Lámpa 2"). */
+export function loadName(level: { loads: readonly { id: string; kind: powerDefence.LoadKind }[] }, loadId: string): { kind: powerDefence.LoadKind; n: number } | null {
+  const load = level.loads.find((item) => item.id === loadId);
+  if (!load) return null;
+  return { kind: load.kind, n: level.loads.filter((item) => item.kind === load.kind).indexOf(load) + 1 };
+}
+
+const designKey = (levelId: string) => `power-defence:design:${levelId}`;
+
+/** The design survives a trip to the results screen and back (this browser tab only). */
+export function loadSavedDesign(storage: Pick<Storage, "getItem">, levelId: string): Design | null {
+  try {
+    const raw = storage.getItem(designKey(levelId));
+    if (!raw) return null;
+    const parsed = powerDefence.designSchema.safeParse(JSON.parse(raw));
+    return parsed.success ? parsed.data : null;
+  } catch {
+    return null;
+  }
+}
+
+export function saveDesign(storage: Pick<Storage, "setItem">, levelId: string, design: Design): void {
+  storage.setItem(designKey(levelId), JSON.stringify(design));
+}

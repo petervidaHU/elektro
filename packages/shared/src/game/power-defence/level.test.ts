@@ -31,7 +31,7 @@ const design = (): Design => ({
 const level = (): Level => ({
   id: "test-level",
   tier: 1,
-  topics: ["ohms-law", "power-and-energy"],
+  topics: ["ohms-law", "power-and-energy", "voltage-drop"],
   requiresTables: [],
   grid: { width: 8, height: 12, cellLength_m: 5 },
   board: [3, 11],

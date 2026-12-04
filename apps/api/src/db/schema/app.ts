@@ -19,6 +19,7 @@ import {
   REPORT_TARGET_KINDS,
   TOPIC_IDS,
   type PlannedTask,
+  type powerDefence,
   type StepState,
   type TaskOutcome,
 } from "@elektro/shared";
@@ -175,4 +176,34 @@ export const contentReports = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [index("content_reports_created_idx").on(table.createdAt)],
+);
+
+/**
+ * Game runs (docs/POWER_DEFENCE.md §7.3): the design and the server's verdict
+ * on the prediction, as shown to the player. The prediction itself also goes
+ * to `practice_attempts` (that is what feeds progress); night results (PD4)
+ * stay here and never count towards mastery.
+ */
+export const gameRuns = pgTable(
+  "game_runs",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    /** Level file id, e.g. "t1-first-light". */
+    levelId: text("level_id").notNull(),
+    /** The topic the prediction counts towards. */
+    topicId: text("topic_id", { enum: TOPIC_IDS }).notNull(),
+    design: jsonb("design").$type<powerDefence.Design>().notNull(),
+    result: jsonb("result").$type<powerDefence.PredictionResult>().notNull(),
+    practiceAttemptId: uuid("practice_attempt_id").references(() => practiceAttempts.id, { onDelete: "set null" }),
+    /** Night simulation (PD4): seed, nights survived, penalties. */
+    seed: bigint("seed", { mode: "number" }),
+    nightsSurvived: integer("nights_survived"),
+    penalties: integer("penalties"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    finishedAt: timestamp("finished_at", { withTimezone: true }),
+  },
+  (table) => [index("game_runs_user_created_idx").on(table.userId, table.createdAt)],
 );

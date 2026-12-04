@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import {
   Alert,
   Badge,
@@ -13,18 +13,24 @@ import {
   Title,
 } from "@mantine/core";
 import { useTranslation } from "react-i18next";
-import { useLoaderData } from "react-router";
+import { Form, redirect, useActionData, useLoaderData, useNavigation } from "react-router";
 import {
   DEFAULT_LOCALE,
+  ERROR_CODES,
   formatPercent,
   formatQuantity,
   isLocale,
+  parseLocaleNumber,
   powerDefence,
+  type ErrorCode,
   type Locale,
 } from "@elektro/shared";
 import type { BreadcrumbHandle } from "../components/app-shell/breadcrumbs";
 import { PowerDefenceCanvas, type CanvasCable, type CanvasLoad } from "../components/game/power-defence-canvas";
-import { apiFetch } from "../lib/api";
+import { NumericKeypad } from "../components/numeric-keypad/numeric-keypad";
+import { localePath } from "../i18n/locale";
+import { ApiError, apiFetch } from "../lib/api";
+import { formatTolerance } from "../lib/practice-format";
 import {
   addCable,
   addCircuit,
@@ -34,10 +40,13 @@ import {
   emptyDesign,
   feedAt,
   hiddenReadouts,
+  loadName,
+  loadSavedDesign,
   preview,
   removeCable,
   removeCircuit,
   setBreaker,
+  saveDesign,
   setCableOption,
   type Feed,
 } from "../lib/power-defence-build";
@@ -57,6 +66,34 @@ export async function loader({ request, params }: Route.LoaderArgs) {
   );
 }
 
+/**
+ * Power-on (PD5): the design and the predicted number go to the API, which
+ * gives the verdict; the results screen shows it with the worked calculation.
+ */
+export async function action({ request, params }: Route.ActionArgs) {
+  const locale = isLocale(params.locale) ? params.locale : DEFAULT_LOCALE;
+  const form = await request.formData();
+  const prediction = Number(form.get("prediction"));
+  let design: unknown;
+  try {
+    design = JSON.parse(String(form.get("design")));
+  } catch {
+    return { errorCode: ERROR_CODES.VALIDATION_FAILED as ErrorCode };
+  }
+  if (!Number.isFinite(prediction)) return { errorCode: ERROR_CODES.VALIDATION_FAILED as ErrorCode };
+  try {
+    const { runId } = await apiFetch<{ runId: string }>(request, "/api/game/runs", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ levelId: params.levelId, design, prediction }),
+    });
+    return redirect(localePath(locale, `game/power-defence/runs/${runId}`));
+  } catch (error) {
+    if (error instanceof ApiError) return { errorCode: error.body.code as ErrorCode };
+    throw error;
+  }
+}
+
 export const handle: BreadcrumbHandle = {
   breadcrumbs: (data) => {
     const id = (data as { level?: Level } | undefined)?.level?.id ?? "";
@@ -68,6 +105,8 @@ export const handle: BreadcrumbHandle = {
 };
 
 const NEW_CIRCUIT = "new";
+const EMPTY_DESIGN = emptyDesign();
+const noSubscription = () => () => {};
 
 interface Pending {
   feed: Feed;
@@ -79,11 +118,23 @@ export default function PowerDefenceLevel() {
   const { locale } = useLayoutData();
   const { level, locked, unreviewed } = useLoaderData<typeof loader>();
 
-  const [design, setDesign] = useState<powerDefence.Design>(emptyDesign);
+  // Coming back from the results screen keeps the design: it is saved in this
+  // tab's sessionStorage, read only on the client (after hydration).
+  const hydrated = useSyncExternalStore(noSubscription, () => true, () => false);
+  const saved = useMemo(() => (hydrated ? loadSavedDesign(window.sessionStorage, level.id) : null), [hydrated, level.id]);
+  const [edited, setEdited] = useState<{ levelId: string; design: powerDefence.Design } | null>(null);
+  const design = (edited?.levelId === level.id ? edited.design : saved) ?? EMPTY_DESIGN;
+  const setDesign = (next: powerDefence.Design) => setEdited({ levelId: level.id, design: next });
+  useEffect(() => {
+    if (edited) saveDesign(window.sessionStorage, edited.levelId, edited.design);
+  }, [edited]);
+
   const [start, setStart] = useState<Cell | null>(null);
   const [pending, setPending] = useState<Pending | null>(null);
+  const [predicting, setPredicting] = useState(false);
 
   const result = useMemo(() => preview(level, design), [level, design]);
+  const readiness = useMemo(() => powerDefence.designReadiness(level, design), [level, design]);
   const starts = useMemo(() => cableStarts(level, design), [level, design]);
 
   function onCellTap(cell: Cell) {
@@ -174,7 +225,17 @@ export default function PowerDefenceLevel() {
       )}
 
       <Readout level={level} design={design} result={result} locale={locale} />
+      <PowerOn level={level} readiness={readiness} cost={result.cost} onStart={() => setPredicting(true)} />
       <DesignPanel level={level} design={design} onChange={setDesign} locale={locale} />
+
+      <PredictSheet
+        key={predicting ? "open" : "closed"}
+        opened={predicting}
+        level={level}
+        design={design}
+        locale={locale}
+        onClose={() => setPredicting(false)}
+      />
 
       <PlaceSheet
         key={pending ? pending.route.map((c) => c.join(",")).join(";") : "closed"}
@@ -358,9 +419,7 @@ function Readout(props: {
               <Table.Tbody>
                 {level.loads.map((load) => {
                   const solved = solution.loads[load.id];
-                  const label = t(`powerDefence.load.${load.kind}`, {
-                    n: level.loads.filter((l) => l.kind === load.kind).indexOf(load) + 1,
-                  });
+                  const label = t(`powerDefence.load.${load.kind}`, loadName(level, load.id)!);
                   if (!solved) {
                     return (
                       <Table.Tr key={load.id}>
@@ -469,5 +528,87 @@ function DesignPanel(props: {
         ))}
       </Stack>
     </Card>
+  );
+}
+
+function PowerOn(props: {
+  level: Level;
+  readiness: powerDefence.DesignReadiness;
+  cost: number;
+  onStart: () => void;
+}) {
+  const { t } = useTranslation();
+  const { level, readiness, cost } = props;
+  const missing = level.loads.filter((load) => readiness.unconnectedLoadIds.includes(load.id)).length;
+  const reason =
+    cost > level.budget
+      ? t("powerDefence.powerOn.overBudget")
+      : readiness.issues.length > 0
+        ? t("powerDefence.powerOn.fixIssues")
+        : missing > 0
+          ? t("powerDefence.powerOn.unconnected", { count: missing })
+          : null;
+
+  return (
+    <Stack gap={4}>
+      <Button size="lg" color="green" disabled={!readiness.ready} onClick={props.onStart} data-testid="pd-power-on">
+        {t("powerDefence.powerOn.button")}
+      </Button>
+      <Text size="sm" c="dimmed">
+        {reason ?? t("powerDefence.powerOn.ready")}
+      </Text>
+    </Stack>
+  );
+}
+
+/** The prediction before power-on: one number on the keypad, checked by the server. */
+function PredictSheet(props: {
+  opened: boolean;
+  level: Level;
+  design: powerDefence.Design;
+  locale: Locale;
+  onClose: () => void;
+}) {
+  const { t } = useTranslation();
+  const { opened, level, design, locale } = props;
+  const actionData = useActionData<typeof action>();
+  const navigation = useNavigation();
+  const [text, setText] = useState("");
+  const value = text === "" ? null : parseLocaleNumber(text, locale);
+  const { prediction } = level;
+  const format = powerDefence.predictionFormat(prediction.quantity);
+  const tolerance = formatTolerance(format.tolerance, locale, t, format.kind);
+  const name = "loadId" in prediction ? loadName(level, prediction.loadId) : null;
+  const load = name ? t(`powerDefence.load.${name.kind}`, name) : "";
+
+  return (
+    <Drawer opened={opened} onClose={props.onClose} position="bottom" size="auto" title={t("powerDefence.predict.title")}>
+      <Form method="post">
+        <input type="hidden" name="design" value={JSON.stringify(design)} />
+        <input type="hidden" name="prediction" value={value ?? ""} />
+        <Stack gap="md" pb="md">
+          <Text>{t(`powerDefence.predict.question.${prediction.quantity}`, { load })}</Text>
+          <Text size="sm" c="dimmed">
+            {t("powerDefence.predict.intro")}
+          </Text>
+          {actionData?.errorCode && (
+            <Alert color="red" variant="light">
+              {t(`error.${actionData.errorCode}`)}
+            </Alert>
+          )}
+          <NumericKeypad
+            value={text}
+            onChange={setText}
+            locale={locale}
+            label={t("powerDefence.predict.answer")}
+            unit={t(`unit.${format.unit}`)}
+            description={tolerance ? t("practice.step.tolerance", { value: tolerance }) : undefined}
+          />
+          <Button type="submit" size="lg" color="green" disabled={value === null} loading={navigation.state !== "idle"} data-testid="pd-predict-submit">
+            {t("powerDefence.predict.submit")}
+          </Button>
+        </Stack>
+      </Form>
+    </Drawer>
   );
 }

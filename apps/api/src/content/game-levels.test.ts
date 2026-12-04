@@ -9,7 +9,7 @@ import { loadLevelFiles } from "./game-levels.js";
 const level = {
   id: "fixture-level",
   tier: 1,
-  topics: ["ohms-law"],
+  topics: ["ohms-law", "power-and-energy"],
   requiresTables: [],
   grid: { width: 6, height: 6, cellLength_m: 5 },
   board: [0, 5],

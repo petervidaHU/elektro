@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { TOPIC_IDS } from "../../syllabus/topics.js";
+import { TOPIC_IDS, type TopicId } from "../../syllabus/topics.js";
 import {
   CONDUCTOR_MATERIALS,
   RESISTIVITY_AT_OPERATING_TEMPERATURE,
@@ -64,6 +64,20 @@ export const PREDICTION_QUANTITIES = [
   "load-voltage-drop-percent",
 ] as const;
 export type PredictionQuantity = (typeof PREDICTION_QUANTITIES)[number];
+
+/**
+ * The topic a prediction counts towards (docs/POWER_DEFENCE.md §7.3): currents
+ * are I = P / U (power), drops are the voltage-drop calculation.
+ */
+export const PREDICTION_TOPIC: Record<PredictionQuantity, TopicId> = {
+  "total-current": "power-and-energy",
+  "load-current": "power-and-energy",
+  "load-voltage-drop": "voltage-drop",
+  "load-voltage-drop-percent": "voltage-drop",
+};
+
+export const predictionTopic = (prediction: Level["prediction"]): TopicId =>
+  PREDICTION_TOPIC[prediction.quantity];
 
 const predictionSchema = z.union([
   z.object({ quantity: z.literal("total-current") }),
@@ -367,6 +381,7 @@ export type LevelIssueCode =
   | "missing-required-table"
   | "unsafe-cable-option"
   | "unknown-prediction-target"
+  | "prediction-topic-missing"
   | "reference-design-invalid"
   | "reference-design-fails";
 
@@ -443,6 +458,8 @@ export function checkLevel(level: Level): LevelIssue[] {
     const { loadId } = level.prediction;
     if (!level.loads.some((load) => load.id === loadId)) add("unknown-prediction-target", loadId);
   }
+  const topic = predictionTopic(level.prediction);
+  if (!level.topics.includes(topic)) add("prediction-topic-missing", topic);
 
   if (issues.length > 0) return issues;
 

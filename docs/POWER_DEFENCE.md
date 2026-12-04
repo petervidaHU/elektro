@@ -148,6 +148,7 @@ packages/shared/src/game/power-defence/
 apps/api/content/games/power-defence/levels/*.json   PD6  level files (texts are i18n keys)
 apps/api   routes/game.ts   PD5  GET levels (+ lock state), POST run (design, prediction, outcome)
 apps/web   routes/game-power-defence.tsx, game-level.tsx  PD3/PD4  Mantine shell + client-only PixiJS canvas
+apps/web   routes/game-run.tsx   PD5  results screen (verdict, worked calculation, power-on outcome)
 ```
 
 - **One source of truth for the physics:** `circuit.ts` only composes existing
@@ -230,6 +231,26 @@ tap a target cell (one turn, along the row first), choose circuit, breaker and
 cross-section in a bottom sheet. The live readout uses the shared engine and
 shows `?` for the value the level asks the student to predict, so the readout
 never gives the prediction away. Acceptance: `e2e/tests/pd3-power-defence-build.spec.ts`.
+PD5 done (2026-12-04): `prediction.ts` (`designReadiness`, `expectedPrediction`
+with the worked calculation taken step by step from the solver, `checkPrediction`
+with the practice tolerances: ±1 % for currents and volts, ±0,05 percentage
+points for ΔU%; "close" counts as wrong, `powerOnSummary`). Each prediction
+quantity counts towards one topic (`PREDICTION_TOPIC`: currents →
+`power-and-energy`, drops → `voltage-drop`), and a level must list that topic
+(`checkLevel`: `prediction-topic-missing`). API `POST /api/game/runs` (any
+signed-in user, on a level they may open; design + number in, verdict out;
+`GAME_DESIGN_NOT_READY` unless every load is connected within budget) and
+`GET /api/game/runs/:runId` (the player, or teachers and admins); table
+`game_runs` (migration `0014_pd5_game_runs`, with the PD4 columns seed, nights
+survived and penalties still empty). The verdict and worked calculation are
+stored with the run, so later level edits never change History. Web: power-on
+button and prediction sheet with the on-screen keypad, results screen
+`/:locale/game/power-defence/runs/:runId`, 🎮 entries in History (also in the
+teacher's student detail); the design is kept in the tab's sessionStorage when
+going back to the level. Acceptance (PD-M1):
+`e2e/tests/pd5-power-defence-prediction.spec.ts`. It plays as the e2e teacher
+while `t1-first-light` is unreviewed (Q32); switch it to a registered student
+once a teacher has reviewed the level.
 
 **Checkpoint after the slice:** let one or two students play the slice on a
 phone and watch whether they calculate or guess. Only then build PD4.
@@ -278,6 +299,6 @@ data and the simulator.
 | - | --- | --- |
 | Q28 | Theme: warehouse vs. zombies, or something milder? | **Decided 2026-11-16:** zombies for now; may change later |
 | Q29 | Rendering library | **Decided 2026-11-16:** **PixiJS** (renderer only); the game loop and state are our own code |
-| Q30 | Does game play count towards mastery, or only towards "started/practising"? | **Open.** Default: only correct predictions count as solved tasks (stored as practice attempts, §7.3) |
+| Q30 | Does game play count towards mastery, or only towards "started/practising"? | **Open.** Default, implemented in PD5: every prediction is a practice attempt (§7.3); a correct one is `unaided`, a wrong one `solution_shown`, so only correct predictions count towards "mastered"; night results never count |
 | Q31 | Is the game scheduled on the roadmap (after the simulator)? | **Decided 2026-12-03:** no, it is a standalone track with its own milestones (PD-M1, PD-M2); only PD8 waits for the simulator |
 | Q32 | Who checks a level's job-spec values (class B, §7.1) before students see it? | **Decided 2026-12-04:** Claude pre-fills the job-spec values (e.g. breaker trip currents from the B characteristic of MSZ EN 60898-1) and lists each one in the level file's `verify` array. A level with open `verify` items is **unreviewed**: teachers and admins always see it, students only when the admin allows unapproved drafts. A teacher removes each item after checking it against the source. Players never receive the reference design or the `verify` notes |

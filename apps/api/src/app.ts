@@ -26,6 +26,7 @@ import { drizzlePracticeRepository } from "./practice/drizzle-repository.js";
 import { drizzleProgress } from "./lib/progress.js";
 import { topicRoutes } from "./routes/topics.js";
 import { gameRoutes } from "./routes/game.js";
+import { drizzleGameRunRepository } from "./game/drizzle-repository.js";
 import { loadLevelFiles } from "./content/game-levels.js";
 import { POWER_DEFENCE_LEVELS_ROOT } from "./scripts/content-root.js";
 import { allowUnapprovedDrafts } from "./lib/settings.js";
@@ -117,6 +118,8 @@ export async function buildApp(): Promise<FastifyInstance> {
         levels: () => levels,
         draftsVisible: allowUnapprovedDrafts,
         tableStates: listTableStates,
+        runs: drizzleGameRunRepository,
+        progress: drizzleProgress,
       });
     },
     { prefix: "/api" },

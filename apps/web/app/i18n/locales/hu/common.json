@@ -463,7 +463,8 @@
     "PRACTICE_SOLUTION_LOCKED": "A megoldást két hibás próbálkozás után nézheted meg.",
     "PRACTICE_NO_MORE_HINTS": "Ennél a lépésnél nincs több tipp.",
     "PRACTICE_SESSION_CLOSED": "Ez a gyakorlás már lezárult.",
-    "PRACTICE_NOT_COMPLETE": "Előbb fejezd be az összes feladatot."
+    "PRACTICE_NOT_COMPLETE": "Előbb fejezd be az összes feladatot.",
+    "GAME_DESIGN_NOT_READY": "A terv még nem kapcsolható be: legyen minden terhelés bekötve, és maradj a kereten belül."
   },
   "landing": {
     "title": "Gyakorold a villanyszerelő szakmát lépésről lépésre",
@@ -1117,7 +1118,8 @@
     "kind": {
       "all": "Mind",
       "lesson": "Leckék",
-      "practice": "Gyakorlás"
+      "practice": "Gyakorlás",
+      "game": "Játék"
     },
     "practice": "Gyakorlás: {{topic}}",
     "practiceResult": "{{unaided}} / {{total}} feladat segítség nélkül",
@@ -1128,6 +1130,11 @@
       "finished": "Befejezve",
       "active": "Folyamatban",
       "abandoned": "Megszakítva"
+    },
+    "gameVerdict": {
+      "correct": "Helyes becslés",
+      "close": "Majdnem",
+      "incorrect": "Hibás becslés"
     }
   },
   "replay": {
@@ -1389,6 +1396,58 @@
       "feed-cycle": "A kábelek körbe táplálják egymást.",
       "load-fed-twice": "Egy terheléshez két kábel fut.",
       "over-budget": "A terv túllépi a keretet."
+    },
+    "powerOn": {
+      "button": "Bekapcsolás",
+      "ready": "Minden terhelés be van kötve. Bekapcsolás előtt meg kell becsülnöd egy értéket.",
+      "overBudget": "A terv túllépi a keretet: így nem kapcsolhatod be.",
+      "fixIssues": "Előbb javítsd a terv hibáit.",
+      "unconnected_one": "Még {{count}} terhelés nincs bekötve.",
+      "unconnected_other": "Még {{count}} terhelés nincs bekötve."
+    },
+    "predict": {
+      "title": "Számold ki bekapcsolás előtt",
+      "intro": "Számolj a terv adataival (teljesítmények, kábelhosszak, keresztmetszetek). A választ a szerver ellenőrzi.",
+      "answer": "A becslésed",
+      "submit": "Bekapcsolás",
+      "question": {
+        "total-current": "Mekkora lesz a teljes áram (a főkapcsolón átfolyó áram) bekapcsolás után?",
+        "load-current": "Mekkora áramot vesz fel bekapcsolás után ez a terhelés: {{load}}?",
+        "load-voltage-drop": "Mekkora lesz a feszültségesés az elosztótól eddig a terhelésig: {{load}}?",
+        "load-voltage-drop-percent": "Hány százalék lesz a feszültségesés az elosztótól eddig a terhelésig: {{load}}?"
+      }
+    },
+    "results": {
+      "title": "Eredmény",
+      "verdict": {
+        "correct": "Helyes! A számításod stimmel.",
+        "close": "Majdnem: jó úton jársz, de pontosabban kell számolnod.",
+        "incorrect": "Nem stimmel. Nézd meg lent a levezetést."
+      },
+      "answer": "A becslésed: {{value}}",
+      "expected": "A helyes érték: {{value}}",
+      "worked": "Levezetés",
+      "powerOn": "Bekapcsolás után",
+      "allWell": "Minden terhelés világít, egyik kismegszakító sem old ki, és a feszültségesés mindenhol a megengedett határon belül van.",
+      "mainOverloaded": "A főkapcsolón túl nagy az áram: túlterhelés miatt kioldana.",
+      "circuitOverloaded": "{{circuit}}: túl nagy az áram, a kismegszakító túlterhelés miatt kioldana.",
+      "loadOverLimit": "{{load}}: a feszültségesés nagyobb a megengedettnél.",
+      "progressCorrect": "A helyes becslés beszámít ebbe a témába: {{topic}}.",
+      "progressWrong": "A becslés beszámít ebbe a témába ({{topic}}), de nem önálló megoldásként, mert a levezetést is megkaptad. Próbáld újra, és számold végig a levezetés alapján.",
+      "again": "Vissza a pályára",
+      "levels": "Pályák"
+    },
+    "worked": {
+      "loadCurrent": "{{load}} árama",
+      "currentSum": "A teljes áram a terhelések áramainak összege",
+      "runCurrent": "A(z) {{n}}. kábel árama ({{loads}})",
+      "runResistance": "A(z) {{n}}. kábel egy erének ellenállása",
+      "runDrop": "Feszültségesés a(z) {{n}}. kábelen (oda-vissza vezető)",
+      "dropSum": "Feszültségesés az elosztótól a terhelésig",
+      "dropPercent": "Feszültségesés a névleges feszültség százalékában"
+    },
+    "history": {
+      "title": "Áramvédelem: {{level}}"
     }
   }
 }

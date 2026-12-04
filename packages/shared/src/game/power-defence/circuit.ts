@@ -43,9 +43,9 @@ import { calculateShortCircuit } from "../../calc/p2-more.js";
  */
 
 /** Single-phase only for now (three-phase is PD9). */
-const SYSTEM = "single-phase";
+export const SYSTEM = "single-phase";
 /** Resistive loads only (see above). */
-const POWER_FACTOR = 1;
+export const POWER_FACTOR = 1;
 
 export interface Breaker {
   id: string;

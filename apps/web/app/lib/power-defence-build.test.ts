@@ -8,7 +8,10 @@ import {
   emptyDesign,
   feedAt,
   hiddenReadouts,
+  loadName,
+  loadSavedDesign,
   preview,
+  saveDesign,
   removeCable,
   removeCircuit,
   setBreaker,
@@ -150,5 +153,35 @@ describe("what the readout hides before the prediction", () => {
 
   it("hides the total and circuit currents", () => {
     expect(hiddenReadouts({ quantity: "total-current" }).totalCurrent).toBe(true);
+  });
+});
+
+describe("loadName", () => {
+  it("numbers loads within their kind", () => {
+    expect(loadName(level, "lamp1")).toEqual({ kind: "lamp", n: 1 });
+    expect(loadName(level, "ghost")).toBeNull();
+  });
+});
+
+describe("saved design", () => {
+  const memory = () => {
+    const items = new Map<string, string>();
+    return { getItem: (key: string) => items.get(key) ?? null, setItem: (key: string, value: string) => void items.set(key, value) };
+  };
+
+  it("round-trips a design per level", () => {
+    const storage = memory();
+    const design = addCircuit(emptyDesign(), "b10").design;
+    saveDesign(storage, "test", design);
+    expect(loadSavedDesign(storage, "test")).toEqual(design);
+    expect(loadSavedDesign(storage, "other")).toBeNull();
+  });
+
+  it("ignores broken or foreign data", () => {
+    const storage = memory();
+    storage.setItem("power-defence:design:test", "{not json");
+    expect(loadSavedDesign(storage, "test")).toBeNull();
+    storage.setItem("power-defence:design:test", JSON.stringify({ circuits: "x" }));
+    expect(loadSavedDesign(storage, "test")).toBeNull();
   });
 });

@@ -16,7 +16,16 @@ import { localePath } from "../../i18n/locale";
 /** Days are grouped in the learners' time zone, not UTC. */
 const TIME_ZONE: Record<Locale, string> = { hu: "Europe/Budapest" };
 
-const ICON: Record<HistoryKind, string> = { lesson: "📖", practice: "✏️" };
+const ICON: Record<HistoryKind, string> = { lesson: "📖", practice: "✏️", game: "🎮" };
+
+const entryKey = (entry: HistoryEntry) =>
+  entry.kind === "practice" ? entry.sessionId : entry.kind === "game" ? entry.runId : entry.slug;
+
+function entryPath(entry: HistoryEntry): string {
+  if (entry.kind === "practice") return `history/practice/${entry.sessionId}`;
+  if (entry.kind === "game") return `game/power-defence/runs/${entry.runId}`;
+  return `lessons/${entry.slug}`;
+}
 
 /**
  * The activity feed (plan J6): reverse-chronological, grouped by day, typed,
@@ -95,6 +104,7 @@ export function HistoryFeed({
             { value: "all", label: t("history.kind.all") },
             { value: "lesson", label: t("history.kind.lesson") },
             { value: "practice", label: t("history.kind.practice") },
+            { value: "game", label: t("history.kind.game") },
           ]}
         />
         <Select
@@ -117,13 +127,9 @@ export function HistoryFeed({
           </Text>
           {day.entries.map((entry) => (
             <Card
-              key={`${entry.kind}-${entry.kind === "practice" ? entry.sessionId : entry.slug}`}
+              key={`${entry.kind}-${entryKey(entry)}`}
               component={Link}
-              to={
-                entry.kind === "practice"
-                  ? localePath(locale, `history/practice/${entry.sessionId}`)
-                  : localePath(locale, `lessons/${entry.slug}`)
-              }
+              to={localePath(locale, entryPath(entry))}
               withBorder
               padding="sm"
               radius="md"
@@ -135,12 +141,16 @@ export function HistoryFeed({
                     <span aria-hidden="true">{ICON[entry.kind]} </span>
                     {entry.kind === "practice"
                       ? t("history.practice", { topic: t(`topic.${entry.topicId}`) })
-                      : entry.title}
+                      : entry.kind === "game"
+                        ? t("powerDefence.history.title", { level: t(`powerDefence.levels.${entry.levelId}.title`) })
+                        : entry.title}
                   </Text>
                   <Text size="sm" c="dimmed">
                     {entry.kind === "practice"
                       ? t("history.practiceResult", { unaided: entry.unaided, total: entry.taskCount })
-                      : t("history.lessonTopic", { topic: t(`topic.${entry.topicId}`) })}
+                      : entry.kind === "game"
+                        ? t(`topic.${entry.topicId}`)
+                        : t("history.lessonTopic", { topic: t(`topic.${entry.topicId}`) })}
                   </Text>
                 </Stack>
                 <Stack gap={4} align="flex-end">
@@ -148,7 +158,7 @@ export function HistoryFeed({
                     {timeFormat.format(new Date(entry.at))}
                   </Text>
                   <Badge variant="light" color={statusColor(entry)}>
-                    {t(`history.status.${statusKey(entry)}`)}
+                    {entry.kind === "game" ? t(`history.gameVerdict.${entry.verdict}`) : t(`history.status.${statusKey(entry)}`)}
                   </Badge>
                 </Stack>
               </Group>
@@ -162,10 +172,12 @@ export function HistoryFeed({
 
 function statusKey(entry: HistoryEntry): string {
   if (entry.kind === "lesson") return entry.completed ? "lessonDone" : "lessonOpened";
+  if (entry.kind === "game") return entry.verdict;
   return entry.status === "finished" ? "finished" : entry.status === "active" ? "active" : "abandoned";
 }
 
 function statusColor(entry: HistoryEntry): string {
+  if (entry.kind === "game") return entry.verdict === "correct" ? "green" : entry.verdict === "close" ? "yellow" : "red";
   const key = statusKey(entry);
   return key === "lessonDone" || key === "finished" ? "green" : key === "abandoned" ? "gray" : "blue";
 }
