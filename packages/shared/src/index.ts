@@ -30,3 +30,5 @@ export * from "./calc/prefill.js";
 export * from "./reference/required.js";
 export * from "./calc/p2.js";
 export * from "./calc/p2-more.js";
+/** Power-defence game (docs/POWER_DEFENCE.md); a namespace, so its type names stay short. */
+export * as powerDefence from "./game/power-defence/index.js";

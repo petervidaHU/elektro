@@ -206,6 +206,12 @@ before the night (PD4), so after four PRs there is already a **vertical slice**:
 build a circuit, predict, get a server-checked verdict and progress. If the
 slice does not work for learners, the costly real-time part is not built yet.
 
+**Progress:** PD1 done (2026-12-04): `packages/shared/src/game/power-defence/circuit.ts`,
+exported as the `powerDefence` namespace. Simplifications in the MVP solver:
+resistive loads (cos φ = 1), load current at nominal voltage, nominal voltage
+at the board, short circuit line-to-neutral at the far end of a run with
+Z_s = Z_board + Σ 2·R_run.
+
 **Checkpoint after the slice:** let one or two students play the slice on a
 phone and watch whether they calculate or guess. Only then build PD4.
 
