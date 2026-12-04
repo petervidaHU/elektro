@@ -4,10 +4,11 @@ import {
   checkDesign,
   checkLevel,
   designCost,
+  designReadiness,
   isUnreviewedLevel,
   levelLockState,
-  playableLevel,
   levelSchema,
+  playableLevel,
   routeCells,
   type Design,
   type Level,
@@ -16,15 +17,25 @@ import { solveCircuit } from "./circuit.js";
 import { REQUIRED_TABLES } from "../../reference/required.js";
 
 /*
- * Device data and limits here are made up for the tests (class B "job spec",
- * docs/POWER_DEFENCE.md §7.1), not values from a standard.
+ * Device data, limits and prices here are made up for the tests (class B "job
+ * spec", docs/POWER_DEFENCE.md §7.1), not values from a standard.
+ *
+ * The reference layout (cell length 5 m): board (3,11) -> junction box (3,3),
+ * then the lamp at (1,3) and the turret at (6,3).
+ *   l1 230 W -> 1 A, t1 690 W -> 3 A
+ *   k1 board -> box: 8 cells = 40 m, k2 -> lamp: 10 m, k3 -> turret: 15 m
  */
 const design = (): Design => ({
   circuits: [{ id: "c1", breakerOptionId: "b10" }],
+  loads: [
+    { id: "l1", optionId: "lamp-230", cell: [1, 3] },
+    { id: "t1", optionId: "turret-690", cell: [6, 3] },
+  ],
+  boxes: [{ id: "x1", cell: [3, 3], connectorOptionId: "wago-3" }],
   cables: [
-    { id: "k1", feed: { circuitId: "c1" }, cableOptionId: "cu-1.5", route: [[3, 11], [3, 3]] },
-    { id: "k2", feed: { cableId: "k1" }, cableOptionId: "cu-1.5", route: [[3, 3], [1, 3]] },
-    { id: "k3", feed: { cableId: "k1" }, cableOptionId: "cu-1.5", route: [[3, 3], [6, 3]] },
+    { id: "k1", circuitId: "c1", cableOptionId: "cu-1.5", route: [[3, 11], [3, 3]] },
+    { id: "k2", cableOptionId: "cu-1.5", route: [[3, 3], [1, 3]] },
+    { id: "k3", cableOptionId: "cu-1.5", route: [[3, 3], [6, 3]] },
   ],
 });
 
@@ -34,7 +45,7 @@ const level = (): Level => ({
   topics: ["ohms-law", "power-and-energy", "voltage-drop"],
   requiresTables: [],
   grid: { width: 8, height: 12, cellLength_m: 5 },
-  board: [3, 11],
+  board: { cell: [3, 11], slots: 2 },
   supply: {
     nominalVoltage_V: 230,
     loopImpedance_ohm: 0.4,
@@ -48,12 +59,25 @@ const level = (): Level => ({
     { id: "cu-1.5", material: "copper", crossSection_mm2: 1.5, costPerCell: 1 },
     { id: "cu-2.5", material: "copper", crossSection_mm2: 2.5, costPerCell: 2 },
   ],
-  loads: [
-    { id: "lamp1", kind: "lamp", power_W: 230, cell: [1, 3] },
-    { id: "turret1", kind: "turret", power_W: 690, cell: [6, 3], maxVoltageDropPercent: 3 },
+  loadOptions: [
+    { id: "lamp-230", kind: "lamp", power_W: 230, cost: 0 },
+    { id: "turret-690", kind: "turret", power_W: 690, maxVoltageDropPercent: 3, cost: 0 },
+  ],
+  inventory: [
+    { optionId: "lamp-230", count: 1 },
+    { optionId: "turret-690", count: 1 },
+  ],
+  zones: [
+    { id: "west", kind: "light", from: [0, 2], to: [2, 4] },
+    { id: "east", kind: "defend", from: [5, 2], to: [7, 4] },
+  ],
+  junctionBox: { cost: 2 },
+  connectorOptions: [
+    { id: "wago-3", ports: 3, cost: 1 },
+    { id: "wago-5", ports: 5, cost: 2 },
   ],
   budget: 100,
-  prediction: { quantity: "load-voltage-drop-percent", loadId: "turret1" },
+  prediction: { quantity: "load-voltage-drop-percent", optionId: "turret-690" },
   referenceDesign: design(),
 });
 
@@ -66,7 +90,7 @@ describe("routes", () => {
 });
 
 describe("buildNetwork", () => {
-  it("turns a design into the solver's network: length = cells walked * cell length", () => {
+  it("turns a design into the solver's network: runs branch in the junction box", () => {
     const { network, unconnectedLoadIds } = buildNetwork(level(), design());
     const [circuit] = network.circuits;
 
@@ -75,42 +99,50 @@ describe("buildNetwork", () => {
     expect(circuit!.cables).toHaveLength(1);
     const trunk = circuit!.cables[0]!;
     expect(trunk.length_m).toBe(40);
+    expect(trunk.loads).toEqual([]);
     expect(trunk.resistivity_ohm_mm2_per_m).toBe(0.0225);
     expect(trunk.next.map((run) => run.id)).toEqual(["k2", "k3"]);
     expect(trunk.next[1]!.length_m).toBe(15);
-    expect(trunk.next[1]!.loads).toEqual([{ id: "turret1", power_W: 690, maxVoltageDropPercent: 3 }]);
+    expect(trunk.next[1]!.loads).toEqual([{ id: "t1", power_W: 690, maxVoltageDropPercent: 3 }]);
   });
 
   it("gives the drop a student can work out by hand", () => {
     // trunk: R = 0.0225 * 40 / 1.5 = 0.6 ohm, 4 A -> 4.8 V; branch: R = 0.225 ohm, 3 A -> 1.35 V
     const solved = solveCircuit(buildNetwork(level(), design()).network);
-    expect(solved.loads["turret1"]!.voltageDrop_V).toBeCloseTo(6.15, 10);
-    expect(solved.loads["turret1"]!.withinLimit).toBe(true);
+    expect(solved.loads["t1"]!.voltageDrop_V).toBeCloseTo(6.15, 10);
+    expect(solved.loads["t1"]!.withinLimit).toBe(true);
   });
 
-  it("lists the loads no cable ends at", () => {
+  it("lists placed loads no cable from the board reaches", () => {
     const partial = design();
     partial.cables = partial.cables.filter((cable) => cable.id !== "k2");
-    expect(buildNetwork(level(), partial).unconnectedLoadIds).toEqual(["lamp1"]);
+    expect(buildNetwork(level(), partial).unconnectedLoadIds).toEqual(["l1"]);
+
+    // A box nothing feeds: what hangs on it stays dark.
+    const orphan = design();
+    orphan.cables = orphan.cables.filter((cable) => cable.id !== "k1");
+    expect(buildNetwork(level(), orphan).unconnectedLoadIds).toEqual(["l1", "t1"]);
   });
 
-  it("can build an over-budget design for a live preview", () => {
+  it("solves a preview despite budget and connector problems, but not a broken layout", () => {
     const poor = { ...level(), budget: 5 };
     expect(() => buildNetwork(poor, design())).toThrow();
-    expect(buildNetwork(poor, design(), { allowOverBudget: true }).network.circuits).toHaveLength(1);
-  });
+    expect(buildNetwork(poor, design(), { preview: true }).network.circuits).toHaveLength(1);
 
-  it("refuses a design with issues", () => {
+    const noConnector = design();
+    delete noConnector.boxes[0]!.connectorOptionId;
+    expect(buildNetwork(level(), noConnector, { preview: true }).unconnectedLoadIds).toEqual([]);
+
     const bad = design();
     bad.circuits[0]!.breakerOptionId = "nope";
-    expect(() => buildNetwork(level(), bad)).toThrow();
+    expect(() => buildNetwork(level(), bad, { preview: true })).toThrow();
   });
 });
 
 describe("designCost", () => {
-  it("adds the breakers and every cell of cable", () => {
-    // 10 + (8 + 2 + 3) cells * 1
-    expect(designCost(level(), design())).toBe(23);
+  it("adds breakers, loads, boxes with 3 connectors (L, N, PE) and every cell of cable", () => {
+    // 10 + 0 + (2 + 3 * 1) + (8 + 2 + 3) * 1
+    expect(designCost(level(), design())).toBe(28);
   });
 });
 
@@ -119,20 +151,27 @@ describe("checkDesign", () => {
     expect(checkDesign(level(), design())).toEqual([]);
   });
 
-  it("rejects unknown options, circuits and feeds", () => {
+  it("rejects unknown options and circuits", () => {
     const bad = design();
     bad.circuits[0]!.breakerOptionId = "b99";
     bad.cables[0]!.cableOptionId = "al-1";
-    bad.cables[1]!.feed = { cableId: "k9" };
-    bad.cables[2]!.feed = { circuitId: "c9" };
+    bad.loads[0]!.optionId = "heater";
+    bad.boxes[0]!.connectorOptionId = "wago-9";
+    bad.cables[0]!.circuitId = "c9";
     expect(codes(checkDesign(level(), bad))).toEqual(
-      expect.arrayContaining(["unknown-breaker-option", "unknown-cable-option", "unknown-circuit", "unknown-feed"]),
+      expect.arrayContaining([
+        "unknown-breaker-option",
+        "unknown-cable-option",
+        "unknown-load-option",
+        "unknown-connector-option",
+        "unknown-circuit",
+      ]),
     );
   });
 
   it("rejects duplicate ids", () => {
     const bad = design();
-    bad.cables[2]!.id = "k2";
+    bad.cables[2]!.id = "l1";
     expect(codes(checkDesign(level(), bad))).toContain("duplicate-id");
   });
 
@@ -150,31 +189,128 @@ describe("checkDesign", () => {
     expect(codes(checkDesign(level(), off))).toContain("route-off-grid");
   });
 
-  it("requires a route to start at the board or at the end of the cable that feeds it", () => {
-    const root = design();
-    root.cables[0]!.route = [[3, 10], [3, 3]];
-    expect(codes(checkDesign(level(), root))).toContain("route-wrong-start");
+  it("a cable starts at the board or a junction box, never mid-air or at a load", () => {
+    const midAir = design();
+    midAir.cables[1]!.route = [[3, 4], [1, 4], [1, 3]];
+    expect(codes(checkDesign(level(), midAir))).toContain("route-wrong-start");
 
-    const child = design();
-    child.cables[1]!.route = [[3, 4], [1, 4]];
-    expect(codes(checkDesign(level(), child))).toContain("route-wrong-start");
+    const fromLoad = design();
+    fromLoad.boxes.push({ id: "x2", cell: [1, 5], connectorOptionId: "wago-3" });
+    fromLoad.cables.push({ id: "k4", cableOptionId: "cu-1.5", route: [[1, 3], [1, 5]] });
+    expect(codes(checkDesign(level(), fromLoad))).toContain("route-wrong-start");
   });
 
-  it("rejects cables that feed each other in a loop", () => {
+  it("a cable ends at a junction box or a load, never on an empty cell or the board", () => {
+    const dangling = design();
+    dangling.cables[1]!.route = [[3, 3], [2, 3]];
+    expect(codes(checkDesign(level(), dangling))).toContain("route-wrong-end");
+
+    const toBoard = design();
+    toBoard.cables.push({ id: "k4", cableOptionId: "cu-1.5", route: [[3, 3], [3, 11]] });
+    expect(codes(checkDesign(level(), toBoard))).toContain("route-wrong-end");
+  });
+
+  it("a cable from the board needs a circuit", () => {
+    const loose = design();
+    delete loose.cables[0]!.circuitId;
+    expect(codes(checkDesign(level(), loose))).toContain("board-cable-needs-circuit");
+  });
+
+  it("rejects two cables feeding the same box or load", () => {
+    const twice = design();
+    twice.cables.push({ id: "k4", cableOptionId: "cu-1.5", route: [[3, 3], [3, 2], [1, 2], [1, 3]] });
+    expect(codes(checkDesign(level(), twice))).toContain("fed-twice");
+  });
+
+  it("rejects boxes that feed each other in a loop", () => {
     const loop = design();
-    loop.cables[0]!.feed = { cableId: "k2" };
+    loop.boxes.push({ id: "x2", cell: [3, 6], connectorOptionId: "wago-3" });
+    loop.cables = [
+      { id: "k5", cableOptionId: "cu-1.5", route: [[3, 3], [3, 6]] },
+      { id: "k6", cableOptionId: "cu-1.5", route: [[3, 6], [4, 6], [4, 3], [3, 3]] },
+    ];
     expect(codes(checkDesign(level(), loop))).toContain("feed-cycle");
   });
 
-  it("rejects two cables ending at the same load", () => {
-    const twice = design();
-    twice.cables.push({ id: "k4", feed: { cableId: "k1" }, cableOptionId: "cu-1.5", route: [[3, 3], [3, 2], [1, 2], [1, 3]] });
-    expect(codes(checkDesign(level(), twice))).toContain("load-fed-twice");
+  it("rejects parts off the grid, on the board or on top of each other", () => {
+    const stacked = design();
+    stacked.loads[0]!.cell = [3, 3];
+    stacked.boxes.push({ id: "x2", cell: [3, 11] });
+    stacked.loads[1]!.cell = [9, 3];
+    const found = codes(checkDesign(level(), stacked));
+    expect(found).toContain("cell-off-grid");
+    expect(found.filter((code) => code === "cell-taken")).toHaveLength(2);
+  });
+
+  it("places no more of a load than the inventory holds", () => {
+    const extra = design();
+    extra.loads.push({ id: "l2", optionId: "lamp-230", cell: [0, 3] });
+    expect(codes(checkDesign(level(), extra))).toContain("inventory-exceeded");
+  });
+
+  it("fits only as many circuits as the board has slots", () => {
+    const crowded = design();
+    crowded.circuits.push({ id: "c2", breakerOptionId: "b10" }, { id: "c3", breakerOptionId: "b10" });
+    expect(codes(checkDesign(level(), crowded))).toContain("board-full");
+  });
+
+  it("a junction box needs connectors with a port for every cable in it", () => {
+    const empty = design();
+    delete empty.boxes[0]!.connectorOptionId;
+    expect(codes(checkDesign(level(), empty))).toContain("box-no-connector");
+
+    const busy = design();
+    busy.boxes.push({ id: "x2", cell: [3, 1] });
+    busy.cables.push({ id: "k4", cableOptionId: "cu-1.5", route: [[3, 3], [3, 1]] });
+    // 4 cables in x1, but a 3-port connector
+    expect(codes(checkDesign(level(), busy))).toContain("box-ports");
+    busy.boxes[0]!.connectorOptionId = "wago-5";
+    expect(codes(checkDesign(level(), busy))).not.toContain("box-ports");
   });
 
   it("rejects a design over budget", () => {
     const poor = { ...level(), budget: 20 };
     expect(codes(checkDesign(poor, design()))).toContain("over-budget");
+  });
+});
+
+describe("designReadiness", () => {
+  it("is ready when the design is valid, everything is placed and connected, and every zone covered", () => {
+    expect(designReadiness(level(), design())).toEqual({
+      ready: true,
+      issues: [],
+      unconnectedLoadIds: [],
+      missingInventory: [],
+      uncoveredZoneIds: [],
+    });
+  });
+
+  it("lists what is still missing", () => {
+    const partial = design();
+    partial.loads = partial.loads.filter((load) => load.id !== "l1");
+    partial.cables = partial.cables.filter((cable) => cable.id !== "k2");
+    expect(designReadiness(level(), partial)).toMatchObject({
+      ready: false,
+      missingInventory: [{ optionId: "lamp-230", missing: 1 }],
+      uncoveredZoneIds: ["west"],
+    });
+  });
+
+  it("a load outside its zone leaves the zone uncovered", () => {
+    const moved = design();
+    moved.loads[0]!.cell = [1, 6];
+    moved.cables[1]!.route = [[3, 3], [2, 3], [2, 6], [1, 6]];
+    expect(designReadiness(level(), moved)).toMatchObject({ ready: false, uncoveredZoneIds: ["west"] });
+  });
+
+  it("is not ready with an unconnected load or with an issue", () => {
+    const partial = design();
+    partial.cables = partial.cables.filter((cable) => cable.id !== "k2");
+    expect(designReadiness(level(), partial)).toMatchObject({ ready: false, unconnectedLoadIds: ["l1"] });
+
+    const poor = { ...level(), budget: 5 };
+    expect(codes(designReadiness(poor, design()).issues)).toEqual(["over-budget"]);
+    expect(designReadiness(poor, design()).ready).toBe(false);
   });
 });
 
@@ -200,15 +336,16 @@ describe("checkLevel", () => {
   it("rejects job-spec values outside their sane ranges", () => {
     const bad = level();
     bad.supply.loopImpedance_ohm = 20;
-    bad.loads[1]!.maxVoltageDropPercent = 25;
+    bad.loadOptions[1]!.maxVoltageDropPercent = 25;
     bad.supply.nominalVoltage_V = 400;
     expect(codes(checkLevel(bad)).sort()).toEqual(["out-of-range", "out-of-range", "out-of-range"]);
   });
 
-  it("tiers 1-2 never offer a cross-section the level's loads could overload (4 A/mm² guard)", () => {
+  it("tiers 1-2 never offer a cross-section the inventory could overload (4 A/mm² guard)", () => {
     const heavy = level();
-    // total 4 A + 2300 W = 14 A; 14 / 1.5 > 4 and 14 / 2.5 > 4
-    heavy.loads.push({ id: "heater", kind: "lamp", power_W: 2300, cell: [6, 6] });
+    // 4 A + 2 * 5 A = 14 A; 14 / 1.5 > 4 and 14 / 2.5 > 4
+    heavy.loadOptions.push({ id: "heater", kind: "lamp", power_W: 1150, cost: 0 });
+    heavy.inventory.push({ optionId: "heater", count: 2 });
     expect(codes(checkLevel(heavy))).toContain("unsafe-cable-option");
   });
 
@@ -220,22 +357,39 @@ describe("checkLevel", () => {
     ).toEqual([]);
   });
 
-  it("rejects board or loads off the grid or on the same cell", () => {
+  it("rejects a board or zone off the grid, and an inverted zone", () => {
     const bad = level();
-    bad.loads[0]!.cell = [3, 11];
-    bad.loads[1]!.cell = [8, 0];
-    expect(codes(checkLevel(bad)).sort()).toEqual(["cell-off-grid", "cell-taken"].sort());
+    bad.board.cell = [8, 11];
+    bad.zones[0]!.to = [2, 12];
+    bad.zones[1]!.from = [7, 4];
+    bad.zones[1]!.to = [5, 2];
+    expect(codes(checkLevel(bad)).sort()).toEqual(["cell-off-grid", "cell-off-grid", "zone-invalid"]);
   });
 
-  it("rejects a prediction about a load that does not exist", () => {
+  it("rejects an inventory of unknown parts", () => {
     const bad = level();
-    bad.prediction = { quantity: "load-current", loadId: "ghost" };
-    expect(codes(checkLevel(bad))).toContain("unknown-prediction-target");
+    bad.inventory.push({ optionId: "ghost", count: 1 });
+    expect(codes(checkLevel(bad))).toContain("unknown-inventory-option");
   });
 
-  it("must be solvable: the reference design powers every load within limits and budget, nothing trips", () => {
+  it("a load prediction names a load option the inventory holds exactly once", () => {
+    const unknown = level();
+    unknown.prediction = { quantity: "load-current", optionId: "ghost" };
+    expect(codes(checkLevel(unknown))).toContain("unknown-prediction-target");
+
+    const ambiguous = level();
+    ambiguous.inventory[1]!.count = 2;
+    expect(codes(checkLevel(ambiguous))).toContain("prediction-target-ambiguous");
+  });
+
+  it("a level must list the topic its prediction counts towards", () => {
+    const narrow = { ...level(), topics: ["ohms-law" as const] };
+    expect(codes(checkLevel(narrow))).toContain("prediction-topic-missing");
+  });
+
+  it("must be solvable: the reference design is ready, within limits and budget, nothing trips", () => {
     const tight = level();
-    tight.loads[1]!.maxVoltageDropPercent = 2; // the reference design gives 2,67 %
+    tight.loadOptions[1]!.maxVoltageDropPercent = 2; // the reference design gives 2,67 %
     expect(codes(checkLevel(tight))).toContain("reference-design-fails");
 
     const tripping = level();

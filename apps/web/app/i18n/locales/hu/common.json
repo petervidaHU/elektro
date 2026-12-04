@@ -1329,7 +1329,7 @@
   },
   "powerDefence": {
     "title": "Áramvédelem",
-    "intro": "Tervezd meg a raktár villamos hálózatát. A kábelek, a kismegszakítók és a terhelések úgy viselkednek, mint a valóságban: a számítás a lépésed.",
+    "intro": "Szereld be az ügyfél által rendelt lámpákat és tornyokat a raktárba: vezesd ki a kábeleket az elosztótól, ágaztass kötődobozban, és válaszd meg a kismegszakítót. A kábelek és a készülékek úgy viselkednek, mint a valóságban.",
     "noLevels": "Még nincs elérhető pálya.",
     "tier": "{{tier}}. szint",
     "comingSoon": "Hamarosan",
@@ -1340,7 +1340,7 @@
     "levels": {
       "t1-first-light": {
         "title": "Első fény",
-        "brief": "A raktár három lámpát és egy tornyot kap. Vezesd ki a kábeleket az elosztótól minden terheléshez, és válaszd meg a kismegszakítót."
+        "brief": "Az ügyfél három lámpát és egy tornyot rendelt. A sárga zónákba lámpa, a piros zónába torony kell. Rakd le őket, kösd be mindet az elosztóról, és bekapcsolás előtt számold ki a teljes áramot."
       }
     },
     "load": {
@@ -1348,22 +1348,17 @@
       "turret": "{{n}}. torony"
     },
     "build": {
-      "tapStart": "Koppints az elosztóra (sötét négyzet) vagy egy kábel végére (kék pont), ahonnan az új kábel indul.",
-      "tapEnd": "Most koppints oda, ahová a kábel menjen. Ha nem egy sorban vagy oszlopban van, a kábel egyszer befordul.",
+      "pickPart": "Válassz egy alkatrészt a listából, majd koppints a térképre.",
+      "load": "Koppints egy üres mezőre, ahová a fogyasztó kerüljön. A színes zónákat le kell fedni: sárgába lámpa, pirosba torony kell.",
+      "cableStart": "Koppints az elosztóra (sötét négyzet) vagy egy kötődobozra (kék pont), ahonnan a kábel indul.",
+      "cableEnd": "Most koppints a kábel végére: egy kötődobozra vagy egy fogyasztóra. Ha nem egy sorban vagy oszlopban van, a kábel egyszer befordul.",
+      "breaker": "Koppints az elosztóra: oda kerül a kismegszakító. Minden kismegszakító egy új áramkör.",
+      "box": "Koppints egy üres mezőre a kötődoboz lerakásához. Kábelt csak kötődobozban lehet elágaztatni.",
+      "connector": "Koppints egy kötődobozra, hogy ezekre az összekötőkre cseréld a benne lévőket.",
+      "erase": "Koppints egy fogyasztóra vagy kötődobozra a törléshez; a hozzá futó kábelek is törlődnek. Áramkört és kábelt a lenti listában törölhetsz.",
       "cancelStart": "Kezdőpont elvetése",
-      "canvasLabel": "A raktár alaprajza: elosztó, lámpák, tornyok és kábelek",
+      "canvasLabel": "A raktár alaprajza: elosztó, zónák, fogyasztók, kötődobozok és kábelek",
       "legend": "Egy rácslépés {{length}} kábel."
-    },
-    "sheet": {
-      "title": "Új kábel",
-      "length": "Kábelhossz: {{length}}",
-      "circuit": "Áramkör",
-      "newCircuit": "Új áramkör",
-      "breaker": "Kismegszakító",
-      "cable": "Keresztmetszet",
-      "cost": "Ár: {{cost}} kredit",
-      "cancel": "Mégse",
-      "place": "Lerakás"
     },
     "readout": {
       "title": "Mérőpanel",
@@ -1376,34 +1371,49 @@
       "limit": "megengedett: {{limit}}",
       "overLimit": "Túl nagy",
       "unconnected": "Nincs bekötve",
-      "hiddenHint": "A „?” értéket bekapcsolás előtt neked kell kiszámolnod."
+      "hiddenHint": "A „?” értéket bekapcsolás előtt neked kell kiszámolnod.",
+      "nothingPlaced": "Még nem raktál le fogyasztót."
     },
     "panel": {
       "title": "Áramkörök és kábelek",
       "removeCircuit": "Áramkör törlése",
       "cable": "{{n}}. kábel · {{length}}",
-      "removeCable": "Törlés"
+      "removeCable": "Törlés",
+      "unfed": "Nincs áramkörön"
     },
     "issue": {
       "duplicate-id": "Ismétlődő azonosító a tervben.",
       "unknown-breaker-option": "Ismeretlen kismegszakító.",
       "unknown-cable-option": "Ismeretlen kábel.",
-      "unknown-circuit": "Ismeretlen áramkör.",
-      "unknown-feed": "A kábel olyan kábelről indul, amely nincs a tervben.",
+      "unknown-load-option": "Ismeretlen fogyasztó.",
+      "unknown-connector-option": "Ismeretlen összekötő.",
+      "unknown-circuit": "A kábel nem tartozik áramkörhöz.",
+      "board-full": "Több kismegszakító van, mint ahány hely az elosztóban.",
+      "inventory-exceeded": "Több fogyasztót raktál le, mint amennyit az ügyfél rendelt.",
+      "cell-off-grid": "Valami kilóg az alaprajzról.",
+      "cell-taken": "Két alkatrész áll ugyanazon a mezőn.",
       "route-not-straight": "A kábel csak vízszintesen és függőlegesen haladhat.",
       "route-off-grid": "A kábel kilóg az alaprajzról.",
-      "route-wrong-start": "A kábelnek az elosztónál vagy egy másik kábel végén kell kezdődnie.",
-      "feed-cycle": "A kábelek körbe táplálják egymást.",
-      "load-fed-twice": "Egy terheléshez két kábel fut.",
+      "route-wrong-start": "Egy kábel nem az elosztóból vagy kötődobozból indul.",
+      "route-wrong-end": "Egy kábel nem kötődobozban vagy fogyasztónál végződik.",
+      "board-cable-needs-circuit": "Egy elosztóból induló kábel nincs kismegszakítóra kötve.",
+      "fed-twice": "Egy dobozhoz vagy fogyasztóhoz két betápláló kábel fut.",
+      "feed-cycle": "A kötődobozok körbe táplálják egymást.",
+      "box-no-connector": "Egy kötődobozban nincs összekötő.",
+      "box-ports": "Egy kötődobozban több kábel fut össze, mint ahány pólusa az összekötőknek van.",
       "over-budget": "A terv túllépi a keretet."
     },
     "powerOn": {
       "button": "Bekapcsolás",
-      "ready": "Minden terhelés be van kötve. Bekapcsolás előtt meg kell becsülnöd egy értéket.",
+      "ready": "Minden a helyén van. Bekapcsolás előtt ki kell számolnod egy értéket.",
       "overBudget": "A terv túllépi a keretet: így nem kapcsolhatod be.",
-      "fixIssues": "Előbb javítsd a terv hibáit.",
-      "unconnected_one": "Még {{count}} terhelés nincs bekötve.",
-      "unconnected_other": "Még {{count}} terhelés nincs bekötve."
+      "fixIssues": "Előbb javítsd a terv hibáit (lásd a mérőpanelt).",
+      "missing_one": "Még {{count}} fogyasztót kell lerakni.",
+      "missing_other": "Még {{count}} fogyasztót kell lerakni.",
+      "zones_one": "Még {{count}} zóna nincs lefedve.",
+      "zones_other": "Még {{count}} zóna nincs lefedve.",
+      "unconnected_one": "Még {{count}} fogyasztó nincs bekötve.",
+      "unconnected_other": "Még {{count}} fogyasztó nincs bekötve."
     },
     "predict": {
       "title": "Számold ki bekapcsolás előtt",
@@ -1412,9 +1422,9 @@
       "submit": "Bekapcsolás",
       "question": {
         "total-current": "Mekkora lesz a teljes áram (a főkapcsolón átfolyó áram) bekapcsolás után?",
-        "load-current": "Mekkora áramot vesz fel bekapcsolás után ez a terhelés: {{load}}?",
-        "load-voltage-drop": "Mekkora lesz a feszültségesés az elosztótól eddig a terhelésig: {{load}}?",
-        "load-voltage-drop-percent": "Hány százalék lesz a feszültségesés az elosztótól eddig a terhelésig: {{load}}?"
+        "load-current": "Mekkora áramot vesz fel bekapcsolás után ez a fogyasztó: {{load}}?",
+        "load-voltage-drop": "Mekkora lesz a feszültségesés az elosztótól eddig a fogyasztóig: {{load}}?",
+        "load-voltage-drop-percent": "Hány százalék lesz a feszültségesés az elosztótól eddig a fogyasztóig: {{load}}?"
       }
     },
     "results": {
@@ -1448,6 +1458,67 @@
     },
     "history": {
       "title": "Áramvédelem: {{level}}"
+    },
+    "library": {
+      "title": "Alkatrészek",
+      "group": {
+        "loads": "Fogyasztók (az ügyfél rendelése)",
+        "cables": "Kábelek",
+        "board": "Elosztó",
+        "fittings": "Szerelvények és eszközök"
+      },
+      "load": {
+        "lamp": "Lámpa",
+        "turret": "Torony"
+      },
+      "left_one": "{{count}} db lerakandó",
+      "left_other": "{{count}} db lerakandó",
+      "cable": "Kábel {{size}}",
+      "perCell": "{{cost}} kredit / rácslépés",
+      "breaker": "Kismegszakító {{rating}}",
+      "slots": "{{used}}/{{slots}} hely foglalt",
+      "box": "Kötődoboz",
+      "connector": "Összekötő, {{ports}} pólusú",
+      "connectorCost": "{{cost}} kredit/db, dobozonként 3 db",
+      "erase": "Törlés",
+      "eraseDetail": "fogyasztó vagy doboz",
+      "cost": "{{cost}} kredit"
+    },
+    "cableModal": {
+      "title": "Új kábel",
+      "length": "Kábelhossz: {{length}}",
+      "circuit": "Áramkör (kismegszakító az elosztóban)",
+      "newCircuit": "Új áramkör",
+      "breaker": "Kismegszakító az új áramkörhöz",
+      "cable": "Keresztmetszet",
+      "fromBox": "A kábel a kötődobozból indul, így annak az áramkörén lesz.",
+      "cost": "Ár: {{cost}} kredit",
+      "cancel": "Mégse",
+      "place": "Lerakás"
+    },
+    "boxModal": {
+      "title": "Kötődoboz",
+      "explain": "Egy kötődobozba 3 összekötő kell: fázis (L), nulla (N) és védővezető (PE). Minden összekötőn legyen legalább annyi pólus, ahány kábel a dobozba fut (a betápláló kábel is számít).",
+      "connector": "Összekötők",
+      "ports": "{{ports}} pólusú",
+      "cost": "Ár: {{cost}} kredit (doboz + 3 összekötő)",
+      "cancel": "Mégse",
+      "place": "Lerakás"
+    },
+    "notice": {
+      "title": "Ez így nem megy",
+      "ok": "Értem",
+      "pick-part": "Előbb válassz egy alkatrészt a listából.",
+      "cell-taken": "Ez a mező már foglalt. Válassz üres mezőt.",
+      "cell-off-grid": "Ez a mező kívül esik a térképen.",
+      "inventory-empty": "Ebből a fogyasztóból már mindet leraktad.",
+      "board-full": "Az elosztóban nincs több szabad hely kismegszakítónak.",
+      "breaker-needs-board": "Kismegszakítót csak az elosztóba lehet tenni: koppints az elosztóra.",
+      "connector-needs-box": "Összekötőt csak kötődobozba lehet tenni: koppints egy kötődobozra.",
+      "cable-wrong-start": "Kábel csak az elosztóból vagy egy kötődobozból indulhat. Ha el akarsz ágaztatni, tegyél le előbb egy kötődobozt.",
+      "cable-wrong-end": "A kábelnek egy kötődobozban vagy egy fogyasztónál kell végződnie. Kábelt nem lehet csak úgy a levegőben elvágni.",
+      "already-fed": "Ide már fut egy betápláló kábel. Egy dobozba vagy fogyasztóhoz csak egy kábel érkezhet; elágazni a kötődobozból lehet.",
+      "erase-nothing": "Itt nincs törölhető fogyasztó vagy kötődoboz. Kábelt és áramkört a lenti listában törölhetsz."
     }
   }
 }

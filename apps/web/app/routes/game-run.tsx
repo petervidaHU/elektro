@@ -70,7 +70,7 @@ export default function PowerDefenceRun() {
   const value = (number: number) => formatStepValue(number, result.unit, locale, t);
   const tolerance = formatTolerance(result.tolerance, locale, t, result.unit === "percent" ? "percent" : "final");
   const nameOf = (loadId: string) => {
-    const name = loadName(run, loadId);
+    const name = loadName(run.loads, loadId);
     return name ? t(`powerDefence.load.${name.kind}`, name) : loadId;
   };
   /** Cables and circuits are numbered as in the build panel. */

@@ -21,7 +21,6 @@ async function solvedTasks(page: Page, topicId: string): Promise<number> {
 }
 
 test("PD-M1: build, predict, verdict with worked calculation, progress", async ({ page }) => {
-  test.setTimeout(120_000);
   await logIn(page, E2E_TEACHER.email, E2E_TEACHER.password);
   const before = await solvedTasks(page, "power-and-energy");
 

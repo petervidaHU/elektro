@@ -83,31 +83,53 @@ const predictionSchema = z.union([
   z.object({ quantity: z.literal("total-current") }),
   z.object({
     quantity: z.enum(["load-current", "load-voltage-drop", "load-voltage-drop-percent"]),
-    loadId: idSchema,
+    /** A load option the inventory holds exactly once ("the turret"): the player decides where it stands. */
+    optionId: idSchema,
   }),
 ]);
 
+export const ZONE_KINDS = ["light", "defend"] as const;
+export type ZoneKind = (typeof ZONE_KINDS)[number];
+/** The load kind that covers a zone. */
+export const ZONE_LOAD_KIND: Record<ZoneKind, LoadKind> = { light: "lamp", defend: "turret" };
+
+/**
+ * Lines a single-phase circuit brings into a junction box: L, N and PE. Each
+ * needs its own connector (docs/POWER_DEFENCE.md §7.4a).
+ */
+export const CONDUCTORS_PER_CABLE = 3;
+
 const MAX_CIRCUITS = 8;
 const MAX_CABLES = 30;
+const MAX_PARTS = 16;
 const MAX_WAYPOINTS = 20;
 
 export const designSchema = z.object({
+  /** Breakers placed in the board, one circuit each. */
   circuits: z.array(z.object({ id: idSchema, breakerOptionId: idSchema })).max(MAX_CIRCUITS),
+  /** Inventory loads the player has placed. */
+  loads: z.array(z.object({ id: idSchema, optionId: idSchema, cell: cellSchema })).max(MAX_PARTS),
+  /** Junction boxes; the connectors (L, N, PE) are chosen per box. */
+  boxes: z
+    .array(z.object({ id: idSchema, cell: cellSchema, connectorOptionId: idSchema.optional() }))
+    .max(MAX_PARTS),
   cables: z
     .array(
       z.object({
         id: idSchema,
-        /** A run fed from a circuit's breaker at the board, or from the far end of another run. */
-        feed: z.union([z.object({ circuitId: idSchema }), z.object({ cableId: idSchema })]),
         cableOptionId: idSchema,
-        /** Waypoints; consecutive points lie on one row or column. */
+        /** Waypoints from the start (board or box) to the end (box or load); consecutive points share a row or column. */
         route: z.array(cellSchema).min(2).max(MAX_WAYPOINTS),
+        /** Only for a cable that starts at the board: the circuit (breaker) it hangs on. */
+        circuitId: idSchema.optional(),
       }),
     )
     .max(MAX_CABLES),
 });
 export type Design = z.infer<typeof designSchema>;
 export type DesignCable = Design["cables"][number];
+export type DesignLoad = Design["loads"][number];
+export type DesignBox = Design["boxes"][number];
 
 const requiredTableKeys = REQUIRED_TABLES.map((table) => table.key) as [RequiredTableKey, ...RequiredTableKey[]];
 
@@ -122,7 +144,11 @@ export const levelSchema = z.object({
     /** Route length of one grid step, m (job spec). */
     cellLength_m: positive,
   }),
-  board: cellSchema,
+  board: z.object({
+    cell: cellSchema,
+    /** Breaker slots: one circuit each (game-only). */
+    slots: z.number().int().min(1).max(MAX_CIRCUITS),
+  }),
   supply: z.object({
     nominalVoltage_V: positive,
     /** Loop impedance at the board, ohm (job spec: "measured at the board"). */
@@ -140,17 +166,31 @@ export const levelSchema = z.object({
       }),
     )
     .min(1),
-  loads: z
+  /** The loads of this job (device data, class B). */
+  loadOptions: z
     .array(
       z.object({
         id: idSchema,
         kind: z.enum(LOAD_KINDS),
         power_W: positive,
-        cell: cellSchema,
         /** The job's permitted voltage drop to this load, %. */
         maxVoltageDropPercent: positive.optional(),
+        cost,
       }),
     )
+    .min(1),
+  /** The client's order: every item must be placed before power-on. */
+  inventory: z
+    .array(z.object({ optionId: idSchema, count: z.number().int().min(1).max(MAX_PARTS) }))
+    .min(1),
+  /** Areas that need a lamp (light) or a turret (defend) inside; corners inclusive. */
+  zones: z
+    .array(z.object({ id: idSchema, kind: z.enum(ZONE_KINDS), from: cellSchema, to: cellSchema }))
+    .max(MAX_PARTS),
+  junctionBox: z.object({ cost }),
+  /** Connectors (WAGO-type); modelled as ideal (no resistance, no rated current, §7.4a). */
+  connectorOptions: z
+    .array(z.object({ id: idSchema, ports: z.number().int().min(2).max(8), cost }))
     .min(1),
   /** Game-only. */
   budget: cost,
@@ -165,6 +205,8 @@ export const levelSchema = z.object({
   verify: z.array(z.string().min(1).max(300)).optional(),
 });
 export type Level = z.infer<typeof levelSchema>;
+export type LoadOption = Level["loadOptions"][number];
+export type Zone = Level["zones"][number];
 
 /** What a player gets: no answer key, no review notes. */
 export type PlayableLevel = Omit<Level, "referenceDesign" | "verify">;
@@ -196,9 +238,13 @@ const SAFE_CURRENT_DENSITY_A_PER_MM2 = 4;
 const FIRST_TABLE_TIER = 3;
 const TABLES_FROM_TIER_3: readonly RequiredTableKey[] = ["current-carrying-capacity", "mcb-trip-characteristics"];
 
-const sameCell = (a: Cell, b: Cell) => a[0] === b[0] && a[1] === b[1];
+export const sameCell = (a: Cell, b: Cell) => a[0] === b[0] && a[1] === b[1];
 const cellKey = (cell: Cell) => `${cell[0]},${cell[1]}`;
-const inGrid = (level: PlayableLevel, cell: Cell) => cell[0] < level.grid.width && cell[1] < level.grid.height;
+const inGrid = (level: Pick<PlayableLevel, "grid">, cell: Cell) =>
+  cell[0] < level.grid.width && cell[1] < level.grid.height;
+
+export const inZone = (zone: Pick<Zone, "from" | "to">, cell: Cell) =>
+  cell[0] >= zone.from[0] && cell[0] <= zone.to[0] && cell[1] >= zone.from[1] && cell[1] <= zone.to[1];
 
 /** The cells a route walks through, waypoints included once. Assumes straight segments. */
 export function routeCells(route: readonly Cell[]): Cell[] {
@@ -215,51 +261,95 @@ export function routeCells(route: readonly Cell[]): Cell[] {
 }
 
 /** Grid steps of a route. */
-const routeSteps = (route: readonly Cell[]) => routeCells(route).length - 1;
-const routeEnd = (route: readonly Cell[]) => route[route.length - 1]!;
+export const routeSteps = (route: readonly Cell[]) => routeCells(route).length - 1;
+export const routeEnd = (route: readonly Cell[]) => route[route.length - 1]!;
+
+/** A cable's length in metres: grid steps times the level's cell length. */
+export const cableLength = (level: Pick<PlayableLevel, "grid">, cable: Pick<DesignCable, "route">) =>
+  routeSteps(cable.route) * level.grid.cellLength_m;
 
 // ---- design ------------------------------------------------------------------
+
+/** What stands on a cell of the design. */
+export type Node =
+  | { kind: "board" }
+  | { kind: "box"; box: DesignBox }
+  | { kind: "load"; load: DesignLoad }
+  | { kind: "empty" };
+
+export function nodeAt(level: Pick<PlayableLevel, "board">, design: Design, cell: Cell): Node {
+  if (sameCell(cell, level.board.cell)) return { kind: "board" };
+  const box = design.boxes.find((item) => sameCell(item.cell, cell));
+  if (box) return { kind: "box", box };
+  const load = design.loads.find((item) => sameCell(item.cell, cell));
+  if (load) return { kind: "load", load };
+  return { kind: "empty" };
+}
 
 export type DesignIssueCode =
   | "duplicate-id"
   | "unknown-breaker-option"
   | "unknown-cable-option"
+  | "unknown-load-option"
+  | "unknown-connector-option"
   | "unknown-circuit"
-  | "unknown-feed"
+  | "board-full"
+  | "inventory-exceeded"
+  | "cell-off-grid"
+  | "cell-taken"
   | "route-not-straight"
   | "route-off-grid"
   | "route-wrong-start"
+  | "route-wrong-end"
+  | "board-cable-needs-circuit"
+  | "fed-twice"
   | "feed-cycle"
-  | "load-fed-twice"
+  | "box-no-connector"
+  | "box-ports"
   | "over-budget";
+
+/** Issues a live preview can still be solved with; they only block power-on. */
+const PREVIEW_ALLOWED: ReadonlySet<DesignIssueCode> = new Set(["over-budget", "box-no-connector", "box-ports"]);
 
 export interface DesignIssue {
   code: DesignIssueCode;
-  /** The circuit, cable or load concerned. */
+  /** The part concerned (circuit, load, box, cable or option id). */
   id?: string;
 }
 
-/** Game-only cost of a design: breakers plus every grid step of cable. Unknown options count 0. */
+/** Cables that touch a box: the one feeding it and the ones leaving it. */
+export const cablesAtBox = (design: Design, box: DesignBox) =>
+  design.cables.filter((cable) => sameCell(cable.route[0]!, box.cell) || sameCell(routeEnd(cable.route), box.cell));
+
+/** Game-only cost of a design: breakers, loads, boxes with their connectors, every grid step of cable. */
 export function designCost(level: PlayableLevel, design: Design): number {
-  const breakers = design.circuits.reduce(
-    (sum, circuit) => sum + (level.breakerOptions.find((o) => o.id === circuit.breakerOptionId)?.cost ?? 0),
+  const price = <T extends { id: string; cost: number }>(options: readonly T[], id: string | undefined) =>
+    options.find((option) => option.id === id)?.cost ?? 0;
+  const breakers = design.circuits.reduce((sum, c) => sum + price(level.breakerOptions, c.breakerOptionId), 0);
+  const loads = design.loads.reduce((sum, l) => sum + price(level.loadOptions, l.optionId), 0);
+  const boxes = design.boxes.reduce(
+    (sum, box) => sum + level.junctionBox.cost + CONDUCTORS_PER_CABLE * price(level.connectorOptions, box.connectorOptionId),
     0,
   );
   const cables = design.cables.reduce((sum, cable) => {
     const option = level.cableOptions.find((o) => o.id === cable.cableOptionId);
     return sum + (option ? option.costPerCell * routeSteps(cable.route) : 0);
   }, 0);
-  return breakers + cables;
+  return breakers + loads + boxes + cables;
 }
 
 export function checkDesign(level: PlayableLevel, design: Design): DesignIssue[] {
   const issues: DesignIssue[] = [];
   const add = (code: DesignIssueCode, id?: string) => issues.push(id === undefined ? { code } : { code, id });
 
-  const reserved = new Set([level.supply.mainBreaker.id, ...level.loads.map((load) => load.id)]);
-  const seen = new Set<string>();
-  for (const id of [...design.circuits.map((c) => c.id), ...design.cables.map((c) => c.id)]) {
-    if (seen.has(id) || reserved.has(id)) add("duplicate-id", id);
+  const seen = new Set<string>([level.supply.mainBreaker.id]);
+  for (const id of [
+    ...design.circuits.map((c) => c.id),
+    ...design.loads.map((l) => l.id),
+    ...design.boxes.map((b) => b.id),
+    ...design.cables.map((c) => c.id),
+  ]) {
+    if (seen.has(id)) add("duplicate-id", id);
     seen.add(id);
   }
 
@@ -267,8 +357,34 @@ export function checkDesign(level: PlayableLevel, design: Design): DesignIssue[]
   for (const circuit of design.circuits) {
     if (!level.breakerOptions.some((o) => o.id === circuit.breakerOptionId)) add("unknown-breaker-option", circuit.id);
   }
+  if (design.circuits.length > level.board.slots) add("board-full");
 
-  const cables = new Map(design.cables.map((cable) => [cable.id, cable]));
+  for (const load of design.loads) {
+    if (!level.loadOptions.some((o) => o.id === load.optionId)) add("unknown-load-option", load.id);
+  }
+  for (const entry of level.inventory) {
+    if (design.loads.filter((load) => load.optionId === entry.optionId).length > entry.count) {
+      add("inventory-exceeded", entry.optionId);
+    }
+  }
+  for (const load of design.loads) {
+    if (!level.inventory.some((entry) => entry.optionId === load.optionId) && level.loadOptions.some((o) => o.id === load.optionId)) {
+      add("inventory-exceeded", load.optionId);
+    }
+  }
+  for (const box of design.boxes) {
+    if (box.connectorOptionId !== undefined && !level.connectorOptions.some((o) => o.id === box.connectorOptionId)) {
+      add("unknown-connector-option", box.id);
+    }
+  }
+
+  const taken = new Set<string>([cellKey(level.board.cell)]);
+  for (const part of [...design.boxes, ...design.loads]) {
+    if (!inGrid(level, part.cell)) add("cell-off-grid", part.id);
+    else if (taken.has(cellKey(part.cell))) add("cell-taken", part.id);
+    taken.add(cellKey(part.cell));
+  }
+
   for (const cable of design.cables) {
     if (!level.cableOptions.some((o) => o.id === cable.cableOptionId)) add("unknown-cable-option", cable.id);
 
@@ -281,32 +397,43 @@ export function checkDesign(level: PlayableLevel, design: Design): DesignIssue[]
     if (!straight) add("route-not-straight", cable.id);
     if (!cable.route.every((cell) => inGrid(level, cell))) add("route-off-grid", cable.id);
 
-    if ("circuitId" in cable.feed) {
-      if (!circuitIds.has(cable.feed.circuitId)) add("unknown-circuit", cable.id);
-      if (!sameCell(cable.route[0]!, level.board)) add("route-wrong-start", cable.id);
-    } else {
-      const parent = cables.get(cable.feed.cableId);
-      if (!parent || parent.id === cable.id) add("unknown-feed", cable.id);
-      else if (!sameCell(cable.route[0]!, routeEnd(parent.route))) add("route-wrong-start", cable.id);
+    const start = nodeAt(level, design, cable.route[0]!);
+    if (start.kind !== "board" && start.kind !== "box") add("route-wrong-start", cable.id);
+    const end = nodeAt(level, design, routeEnd(cable.route));
+    if (end.kind !== "box" && end.kind !== "load") add("route-wrong-end", cable.id);
+
+    if (start.kind === "board") {
+      if (cable.circuitId === undefined) add("board-cable-needs-circuit", cable.id);
+      else if (!circuitIds.has(cable.circuitId)) add("unknown-circuit", cable.id);
     }
   }
 
-  for (const cable of design.cables) {
+  for (const part of [...design.boxes, ...design.loads]) {
+    if (design.cables.filter((cable) => sameCell(routeEnd(cable.route), part.cell)).length > 1) add("fed-twice", part.id);
+  }
+
+  // A loop: following the feeding cable back from a box never reaches the board.
+  for (const box of design.boxes) {
     const visited = new Set<string>();
-    let current: DesignCable | undefined = cable;
-    while (current && "cableId" in current.feed) {
-      if (visited.has(current.id)) {
-        add("feed-cycle", cable.id);
+    let cell: Cell = box.cell;
+    while (!sameCell(cell, level.board.cell)) {
+      if (visited.has(cellKey(cell))) {
+        add("feed-cycle", box.id);
         break;
       }
-      visited.add(current.id);
-      current = cables.get(current.feed.cableId);
+      visited.add(cellKey(cell));
+      const feeding = design.cables.find((cable) => sameCell(routeEnd(cable.route), cell));
+      if (!feeding) break;
+      cell = feeding.route[0]!;
     }
   }
 
-  for (const load of level.loads) {
-    const feeding = design.cables.filter((cable) => sameCell(routeEnd(cable.route), load.cell));
-    if (feeding.length > 1) add("load-fed-twice", load.id);
+  for (const box of design.boxes) {
+    const cables = cablesAtBox(design, box).length;
+    if (cables === 0) continue;
+    const connector = level.connectorOptions.find((o) => o.id === box.connectorOptionId);
+    if (box.connectorOptionId === undefined) add("box-no-connector", box.id);
+    else if (connector && connector.ports < cables) add("box-ports", box.id);
   }
 
   if (designCost(level, design) > level.budget) add("over-budget");
@@ -317,41 +444,46 @@ export function checkDesign(level: PlayableLevel, design: Design): DesignIssue[]
 export const circuitBreakerId = (circuitId: string) => `${circuitId}:mcb`;
 
 /**
- * Turns a valid design into the solver's network. Loads are connected at the
- * far end of the run that ends on their cell; loads no run ends at are listed
- * in `unconnectedLoadIds`. Throws if `checkDesign` reports any issue.
+ * Turns a design into the solver's network: every circuit's cables from the
+ * board, then on through junction boxes. A load is connected at the far end of
+ * the run that ends on its cell; placed loads the board does not reach are
+ * listed in `unconnectedLoadIds`. Throws if `checkDesign` reports an issue;
+ * with `preview`, issues that only block power-on (budget, connectors) are
+ * allowed, so the live readout keeps working.
  */
 export function buildNetwork(
   level: PlayableLevel,
   design: Design,
-  options: { allowOverBudget?: boolean } = {},
+  options: { preview?: boolean } = {},
 ): { network: Network; unconnectedLoadIds: string[] } {
-  const issues = checkDesign(level, design).filter(
-    (issue) => !(options.allowOverBudget && issue.code === "over-budget"),
-  );
+  const issues = checkDesign(level, design).filter((issue) => !(options.preview && PREVIEW_ALLOWED.has(issue.code)));
   if (issues.length > 0) throw new CalculationInputError(`design: ${issues.map((i) => i.code).join(", ")}`);
 
   const connected = new Set<string>();
   const toRun = (cable: DesignCable): CableRun => {
     const option = level.cableOptions.find((o) => o.id === cable.cableOptionId)!;
-    const end = routeEnd(cable.route);
-    const loads = level.loads
-      .filter((load) => sameCell(load.cell, end))
-      .map((load) => {
-        connected.add(load.id);
-        return {
-          id: load.id,
-          power_W: load.power_W,
-          ...(load.maxVoltageDropPercent !== undefined && { maxVoltageDropPercent: load.maxVoltageDropPercent }),
-        };
+    const end = nodeAt(level, design, routeEnd(cable.route));
+    const loads: CableRun["loads"] = [];
+    if (end.kind === "load") {
+      const loadOption = level.loadOptions.find((o) => o.id === end.load.optionId)!;
+      connected.add(end.load.id);
+      loads.push({
+        id: end.load.id,
+        power_W: loadOption.power_W,
+        ...(loadOption.maxVoltageDropPercent !== undefined && { maxVoltageDropPercent: loadOption.maxVoltageDropPercent }),
       });
+    }
+    const next =
+      end.kind === "box"
+        ? design.cables.filter((c) => sameCell(c.route[0]!, end.box.cell)).map(toRun)
+        : [];
     return {
       id: cable.id,
-      length_m: routeSteps(cable.route) * level.grid.cellLength_m,
+      length_m: cableLength(level, cable),
       crossSection_mm2: option.crossSection_mm2,
       resistivity_ohm_mm2_per_m: RESISTIVITY_AT_OPERATING_TEMPERATURE[option.material],
       loads,
-      next: design.cables.filter((c) => "cableId" in c.feed && c.feed.cableId === cable.id).map(toRun),
+      next,
     };
   };
 
@@ -362,11 +494,46 @@ export function buildNetwork(
       return {
         id: circuit.id,
         breaker: { id: circuitBreakerId(circuit.id), ...device },
-        cables: design.cables.filter((c) => "circuitId" in c.feed && c.feed.circuitId === circuit.id).map(toRun),
+        cables: design.cables
+          .filter((c) => sameCell(c.route[0]!, level.board.cell) && c.circuitId === circuit.id)
+          .map(toRun),
       };
     }),
   };
-  return { network, unconnectedLoadIds: level.loads.filter((l) => !connected.has(l.id)).map((l) => l.id) };
+  return { network, unconnectedLoadIds: design.loads.filter((l) => !connected.has(l.id)).map((l) => l.id) };
+}
+
+export interface DesignReadiness {
+  /** Valid, within budget, every inventory item placed and connected, every zone covered: power-on is allowed. */
+  ready: boolean;
+  issues: DesignIssue[];
+  unconnectedLoadIds: string[];
+  missingInventory: { optionId: string; missing: number }[];
+  uncoveredZoneIds: string[];
+}
+
+export function designReadiness(level: PlayableLevel, design: Design): DesignReadiness {
+  const issues = checkDesign(level, design);
+  const missingInventory = level.inventory.flatMap((entry) => {
+    const missing = entry.count - design.loads.filter((load) => load.optionId === entry.optionId).length;
+    return missing > 0 ? [{ optionId: entry.optionId, missing }] : [];
+  });
+  const kindOf = (load: DesignLoad) => level.loadOptions.find((o) => o.id === load.optionId)?.kind;
+  const uncoveredZoneIds = level.zones
+    .filter((zone) => !design.loads.some((load) => kindOf(load) === ZONE_LOAD_KIND[zone.kind] && inZone(zone, load.cell)))
+    .map((zone) => zone.id);
+  const solvable = issues.every((issue) => PREVIEW_ALLOWED.has(issue.code));
+  const unconnectedLoadIds = solvable
+    ? buildNetwork(level, design, { preview: true }).unconnectedLoadIds
+    : design.loads.map((load) => load.id);
+  return {
+    ready:
+      issues.length === 0 && unconnectedLoadIds.length === 0 && missingInventory.length === 0 && uncoveredZoneIds.length === 0,
+    issues,
+    unconnectedLoadIds,
+    missingInventory,
+    uncoveredZoneIds,
+  };
 }
 
 // ---- level -------------------------------------------------------------------
@@ -377,10 +544,12 @@ export type LevelIssueCode =
   | "non-standard-cross-section"
   | "out-of-range"
   | "cell-off-grid"
-  | "cell-taken"
+  | "zone-invalid"
+  | "unknown-inventory-option"
   | "missing-required-table"
   | "unsafe-cable-option"
   | "unknown-prediction-target"
+  | "prediction-target-ambiguous"
   | "prediction-topic-missing"
   | "reference-design-invalid"
   | "reference-design-fails";
@@ -404,7 +573,9 @@ export function checkLevel(level: Level): LevelIssue[] {
     level.supply.mainBreaker.id,
     ...level.breakerOptions.map((o) => o.id),
     ...level.cableOptions.map((o) => o.id),
-    ...level.loads.map((l) => l.id),
+    ...level.loadOptions.map((o) => o.id),
+    ...level.connectorOptions.map((o) => o.id),
+    ...level.zones.map((z) => z.id),
   ];
   ids.forEach((id, index) => {
     if (ids.indexOf(id) !== index) add("duplicate-id", id);
@@ -424,17 +595,20 @@ export function checkLevel(level: Level): LevelIssue[] {
 
   if (level.supply.nominalVoltage_V !== NOMINAL_VOLTAGE_V) add("out-of-range", "supply.nominalVoltage_V");
   if (level.supply.loopImpedance_ohm > MAX_LOOP_IMPEDANCE_OHM) add("out-of-range", "supply.loopImpedance_ohm");
-  for (const load of level.loads) {
-    if (load.maxVoltageDropPercent !== undefined && load.maxVoltageDropPercent > MAX_JOB_VOLTAGE_DROP_PERCENT) {
-      add("out-of-range", `${load.id}.maxVoltageDropPercent`);
+  for (const option of level.loadOptions) {
+    if (option.maxVoltageDropPercent !== undefined && option.maxVoltageDropPercent > MAX_JOB_VOLTAGE_DROP_PERCENT) {
+      add("out-of-range", `${option.id}.maxVoltageDropPercent`);
     }
   }
 
-  const taken = new Set<string>();
-  for (const [id, cell] of [["board", level.board] as const, ...level.loads.map((l) => [l.id, l.cell] as const)]) {
-    if (!inGrid(level, cell)) add("cell-off-grid", id);
-    else if (taken.has(cellKey(cell))) add("cell-taken", id);
-    taken.add(cellKey(cell));
+  if (!inGrid(level, level.board.cell)) add("cell-off-grid", "board");
+  for (const zone of level.zones) {
+    if (!inGrid(level, zone.from) || !inGrid(level, zone.to)) add("cell-off-grid", zone.id);
+    else if (zone.from[0] > zone.to[0] || zone.from[1] > zone.to[1]) add("zone-invalid", zone.id);
+  }
+
+  for (const entry of level.inventory) {
+    if (!level.loadOptions.some((o) => o.id === entry.optionId)) add("unknown-inventory-option", entry.optionId);
   }
 
   if (level.tier >= FIRST_TABLE_TIER) {
@@ -442,35 +616,40 @@ export function checkLevel(level: Level): LevelIssue[] {
       if (!level.requiresTables.includes(key)) add("missing-required-table", key);
     }
   } else {
-    const totalCurrent = level.loads.reduce(
-      (sum, load) =>
-        sum +
-        powerSinglePhase({ voltage_V: level.supply.nominalVoltage_V, powerFactor: 1, activePower_W: load.power_W })
-          .result.current_A,
-      0,
-    );
+    // Everything the client ordered, on one circuit: the most a cable could carry.
+    const totalCurrent = level.inventory.reduce((sum, entry) => {
+      const option = level.loadOptions.find((o) => o.id === entry.optionId);
+      if (!option) return sum;
+      const current = powerSinglePhase({ voltage_V: level.supply.nominalVoltage_V, powerFactor: 1, activePower_W: option.power_W })
+        .result.current_A;
+      return sum + entry.count * current;
+    }, 0);
     for (const option of level.cableOptions) {
       if (totalCurrent / option.crossSection_mm2 > SAFE_CURRENT_DENSITY_A_PER_MM2) add("unsafe-cable-option", option.id);
     }
   }
 
-  if ("loadId" in level.prediction) {
-    const { loadId } = level.prediction;
-    if (!level.loads.some((load) => load.id === loadId)) add("unknown-prediction-target", loadId);
+  if ("optionId" in level.prediction) {
+    const { optionId } = level.prediction;
+    if (!level.loadOptions.some((o) => o.id === optionId)) add("unknown-prediction-target", optionId);
+    else if (level.inventory.filter((e) => e.optionId === optionId).reduce((sum, e) => sum + e.count, 0) !== 1) {
+      add("prediction-target-ambiguous", optionId);
+    }
   }
   const topic = predictionTopic(level.prediction);
   if (!level.topics.includes(topic)) add("prediction-topic-missing", topic);
 
   if (issues.length > 0) return issues;
 
-  const designIssues = checkDesign(level, level.referenceDesign);
-  if (designIssues.length > 0) {
-    designIssues.forEach((issue) => add("reference-design-invalid", issue.id ? `${issue.code}: ${issue.id}` : issue.code));
+  const readiness = designReadiness(level, level.referenceDesign);
+  if (readiness.issues.length > 0) {
+    readiness.issues.forEach((issue) => add("reference-design-invalid", issue.id ? `${issue.code}: ${issue.id}` : issue.code));
     return issues;
   }
-  const { network, unconnectedLoadIds } = buildNetwork(level, level.referenceDesign);
-  unconnectedLoadIds.forEach((id) => add("reference-design-fails", `unconnected: ${id}`));
-  const solved = solveCircuit(network);
+  readiness.missingInventory.forEach((entry) => add("reference-design-fails", `not placed: ${entry.optionId}`));
+  readiness.uncoveredZoneIds.forEach((id) => add("reference-design-fails", `zone uncovered: ${id}`));
+  readiness.unconnectedLoadIds.forEach((id) => add("reference-design-fails", `unconnected: ${id}`));
+  const solved = solveCircuit(buildNetwork(level, level.referenceDesign).network);
   for (const [id, load] of Object.entries(solved.loads)) {
     if (load.withinLimit === false) add("reference-design-fails", `voltage drop: ${id}`);
   }

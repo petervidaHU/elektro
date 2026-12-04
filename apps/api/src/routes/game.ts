@@ -128,8 +128,8 @@ export const gameRoutes: FastifyPluginAsync<GameRouteOptions> = async (app, opti
         userId: run.userId,
         levelId: run.levelId,
         tier: level?.tier ?? null,
-        /** To name the loads on the results screen ("Lámpa 2"); empty if the level file is gone. */
-        loads: level?.loads.map(({ id, kind }) => ({ id, kind })) ?? [],
+        /** To name the loads on the results screen ("2. lámpa"); empty if the level file is gone or the design is from an older format. */
+        loads: runLoads(level, run.design),
         createdAt: run.createdAt.toISOString(),
         design: run.design,
         result: run.result,
@@ -137,3 +137,13 @@ export const gameRoutes: FastifyPluginAsync<GameRouteOptions> = async (app, opti
     };
   });
 };
+
+/** The run's placed loads with their kind, in placement order. */
+function runLoads(level: powerDefence.Level | undefined, design: unknown): { id: string; kind: powerDefence.LoadKind }[] {
+  const parsed = powerDefence.designSchema.safeParse(design);
+  if (!level || !parsed.success) return [];
+  return parsed.data.loads.flatMap((load) => {
+    const kind = level.loadOptions.find((option) => option.id === load.optionId)?.kind;
+    return kind ? [{ id: load.id, kind }] : [];
+  });
+}

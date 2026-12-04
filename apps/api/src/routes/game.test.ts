@@ -17,7 +17,7 @@ const base: powerDefence.Level = {
   topics: ["ohms-law", "power-and-energy"],
   requiresTables: [],
   grid: { width: 6, height: 6, cellLength_m: 5 },
-  board: [0, 5],
+  board: { cell: [0, 5], slots: 2 },
   supply: {
     nominalVoltage_V: 230,
     loopImpedance_ohm: 0.4,
@@ -25,12 +25,18 @@ const base: powerDefence.Level = {
   },
   breakerOptions: [{ id: "b1", rating_A: 10, overloadTripCurrent_A: 13, instantTripCurrent_A: 50, cost: 5 }],
   cableOptions: [{ id: "cu-1.5", material: "copper", crossSection_mm2: 1.5, costPerCell: 1 }],
-  loads: [{ id: "lamp1", kind: "lamp", power_W: 230, cell: [0, 1] }],
+  loadOptions: [{ id: "lamp-230", kind: "lamp", power_W: 230, cost: 0 }],
+  inventory: [{ optionId: "lamp-230", count: 1 }],
+  zones: [],
+  junctionBox: { cost: 2 },
+  connectorOptions: [{ id: "wago-3", ports: 3, cost: 1 }],
   budget: 50,
-  prediction: { quantity: "load-current", loadId: "lamp1" },
+  prediction: { quantity: "load-current", optionId: "lamp-230" },
   referenceDesign: {
     circuits: [{ id: "c1", breakerOptionId: "b1" }],
-    cables: [{ id: "k1", feed: { circuitId: "c1" }, cableOptionId: "cu-1.5", route: [[0, 5], [0, 1]] }],
+    loads: [{ id: "l1", optionId: "lamp-230", cell: [0, 1] }],
+    boxes: [],
+    cables: [{ id: "k1", circuitId: "c1", cableOptionId: "cu-1.5", route: [[0, 5], [0, 1]] }],
   },
 };
 const unreviewed: powerDefence.Level = { ...base, id: "unreviewed", verify: ["check the breaker"] };
@@ -150,7 +156,7 @@ describe("GET /game/power-defence/levels/:levelId", () => {
 
 describe("POST /game/runs (the prediction, PD5)", () => {
   const design = base.referenceDesign;
-  // lamp1: I = 230 W / 230 V = 1 A
+  // l1: I = 230 W / 230 V = 1 A
   const post = async (body: unknown, headers?: Record<string, string>) =>
     app.inject({ method: "POST", url: "/game/runs", payload: body as object, ...(headers && { headers }) });
 
@@ -189,7 +195,7 @@ describe("POST /game/runs (the prediction, PD5)", () => {
       result: powerDefence.PredictionResult;
     };
     expect(body.result).toMatchObject({ verdict: "incorrect", correct: false, expected: 1 });
-    expect(body.result.worked).toEqual([expect.objectContaining({ kind: "load-current", loadId: "lamp1" })]);
+    expect(body.result.worked).toEqual([expect.objectContaining({ kind: "load-current", loadId: "l1" })]);
     expect(saved[0]!.attempt).toMatchObject({ outcome: "solution_shown", isCorrect: false });
   });
 
@@ -201,7 +207,7 @@ describe("POST /game/runs (the prediction, PD5)", () => {
 
   it("refuses a design that is not ready to power on, and stores nothing", async () => {
     await setup();
-    const response = await post({ levelId: "open", design: { circuits: design.circuits, cables: [] }, prediction: 1 }, student);
+    const response = await post({ levelId: "open", design: { ...design, cables: [] }, prediction: 1 }, student);
     expect(response.statusCode).toBe(400);
     expect(response.json()).toEqual({ code: "GAME_DESIGN_NOT_READY" });
     expect(saved).toEqual([]);
@@ -257,7 +263,7 @@ describe("GET /game/runs/:runId", () => {
         id,
         levelId: "open",
         userId: "anna",
-        loads: [{ id: "lamp1", kind: "lamp" }],
+        loads: [{ id: "l1", kind: "lamp" }],
         result: { verdict: "incorrect", expected: 1 },
       },
     });

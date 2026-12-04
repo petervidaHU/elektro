@@ -86,18 +86,52 @@ export async function tapCell(canvas: Locator, x: number, y: number) {
   await canvas.tap({ position: { x: x * size + size / 2, y: y * size + size / 2 } });
 }
 
-/** Runs a power-defence cable from one cell to another and places it with the sheet's defaults. */
-export async function runCable(page: Page, canvas: Locator, from: [number, number], to: [number, number]) {
-  await tapCell(canvas, ...from);
-  await expect(page.getByText(hu.powerDefence.build.tapEnd)).toBeVisible();
-  await tapCell(canvas, ...to);
-  const place = page.getByRole("button", { name: hu.powerDefence.sheet.place });
-  await place.tap();
-  await expect(place).toBeHidden();
+/** Picks a part in the power-defence library (tapping it again puts it back). */
+export async function pickPart(page: Page, key: string) {
+  await page.getByTestId(`pd-part-${key}`).tap();
+  await expect(page.getByTestId(`pd-part-${key}`)).toHaveAttribute("aria-pressed", "true");
 }
 
-/** Builds the t1-first-light reference layout: board up to a junction, then out to every load. */
+/** Lays a cable with the picked cable tool and confirms the modal with its defaults. */
+export async function runCable(page: Page, canvas: Locator, from: [number, number], to: [number, number]) {
+  await tapCell(canvas, ...from);
+  await expect(page.getByTestId("pd-hint")).toHaveText(hu.powerDefence.build.cableEnd);
+  await tapCell(canvas, ...to);
+  const modal = page.getByRole("dialog", { name: hu.powerDefence.cableModal.title });
+  await modal.getByTestId("pd-cable-place").tap();
+  await expect(modal).toBeHidden();
+}
+
+/** Places a junction box with the picked box tool, choosing its connectors in the modal. */
+export async function placeBox(page: Page, canvas: Locator, cell: [number, number], ports: number) {
+  await tapCell(canvas, ...cell);
+  const modal = page.getByRole("dialog", { name: hu.powerDefence.boxModal.title });
+  await modal.getByText(hu.powerDefence.boxModal.ports.replace("{{ports}}", String(ports)), { exact: true }).tap();
+  await modal.getByTestId("pd-box-place").tap();
+  await expect(modal).toBeHidden();
+}
+
+/**
+ * Builds t1-first-light from the library: the ordered lamps and turret in
+ * their zones, a breaker in the board, two junction boxes (5- and 3-port
+ * connectors) and six cables.
+ */
 export async function buildFirstLight(page: Page, canvas: Locator) {
+  await pickPart(page, "load-lamp-115");
+  await tapCell(canvas, 1, 2);
+  await tapCell(canvas, 6, 2);
+  await tapCell(canvas, 0, 7);
+  await pickPart(page, "load-turret-690");
+  await tapCell(canvas, 6, 7);
+
+  await pickPart(page, "breaker-b10");
+  await tapCell(canvas, 3, 11);
+
+  await pickPart(page, "box");
+  await placeBox(page, canvas, [3, 7], 5);
+  await placeBox(page, canvas, [3, 2], 3);
+
+  await pickPart(page, "cable-cu-1.5");
   await runCable(page, canvas, [3, 11], [3, 7]);
   await runCable(page, canvas, [3, 7], [0, 7]);
   await runCable(page, canvas, [3, 7], [6, 7]);

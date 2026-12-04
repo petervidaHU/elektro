@@ -73,6 +73,7 @@ Rules:
 | MCB | ✓ | In and characteristic; overload and magnetic trip `[REF DATA]` |
 | Lamp | ✓ | Fixed power; light radius scales with delivered power |
 | Turret | ✓ | Power draw with an inrush spike when firing; fire rate scales with voltage |
+| Junction box + connectors (WAGO-type) | ✓ (PD3b) | Electrically ideal node; the only place a cable may branch; 3 connectors (L, N, PE) per box, each with enough ports for every cable in the box |
 | RCD | later | IΔn; trips on earth fault |
 | Sensor | later | Small load; switches lamps/turrets on (control circuits) |
 | Distribution sub-board | later | Selectivity between levels |
@@ -251,12 +252,53 @@ going back to the level. Acceptance (PD-M1):
 `e2e/tests/pd5-power-defence-prediction.spec.ts`. It plays as the e2e teacher
 while `t1-first-light` is unreviewed (Q32); switch it to a registered student
 once a teacher has reviewed the level.
+PD3b done (2026-12-04, §7.4a, Q33): new level and design format in `level.ts`
+(board with breaker slots, load options + inventory, zones, junction boxes with
+connector options; `designReadiness` now also checks placed inventory and
+covered zones), `t1-first-light` rebuilt for it (3 lamps + 1 turret, 4 zones,
+reference design with two boxes). Web: parts library strip above the map
+(`parts-library.tsx`), `GameModal` (full screen on phones) for the cable
+settings, the connector choice, refused taps and the prediction. The canvas
+renders on change only (no 60 fps ticker). Acceptance:
+`e2e/tests/pd3-power-defence-build.spec.ts` (rewritten) and PD-M1.
 
 **Checkpoint after the slice:** let one or two students play the slice on a
 phone and watch whether they calculate or guess. Only then build PD4.
 
 **Estimate:** MVP (PD1–PD6) ≈ 4–5 weeks of focused work; the vertical slice
 (PD1, PD2, PD3, PD5) ≈ 2–2½ weeks.
+
+### 7.4a Build mode v2: parts library and modals (PD3b)
+
+Decided with the user on 2026-12-04 (Q33), after playing the slice:
+
+- **Inventory, not fixed sites.** A level lists the client's order (e.g. 3 ×
+  115 W lamp, 1 × 690 W turret) and marks **zones** on the map that must be lit
+  (`light`, needs a lamp inside) or defended (`defend`, needs a turret
+  inside). The player places every inventory item anywhere on free cells, so
+  placement changes the cable lengths and therefore the numbers. Power-on needs
+  every item placed and connected and every zone covered.
+- **Parts library.** A tray above the map with every part the level offers:
+  loads (with how many are left), cables (per cross-section), breakers (placed
+  into the board, which has a fixed number of slots: one slot per circuit),
+  junction boxes and connectors (WAGO-type, 3- or 5-port; port counts and
+  prices are level data), and a delete tool. Pick a part, then tap the map.
+- **Realistic wiring rule.** A cable starts at the board (on a circuit) or at a
+  junction box, and ends at a junction box or a load. Branches are made only
+  in junction boxes. A box needs connectors for L, N and PE (3 pieces of the
+  chosen type), and each connector needs at least as many ports as there are
+  cables in the box. Connectors are modelled as ideal (no resistance, no rated
+  current) until a verified source for their data exists.
+- **Modals** (full-screen on phones) for every extra step, user input,
+  validation and question: the settings after laying a cable (circuit,
+  cross-section), the connector choice when placing a box, the prediction
+  question, and a notice when a tap is not allowed. Live design problems stay
+  in the readout.
+- **Prediction target** for a load quantity names a load *option* that the
+  inventory holds exactly once (e.g. "the turret"), because the player decides
+  where it stands.
+- **Later (Q33 follow-up):** further electrician materials (switches, sockets,
+  conduit, cable clips) once their game role is decided.
 
 ### 7.5 Acceptance tests
 
@@ -302,3 +344,4 @@ data and the simulator.
 | Q30 | Does game play count towards mastery, or only towards "started/practising"? | **Open.** Default, implemented in PD5: every prediction is a practice attempt (§7.3); a correct one is `unaided`, a wrong one `solution_shown`, so only correct predictions count towards "mastered"; night results never count |
 | Q31 | Is the game scheduled on the roadmap (after the simulator)? | **Decided 2026-12-03:** no, it is a standalone track with its own milestones (PD-M1, PD-M2); only PD8 waits for the simulator |
 | Q32 | Who checks a level's job-spec values (class B, §7.1) before students see it? | **Decided 2026-12-04:** Claude pre-fills the job-spec values (e.g. breaker trip currents from the B characteristic of MSZ EN 60898-1) and lists each one in the level file's `verify` array. A level with open `verify` items is **unreviewed**: teachers and admins always see it, students only when the admin allows unapproved drafts. A teacher removes each item after checking it against the source. Players never receive the reference design or the `verify` notes |
+| Q33 | Build-mode interaction after the slice | **Decided 2026-12-04:** parts library (lamps, turrets, cables, breakers, junction boxes, WAGO-type connectors) with an inventory per level; modals for every extra step, input, validation and question (§7.4a). Which further materials (switches, sockets, conduit…) join, and what they do in the game: **open** |

@@ -12,7 +12,7 @@ const level = {
   topics: ["ohms-law", "power-and-energy"],
   requiresTables: [],
   grid: { width: 6, height: 6, cellLength_m: 5 },
-  board: [0, 5],
+  board: { cell: [0, 5], slots: 2 },
   supply: {
     nominalVoltage_V: 230,
     loopImpedance_ohm: 0.4,
@@ -20,12 +20,18 @@ const level = {
   },
   breakerOptions: [{ id: "b1", rating_A: 10, overloadTripCurrent_A: 13, instantTripCurrent_A: 50, cost: 5 }],
   cableOptions: [{ id: "cu-1.5", material: "copper", crossSection_mm2: 1.5, costPerCell: 1 }],
-  loads: [{ id: "lamp1", kind: "lamp", power_W: 230, cell: [0, 1] }],
+  loadOptions: [{ id: "lamp-230", kind: "lamp", power_W: 230, cost: 0 }],
+  inventory: [{ optionId: "lamp-230", count: 1 }],
+  zones: [],
+  junctionBox: { cost: 2 },
+  connectorOptions: [{ id: "wago-3", ports: 3, cost: 1 }],
   budget: 50,
-  prediction: { quantity: "load-current", loadId: "lamp1" },
+  prediction: { quantity: "load-current", optionId: "lamp-230" },
   referenceDesign: {
     circuits: [{ id: "c1", breakerOptionId: "b1" }],
-    cables: [{ id: "k1", feed: { circuitId: "c1" }, cableOptionId: "cu-1.5", route: [[0, 5], [0, 1]] }],
+    loads: [{ id: "l1", optionId: "lamp-230", cell: [0, 1] }],
+    boxes: [],
+    cables: [{ id: "k1", circuitId: "c1", cableOptionId: "cu-1.5", route: [[0, 5], [0, 1]] }],
   },
 };
 
@@ -58,7 +64,7 @@ describe("loadLevelFiles", () => {
   });
 
   it("reports an unsafe level (checkLevel)", () => {
-    const unsafe = { ...level, loads: [{ ...level.loads[0], power_W: 2300 }] };
+    const unsafe = { ...level, loadOptions: [{ ...level.loadOptions[0], power_W: 2300 }] };
     const { issues } = loadLevelFiles(folder({ "fixture-level.json": JSON.stringify(unsafe) }));
     expect(issues.map((issue) => issue.code)).toContain("unsafe-cable-option");
   });

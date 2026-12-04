@@ -1,19 +1,15 @@
 import { CalculationInputError, phaseFactor } from "../../calc/voltage-drop.js";
 import type { Unit } from "../../calc/types.js";
-import { RESISTIVITY_AT_OPERATING_TEMPERATURE } from "../../reference/conductors.js";
 import { compareAnswer, DEFAULT_TOLERANCES, type Tolerance, type Verdict } from "../../practice/tolerance.js";
 import type { Difficulty, TaskOutcome } from "../../practice/types.js";
 import type { TopicId } from "../../syllabus/topics.js";
-import { POWER_FACTOR, SYSTEM, solveCircuit, type CircuitSolutionSet } from "./circuit.js";
+import { POWER_FACTOR, SYSTEM, solveCircuit, type CableRun, type CircuitSolutionSet, type Network } from "./circuit.js";
 import {
   buildNetwork,
-  checkDesign,
   circuitBreakerId,
+  designReadiness,
   predictionTopic,
-  routeCells,
   type Design,
-  type DesignCable,
-  type DesignIssue,
   type PlayableLevel,
   type PredictionQuantity,
 } from "./level.js";
@@ -27,20 +23,6 @@ import {
  * Every number of the worked calculation is taken from the solver, so the
  * results screen, the live readout and the calculators always agree.
  */
-
-export interface DesignReadiness {
-  /** Valid, within budget, every load connected: power-on is allowed. */
-  ready: boolean;
-  issues: DesignIssue[];
-  unconnectedLoadIds: string[];
-}
-
-export function designReadiness(level: PlayableLevel, design: Design): DesignReadiness {
-  const issues = checkDesign(level, design);
-  if (issues.length > 0) return { ready: false, issues, unconnectedLoadIds: level.loads.map((load) => load.id) };
-  const { unconnectedLoadIds } = buildNetwork(level, design);
-  return { ready: unconnectedLoadIds.length === 0, issues, unconnectedLoadIds };
-}
 
 /** One line of the worked calculation; the UI names it and shows its formula. */
 export type WorkedStep =
@@ -115,26 +97,30 @@ export interface ExpectedPrediction {
   solution: CircuitSolutionSet;
 }
 
-const routeEnd = (route: readonly DesignCable["route"][number][]) => route[route.length - 1]!;
-const sameCell = (a: readonly number[], b: readonly number[]) => a[0] === b[0] && a[1] === b[1];
-
 /** The value the level asks for, on this design. Throws unless the design is ready. */
 export function expectedPrediction(level: PlayableLevel, design: Design): ExpectedPrediction {
   const readiness = designReadiness(level, design);
   if (!readiness.ready) {
-    const reasons = [...readiness.issues.map((issue) => issue.code), ...readiness.unconnectedLoadIds.map((id) => `unconnected: ${id}`)];
+    const reasons = [
+      ...readiness.issues.map((issue) => issue.code),
+      ...readiness.missingInventory.map((entry) => `not placed: ${entry.optionId}`),
+      ...readiness.uncoveredZoneIds.map((id) => `zone uncovered: ${id}`),
+      ...readiness.unconnectedLoadIds.map((id) => `unconnected: ${id}`),
+    ];
     throw new CalculationInputError(`design not ready: ${reasons.join(", ")}`);
   }
-  const solution = solveCircuit(buildNetwork(level, design).network);
+  const { network } = buildNetwork(level, design);
+  const solution = solveCircuit(network);
   const voltage = level.supply.nominalVoltage_V;
 
   const loadStep = (loadId: string): WorkedStep => {
-    const load = level.loads.find((item) => item.id === loadId)!;
+    const placed = design.loads.find((item) => item.id === loadId)!;
+    const option = level.loadOptions.find((item) => item.id === placed.optionId)!;
     return {
       kind: "load-current",
       formulaId: "current-single-phase",
       loadId,
-      power_W: load.power_W,
+      power_W: option.power_W,
       voltage_V: voltage,
       powerFactor: POWER_FACTOR,
       current_A: solution.loads[loadId]!.current_A,
@@ -145,17 +131,17 @@ export function expectedPrediction(level: PlayableLevel, design: Design): Expect
   const { unit, tolerance } = predictionFormat(prediction.quantity);
   const format = { unit, tolerance };
   if (prediction.quantity === "total-current") {
-    const worked = level.loads.map((load) => loadStep(load.id));
+    const worked = design.loads.map((load) => loadStep(load.id));
     worked.push({
       kind: "current-sum",
       formulaId: "current-sum",
-      currents: level.loads.map((load) => solution.loads[load.id]!.current_A),
+      currents: design.loads.map((load) => solution.loads[load.id]!.current_A),
       current_A: solution.totalCurrent_A,
     });
     return { value: solution.totalCurrent_A, ...format, worked, solution };
   }
 
-  const { loadId } = prediction;
+  const loadId = predictionLoadId(level, design)!;
   if (prediction.quantity === "load-current") {
     return {
       value: solution.loads[loadId]!.current_A,
@@ -165,19 +151,19 @@ export function expectedPrediction(level: PlayableLevel, design: Design): Expect
     };
   }
 
-  const path = pathTo(level, design, loadId);
-  const fedBy = (cable: DesignCable) => loadsBelow(level, design, cable);
+  const path = pathTo(network, loadId);
+  const order = design.loads.map((load) => load.id);
+  const fedBy = (run: CableRun) => loadsBelow(run).sort((a, b) => order.indexOf(a) - order.indexOf(b));
   const worked: WorkedStep[] = fedBy(path[0]!).map(loadStep);
   const b = phaseFactor(SYSTEM);
-  for (const cable of path) {
-    const option = level.cableOptions.find((item) => item.id === cable.cableOptionId)!;
-    const solved = solution.cables[cable.id]!;
-    const loadIds = fedBy(cable);
+  for (const run of path) {
+    const solved = solution.cables[run.id]!;
+    const loadIds = fedBy(run);
     worked.push(
       {
         kind: "run-current",
         formulaId: "current-sum",
-        cableId: cable.id,
+        cableId: run.id,
         loadIds,
         currents: loadIds.map((id) => solution.loads[id]!.current_A),
         current_A: solved.current_A,
@@ -185,16 +171,16 @@ export function expectedPrediction(level: PlayableLevel, design: Design): Expect
       {
         kind: "run-resistance",
         formulaId: "conductor-resistance",
-        cableId: cable.id,
-        resistivity_ohm_mm2_per_m: RESISTIVITY_AT_OPERATING_TEMPERATURE[option.material],
-        length_m: (routeCells(cable.route).length - 1) * level.grid.cellLength_m,
-        crossSection_mm2: option.crossSection_mm2,
+        cableId: run.id,
+        resistivity_ohm_mm2_per_m: run.resistivity_ohm_mm2_per_m,
+        length_m: run.length_m,
+        crossSection_mm2: run.crossSection_mm2,
         resistance_ohm: solved.resistance_ohm,
       },
       {
         kind: "run-drop",
         formulaId: "voltage-drop",
-        cableId: cable.id,
+        cableId: run.id,
         phaseFactor: b,
         resistance_ohm: solved.resistance_ohm,
         current_A: solved.current_A,
@@ -208,7 +194,7 @@ export function expectedPrediction(level: PlayableLevel, design: Design): Expect
     worked.push({
       kind: "drop-sum",
       formulaId: "voltage-drop-sum",
-      drops: path.map((cable) => solution.cables[cable.id]!.voltageDrop_V),
+      drops: path.map((run) => solution.cables[run.id]!.voltageDrop_V),
       drop_V: load.voltageDrop_V,
     });
   }
@@ -226,28 +212,34 @@ export function expectedPrediction(level: PlayableLevel, design: Design): Expect
   return { value: load.voltageDropPercent, ...format, worked, solution };
 }
 
-/** The runs from the board to a load, board first. */
-function pathTo(level: PlayableLevel, design: Design, loadId: string): DesignCable[] {
-  const load = level.loads.find((item) => item.id === loadId)!;
-  const path: DesignCable[] = [];
-  let cable = design.cables.find((item) => sameCell(routeEnd(item.route), load.cell));
-  while (cable) {
-    path.unshift(cable);
-    const feed = cable.feed;
-    cable = "cableId" in feed ? design.cables.find((item) => item.id === feed.cableId) : undefined;
-  }
-  return path;
+/** The placed load a load prediction is about: the one placed from the target option. */
+export function predictionLoadId(level: Pick<PlayableLevel, "prediction">, design: Design): string | undefined {
+  const { prediction } = level;
+  if (!("optionId" in prediction)) return undefined;
+  return design.loads.find((load) => load.optionId === prediction.optionId)?.id;
 }
 
-/** The loads a run feeds (at its end and below it), in level order. */
-function loadsBelow(level: PlayableLevel, design: Design, top: DesignCable): string[] {
-  const ends: (readonly number[])[] = [];
-  const visit = (cable: DesignCable) => {
-    ends.push(routeEnd(cable.route));
-    design.cables.filter((item) => "cableId" in item.feed && item.feed.cableId === cable.id).forEach(visit);
+/** The runs from the board to a load, board first. */
+function pathTo(network: Network, loadId: string): CableRun[] {
+  const search = (runs: readonly CableRun[], trail: CableRun[]): CableRun[] | null => {
+    for (const run of runs) {
+      const here = [...trail, run];
+      if (run.loads.some((load) => load.id === loadId)) return here;
+      const found = search(run.next, here);
+      if (found) return found;
+    }
+    return null;
   };
-  visit(top);
-  return level.loads.filter((load) => ends.some((cell) => sameCell(cell, load.cell))).map((load) => load.id);
+  for (const circuit of network.circuits) {
+    const found = search(circuit.cables, []);
+    if (found) return found;
+  }
+  throw new CalculationInputError(`load ${loadId} is not connected`);
+}
+
+/** The loads a run feeds (at its end and below it). */
+function loadsBelow(run: CableRun): string[] {
+  return [...run.loads.map((load) => load.id), ...run.next.flatMap(loadsBelow)];
 }
 
 /** What happens at power-on, before any night: shown next to the verdict. */
@@ -265,12 +257,14 @@ export function powerOnSummary(level: PlayableLevel, design: Design, solution?: 
     overloadedCircuitIds: design.circuits
       .filter((circuit) => solved.breakers[circuitBreakerId(circuit.id)]?.overload)
       .map((circuit) => circuit.id),
-    loadsOverLimit: level.loads.filter((load) => solved.loads[load.id]?.withinLimit === false).map((load) => load.id),
+    loadsOverLimit: design.loads.filter((load) => solved.loads[load.id]?.withinLimit === false).map((load) => load.id),
   };
 }
 
 export interface PredictionResult {
   quantity: PredictionQuantity;
+  /** For a load quantity: the load option asked about and where the player placed it. */
+  optionId?: string;
   loadId?: string;
   topicId: TopicId;
   answer: number;
@@ -289,7 +283,7 @@ export function checkPrediction(level: PlayableLevel, design: Design, answer: nu
   const verdict = compareAnswer(expected.value, answer, expected.tolerance);
   return {
     quantity: level.prediction.quantity,
-    ...("loadId" in level.prediction && { loadId: level.prediction.loadId }),
+    ...("optionId" in level.prediction && { optionId: level.prediction.optionId, loadId: predictionLoadId(level, design)! }),
     topicId: predictionTopic(level.prediction),
     answer,
     expected: expected.value,

@@ -21,6 +21,21 @@ export interface CanvasLoad {
   warning: boolean;
 }
 
+export interface CanvasBox {
+  id: string;
+  cell: Cell;
+  /** Connectors chosen and enough ports. */
+  ok: boolean;
+}
+
+export interface CanvasZone {
+  id: string;
+  kind: powerDefence.ZoneKind;
+  from: Cell;
+  to: Cell;
+  covered: boolean;
+}
+
 export interface CanvasCable {
   id: string;
   route: Cell[];
@@ -30,10 +45,12 @@ export interface CanvasCable {
 
 export interface PowerDefenceCanvasProps {
   grid: { width: number; height: number };
-  board: Cell;
+  board: { cell: Cell; slots: number; used: number };
+  zones: CanvasZone[];
   loads: CanvasLoad[];
+  boxes: CanvasBox[];
   cables: CanvasCable[];
-  /** Cells a cable may start from (shown when nothing is selected). */
+  /** Cells a cable may start from (shown while the cable tool is picked and no start is chosen). */
   starts: Cell[];
   selectedStart: Cell | null;
   pendingRoute: Cell[] | null;
@@ -87,6 +104,8 @@ export function PowerDefenceCanvas(props: PowerDefenceCanvasProps) {
         antialias: true,
         resolution: window.devicePixelRatio || 1,
         autoDensity: true,
+        // The board is static between taps: no 60 fps ticker, one render per change.
+        autoStart: false,
       });
       created = instance;
       if (cancelled) {
@@ -124,7 +143,7 @@ export function PowerDefenceCanvas(props: PowerDefenceCanvasProps) {
     const instance = app.current;
     const g = layer.current;
     if (!ready || !instance || !g) return;
-    const { grid, board, loads, cables, starts, selectedStart, pendingRoute, label } = props;
+    const { grid, board, zones, loads, boxes, cables, starts, selectedStart, pendingRoute, label } = props;
     const size = cellPx;
     instance.renderer.resize(grid.width * size, grid.height * size);
     instance.stage.hitArea = instance.screen;
@@ -140,6 +159,16 @@ export function PowerDefenceCanvas(props: PowerDefenceCanvasProps) {
       }
     }
 
+    for (const zone of zones) {
+      const [x0, y0] = [zone.from[0] * size, zone.from[1] * size];
+      const width = (zone.to[0] - zone.from[0] + 1) * size;
+      const height = (zone.to[1] - zone.from[1] + 1) * size;
+      const colour = zone.kind === "light" ? 0xffd43b : 0xfa5252;
+      g.rect(x0 + 2, y0 + 2, width - 4, height - 4)
+        .fill({ color: colour, alpha: 0.14 })
+        .stroke({ width: 2, color: zone.covered ? 0x40c057 : colour, alpha: 0.8 });
+    }
+
     for (const cable of cables) {
       const points = cable.route.flatMap((cell) => centre(cell));
       const colour = CIRCUIT_COLOURS[cable.circuitIndex % CIRCUIT_COLOURS.length] ?? 0x495057;
@@ -150,9 +179,23 @@ export function PowerDefenceCanvas(props: PowerDefenceCanvasProps) {
       g.poly(pendingRoute.flatMap((cell) => centre(cell)), false).stroke({ width: 4, color: 0x868e96, alpha: 0.6, cap: "round" });
     }
 
-    const [bx, by] = [board[0] * size, board[1] * size];
+    const [bx, by] = [board.cell[0] * size, board.cell[1] * size];
     g.rect(bx + size * 0.15, by + size * 0.15, size * 0.7, size * 0.7).fill(0x343a40);
-    g.rect(bx + size * 0.3, by + size * 0.3, size * 0.4, size * 0.1).fill(0xffd43b);
+    // One mark per breaker slot: lit when a breaker sits in it.
+    const slotWidth = (size * 0.56) / board.slots;
+    for (let slot = 0; slot < board.slots; slot++) {
+      g.rect(bx + size * 0.22 + slot * slotWidth, by + size * 0.3, slotWidth * 0.8, size * 0.16).fill(
+        slot < board.used ? 0xffd43b : 0x5c5f66,
+      );
+    }
+
+    for (const box of boxes) {
+      const [cx, cy] = centre(box.cell);
+      g.rect(cx - size * 0.2, cy - size * 0.2, size * 0.4, size * 0.4)
+        .fill(0xe9ecef)
+        .stroke({ width: 3, color: box.ok ? 0x495057 : 0xf08c00 });
+      g.circle(cx, cy, size * 0.06).fill(0x495057);
+    }
 
     for (const load of loads) {
       const [cx, cy] = centre(load.cell);
@@ -175,6 +218,7 @@ export function PowerDefenceCanvas(props: PowerDefenceCanvasProps) {
         g.circle(cx, cy, size * 0.1).fill({ color: 0x1c7ed6, alpha: 0.8 });
       }
     }
+    instance.render();
   }, [ready, cellPx, props]);
 
   return <div ref={host} style={{ width: "100%", overflowX: "auto", lineHeight: 0 }} />;
