@@ -1,4 +1,4 @@
-import { Alert, Button, Card, Code, List, Stack, Text, Title } from "@mantine/core";
+import { Alert, Badge, Button, Card, Code, Group, List, Stack, Text, Title } from "@mantine/core";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { Link, useLoaderData } from "react-router";
@@ -13,6 +13,7 @@ import {
   type powerDefence,
 } from "@elektro/shared";
 import type { BreadcrumbHandle } from "../components/app-shell/breadcrumbs";
+import { Eyebrow, GAME, GameScreen } from "../components/game/game-theme";
 import { localePath } from "../i18n/locale";
 import { ApiError, apiFetch } from "../lib/api";
 import { loadName } from "../lib/power-defence-build";
@@ -82,8 +83,10 @@ export default function PowerDefenceRun() {
   const allWell = !powerOn.mainOverloaded && powerOn.overloadedCircuitIds.length === 0 && powerOn.loadsOverLimit.length === 0;
 
   return (
-    <Stack gap="md" maw={720}>
+    <GameScreen testId="pd-results">
+    <Stack gap="md">
       <Stack gap={4}>
+        <Eyebrow color={GAME.select}>{t("powerDefence.results.eyebrow")}</Eyebrow>
         <Title order={2}>{t("powerDefence.results.title")}</Title>
         <Text c="dimmed">{t(`powerDefence.levels.${run.levelId}.title`)}</Text>
       </Stack>
@@ -118,7 +121,12 @@ export default function PowerDefenceRun() {
           <Stack gap="sm" component="ol" style={{ listStyle: "none", padding: 0, margin: 0 }}>
             {result.worked.map((step, index) => (
               <Stack key={index} gap={4} component="li">
-                <Text size="sm">{stepLabel(step, nameOf, cableNo, t)}</Text>
+                <Group gap="xs" wrap="nowrap" align="flex-start">
+                  <Badge circle variant="outline" color={GAME.live} style={{ flexShrink: 0 }}>
+                    {index + 1}
+                  </Badge>
+                  <Text size="sm">{stepLabel(step, nameOf, cableNo, t)}</Text>
+                </Group>
                 <Code>{FORMULAS[step.formulaId].expression}</Code>
                 <Text size="sm" fw={600}>
                   {substitution(step, locale)}
@@ -156,7 +164,13 @@ export default function PowerDefenceRun() {
 
       <Stack gap="xs">
         {own && (
-          <Button component={Link} fullWidth to={localePath(locale, `game/power-defence/${run.levelId}`)}>
+          <Button
+            component={Link}
+            fullWidth
+            color={GAME.live}
+            autoContrast
+            to={localePath(locale, `game/power-defence/${run.levelId}/build`)}
+          >
             {t("powerDefence.results.again")}
           </Button>
         )}
@@ -165,6 +179,7 @@ export default function PowerDefenceRun() {
         </Button>
       </Stack>
     </Stack>
+    </GameScreen>
   );
 }
 

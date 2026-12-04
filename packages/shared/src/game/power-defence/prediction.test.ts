@@ -24,7 +24,7 @@ const design = (): Design => ({
   circuits: [{ id: "c1", breakerOptionId: "b10" }],
   loads: [
     { id: "l1", optionId: "lamp-230", cell: [1, 3] },
-    { id: "t1", optionId: "turret-690", cell: [6, 3] },
+    { id: "t1", optionId: "heat-tower-690", cell: [6, 3] },
   ],
   boxes: [{ id: "x1", cell: [3, 3], connectorOptionId: "wago-3" }],
   cables: [
@@ -50,13 +50,16 @@ const level = (prediction: Level["prediction"] = { quantity: "total-current" }):
   cableOptions: [{ id: "cu-1.5", material: "copper", crossSection_mm2: 1.5, costPerCell: 1 }],
   loadOptions: [
     { id: "lamp-230", kind: "lamp", power_W: 230, cost: 0 },
-    { id: "turret-690", kind: "turret", power_W: 690, maxVoltageDropPercent: 3, cost: 0 },
+    { id: "heat-tower-690", kind: "heat-tower", power_W: 690, maxVoltageDropPercent: 3, cost: 0 },
   ],
   inventory: [
     { optionId: "lamp-230", count: 1 },
-    { optionId: "turret-690", count: 1 },
+    { optionId: "heat-tower-690", count: 1 },
   ],
   zones: [],
+  structures: [{ id: "store", kind: "store", from: [2, 10], to: [4, 11] }],
+  crates: [[4, 10]],
+  newParts: [],
   junctionBox: { cost: 2 },
   connectorOptions: [{ id: "wago-3", ports: 3, cost: 1 }],
   budget: 100,
@@ -78,14 +81,14 @@ describe("expectedPrediction", () => {
   });
 
   it("load current: I = P / U of that load", () => {
-    const expected = expectedPrediction(level({ quantity: "load-current", optionId: "turret-690" }), design());
+    const expected = expectedPrediction(level({ quantity: "load-current", optionId: "heat-tower-690" }), design());
     expect(expected.value).toBeCloseTo(3, 10);
     expect(expected.worked).toHaveLength(1);
     expect(expected.worked[0]).toMatchObject({ kind: "load-current", loadId: "t1" });
   });
 
   it("load voltage drop: run by run from the board, the same numbers as the solver", () => {
-    const expected = expectedPrediction(level({ quantity: "load-voltage-drop", optionId: "turret-690" }), design());
+    const expected = expectedPrediction(level({ quantity: "load-voltage-drop", optionId: "heat-tower-690" }), design());
     expect(expected.value).toBeCloseTo(6.15, 10);
     expect(expected.unit).toBe("volt");
     expect(expected.worked.map((step) => step.kind)).toEqual([
@@ -125,7 +128,7 @@ describe("expectedPrediction", () => {
   });
 
   it("load voltage drop in percent: dU% = dU / Un * 100, with the percent tolerance", () => {
-    const expected = expectedPrediction(level({ quantity: "load-voltage-drop-percent", optionId: "turret-690" }), design());
+    const expected = expectedPrediction(level({ quantity: "load-voltage-drop-percent", optionId: "heat-tower-690" }), design());
     expect(expected.value).toBeCloseTo((6.15 / 230) * 100, 10);
     expect(expected.unit).toBe("percent");
     expect(expected.tolerance).toEqual(DEFAULT_TOLERANCES.percent);
@@ -147,16 +150,16 @@ describe("checkPrediction", () => {
   });
 
   it("a percent prediction is checked in percentage points", () => {
-    const percent = level({ quantity: "load-voltage-drop-percent", optionId: "turret-690" });
+    const percent = level({ quantity: "load-voltage-drop-percent", optionId: "heat-tower-690" });
     expect(checkPrediction(percent, design(), 2.7).verdict).toBe("correct");
     expect(checkPrediction(percent, design(), 2.8).verdict).toBe("close");
   });
 
   it("carries what the results screen needs", () => {
-    const result = checkPrediction(level({ quantity: "load-current", optionId: "turret-690" }), design(), 3);
+    const result = checkPrediction(level({ quantity: "load-current", optionId: "heat-tower-690" }), design(), 3);
     expect(result).toMatchObject({
       quantity: "load-current",
-      optionId: "turret-690",
+      optionId: "heat-tower-690",
       loadId: "t1",
       topicId: "power-and-energy",
       unit: "ampere",
@@ -185,7 +188,7 @@ describe("progress", () => {
   });
 
   it("a level must list the topic its prediction counts towards", () => {
-    const narrow = { ...level({ quantity: "load-voltage-drop", optionId: "turret-690" }), topics: ["ohms-law" as const] };
+    const narrow = { ...level({ quantity: "load-voltage-drop", optionId: "heat-tower-690" }), topics: ["ohms-law" as const] };
     expect(checkLevel(narrow).map((issue) => issue.code)).toContain("prediction-topic-missing");
   });
 

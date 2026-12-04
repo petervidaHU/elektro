@@ -146,10 +146,11 @@ packages/shared/src/game/power-defence/
   circuit.ts      PD1  radial network model + solve() -> per-branch I, ΔU, ΔU%, delivered P, trips
   level.ts        PD2  zod schema for level files, validate() (class-B ranges, solvable, safe options only)
   prediction.ts   PD5  which value to predict for a design; checks it with practice/tolerance.ts
+  parts.ts        PD3c the parts catalogue: category and unlock tier per part (game-only, Q36 proposal)
   sim.ts          PD4  deterministic night step(state, dt, events, rng): pure, seeded, testable
 apps/api/content/games/power-defence/levels/*.json   PD6  level files (texts are i18n keys)
 apps/api   routes/game.ts   PD5  GET levels (+ lock state), POST run (design, prediction, outcome)
-apps/web   routes/game-power-defence.tsx, game-level.tsx  PD3/PD4  Mantine shell + client-only PixiJS canvas
+apps/web   routes/game-power-defence.tsx (levels), game-level.tsx (briefing), game-build.tsx (build)  PD3/PD3c/PD4  Mantine shell + client-only PixiJS canvas
 apps/web   routes/game-run.tsx   PD5  results screen (verdict, worked calculation, power-on outcome)
 ```
 
@@ -196,6 +197,7 @@ Each task is one PR. Sizes: S ≈ 1 day, M ≈ 2–3 days, L ≈ 1 week.
 | --- | --- | --- | --- | --- |
 | PD1 | Radial circuit solver (`circuit.ts`): source → main breaker → circuits → cables → loads; per-branch I, ΔU, ΔU%, delivered P, overload/short-circuit trip decisions from explicit device data. Test-first, first tests from textbook voltage-drop examples plus the calculator-parity test | – | M | Unit tests green; parity test against `calculateVoltageDrop` |
 | PD2 | Level format + validator (`level.ts`) and the `mcb-trip-characteristics` key in `REQUIRED_TABLES`; `content:check` also validates level files | PD1 | S | A broken or unsafe level file fails `content:check` |
+| PD3c | Look and world refresh (§7.4b, decided with the user 2026-12-04): dark game screens in the board palette, the store yard on the map (store with the board, walls, fences, crates), the turret becomes the heat tower, library with category chips and tile states, new-part cards, briefing screen, inspector. No new physics | PD3b | M | The PD3 acceptance test runs through briefing, cards and build |
 | PD3 | Game route, client-only Pixi canvas, grid, build mode with tap-to-place and tap-to-connect, bottom sheet for sizes and ratings, live ΔU readout per load | PD1, PD2 | L | One level can be built with touch only on a phone viewport |
 | PD5 | Prediction prompt, `POST /api/game/runs` with server-side check, `game_runs` table + migration, results screen with the worked calculation, History entry | PD1, PD3 | M | Fastify `inject` tests per role; a correct prediction raises topic progress |
 | PD4 | Night loop (`sim.ts`): seeded waves, load spikes, cable damage, trips, tap actions (reset, isolate, switch zone); lamp radius and turret rate from delivered power | PD1, PD3 | L | Deterministic sim tests; one night playable end to end |
@@ -262,6 +264,24 @@ reference design with two boxes). Web: parts library strip above the map
 settings, the connector choice, refused taps and the prediction. The canvas
 renders on change only (no 60 fps ticker). Acceptance:
 `e2e/tests/pd3-power-defence-build.spec.ts` (rewritten) and PD-M1.
+PD3c done (2026-12-04, §7.4b): level format adds `structures` (exactly one
+store around the board, walls, fences), `crates` and `newParts`; loads and
+boxes never stand on a structure or a crate (`cell-blocked`), cables may cross
+them. The load kind `turret` became `heat-tower` (a heating resistor, so the
+resistive solver fits it); a defend zone takes any turret kind. `parts.ts`
+holds the catalogue with the proposed unlock order (Q36 still open). Web: the
+game screens use Mantine's dark scheme scoped to the game, tuned to the board
+palette (`game-theme.tsx`); the map draws the yard in the night palette, live
+cables and powered loads glow with additive blending; the library has category
+chips and tiles (available, selected, new, used up, locked with the next
+level's parts); each new part gets a card at the start of the build (game role,
+real wiring, level data, theory link), also reachable with "Mi ez?"; the level
+opens with a briefing (`/:levelId`), the build moved to `/:levelId/build`, and an
+inspector lists what keeps power-on locked. Map taps are read from the canvas's
+own click, so a modal opened by a tap never receives the browser's following
+click. Not in this step: the night forecast, crates as tomorrow's budget, and
+every part beyond tier 1 (switch, structures as placeable parts) wait for
+their PD tasks.
 
 **Checkpoint after the slice:** let one or two students play the slice on a
 phone and watch whether they calculate or guess. Only then build PD4.
@@ -489,6 +509,6 @@ data and the simulator.
 | Q32 | Who checks a level's job-spec values (class B, §7.1) before students see it? | **Decided 2026-12-04:** Claude pre-fills the job-spec values (e.g. breaker trip currents from the B characteristic of MSZ EN 60898-1) and lists each one in the level file's `verify` array. A level with open `verify` items is **unreviewed**: teachers and admins always see it, students only when the admin allows unapproved drafts. A teacher removes each item after checking it against the source. Players never receive the reference design or the `verify` notes |
 | Q33 | Build-mode interaction after the slice | **Decided 2026-12-04:** parts library (lamps, turrets, cables, breakers, junction boxes, WAGO-type connectors) with an inventory per level; modals for every extra step, input, validation and question (§7.4a). Which further materials (switches, sockets, conduit…) join, and what they do in the game: **proposed 2026-12-04** in §7.4b (lighting control, conduit as cable protection, outdoor socket, structures); confirmed together with Q36 |
 | Q34 | What makes lighting matter in the game? | **Decided 2026-12-04:** turrets fire only at zombies in lit areas, and most turrets have no lamp of their own. Lighting control parts (switch in L, two-way switching, motion sensor, twilight switch, emergency lighting) and separate lighting circuits follow real practice (§7.4b) |
-| Q35 | Which screen size does the game design target first? | **Decided 2026-12-04:** desktop first for the design work. The app-wide touch-only rule still applies: every learning interaction must also work on a phone with touch only (`CLAUDE.md`) |
-| Q36 | Turret and zombie roster, and the order parts unlock by level | **Open:** proposal in §7.4b; to confirm before PD6 level content |
-| Q37 | Who checks the real-world statements in part descriptions, event-log texts and design-error messages? | **Open:** default proposal: the same `verify` process as job-spec values (Q32); a teacher checks each statement before students see it |
+| Q35 | Which screen size does the game design target first? | **Decided 2026-12-04:** desktop first for the design work. The app-wide touch-only rule still applies: every learning interaction must also work on a phone with touch only (`CLAUDE.md`). **Also decided 2026-12-04:** the game screens (level list, briefing, build, modals, results) use a dark scheme in the board palette; the app shell and the rest of the app stay light |
+| Q36 | Turret and zombie roster, and the order parts unlock by level | **Open:** proposal in §7.4b, implemented as such in `parts.ts` (PD3c) so the library can show locked parts; to confirm before PD6 level content |
+| Q37 | Who checks the real-world statements in part descriptions, event-log texts and design-error messages? | **Open:** default proposal: the same `verify` process as job-spec values (Q32); a teacher checks each statement before students see it. Applied in PD3c: `t1-first-light` lists the part-card and design-error statements in its `verify` array, so the level stays unreviewed until a teacher checks them |

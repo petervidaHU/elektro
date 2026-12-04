@@ -66,8 +66,8 @@
       "cost": 0
     },
     {
-      "id": "turret-690",
-      "kind": "turret",
+      "id": "heat-tower-690",
+      "kind": "heat-tower",
       "power_W": 690,
       "cost": 0
     }
@@ -78,7 +78,7 @@
       "count": 3
     },
     {
-      "optionId": "turret-690",
+      "optionId": "heat-tower-690",
       "count": 1
     }
   ],
@@ -131,6 +131,90 @@
         8
       ]
     }
+  ],
+  "structures": [
+    {
+      "id": "store",
+      "kind": "store",
+      "from": [
+        2,
+        10
+      ],
+      "to": [
+        5,
+        11
+      ]
+    },
+    {
+      "id": "wall-west",
+      "kind": "wall",
+      "from": [
+        0,
+        9
+      ],
+      "to": [
+        1,
+        9
+      ]
+    },
+    {
+      "id": "wall-east",
+      "kind": "wall",
+      "from": [
+        6,
+        9
+      ],
+      "to": [
+        7,
+        9
+      ]
+    },
+    {
+      "id": "fence-north",
+      "kind": "fence",
+      "from": [
+        3,
+        0
+      ],
+      "to": [
+        4,
+        0
+      ]
+    }
+  ],
+  "crates": [
+    [
+      5,
+      10
+    ],
+    [
+      4,
+      11
+    ],
+    [
+      5,
+      11
+    ],
+    [
+      6,
+      11
+    ],
+    [
+      7,
+      11
+    ],
+    [
+      7,
+      10
+    ]
+  ],
+  "newParts": [
+    "mcb",
+    "cable",
+    "junction-box",
+    "connector",
+    "lamp",
+    "heat-tower"
   ],
   "junctionBox": {
     "cost": 3
@@ -185,7 +269,7 @@
       },
       {
         "id": "t1",
-        "optionId": "turret-690",
+        "optionId": "heat-tower-690",
         "cell": [
           6,
           7
@@ -303,6 +387,7 @@
     "Kismegszakítók pillanatkioldása (B jelleggörbe): legkésőbb 5 · In-nél (B10: 50 A; B16: 80 A; B25: 125 A) – előtöltött érték, forrás alapján ellenőrizendő",
     "Hurokimpedancia az elosztónál: 0,5 Ω (a feladat adata, nem szabványérték)",
     "Egy rácslépés 3 m kábelhossz (a feladat adata)",
-    "Kötődobozok összekötői (WAGO-típusú, 3 és 5 pólusú): a játék ideálisnak veszi őket (nincs ellenállás, nincs névleges áram) – a pólusszám és az ár a feladat adata"
+    "Kötődobozok összekötői (WAGO-típusú, 3 és 5 pólusú): a játék ideálisnak veszi őket (nincs ellenállás, nincs névleges áram) – a pólusszám és az ár a feladat adata",
+    "Valós bekötésre vonatkozó állítások az alkatrész-kártyákon és a tervezési hibaüzenetekben (Q37), pl. a hőtorony fűtőellenállásként ohmos fogyasztó – tanári ellenőrzésre vár"
   ]
 }

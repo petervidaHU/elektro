@@ -1329,7 +1329,7 @@
   },
   "powerDefence": {
     "title": "Áramvédelem",
-    "intro": "Szereld be az ügyfél által rendelt lámpákat és tornyokat a raktárba: vezesd ki a kábeleket az elosztótól, ágaztass kötődobozban, és válaszd meg a kismegszakítót. A kábelek és a készülékek úgy viselkednek, mint a valóságban.",
+    "intro": "Védd meg a villanyboltot és a ládányi készletét. Nappal te tervezed és szereled a világítást és a tornyokat: a kábel, az elosztó és a kismegszakító úgy viselkedik, mint a valóságban. A tornyok fegyvere kitalált, az áramfelvételük nem.",
     "noLevels": "Még nincs elérhető pálya.",
     "tier": "{{tier}}. szint",
     "comingSoon": "Hamarosan",
@@ -1340,29 +1340,36 @@
     "levels": {
       "t1-first-light": {
         "title": "Első fény",
-        "brief": "Az ügyfél három lámpát és egy tornyot rendelt. A sárga zónákba lámpa, a piros zónába torony kell. Rakd le őket, kösd be mindet az elosztóról, és bekapcsolás előtt számold ki a teljes áramot."
+        "request": "„Este újra kinyitunk, de sötétedés után zombik járnak a környéken. Kell világítás az udvarra, és egy torony a kapuhoz.”",
+        "brief": "Rakd le a három lámpát a sárga zónákba, a hőtornyot a kék zónába, kösd be mindet az elosztóról, és bekapcsolás előtt számold ki a teljes áramot."
       }
     },
     "load": {
       "lamp": "{{n}}. lámpa",
-      "turret": "{{n}}. torony"
+      "heat-tower": "{{n}}. hőtorony"
     },
     "build": {
       "pickPart": "Válassz egy alkatrészt a listából, majd koppints a térképre.",
-      "load": "Koppints egy üres mezőre, ahová a fogyasztó kerüljön. A színes zónákat le kell fedni: sárgába lámpa, pirosba torony kell.",
-      "cableStart": "Koppints az elosztóra (sötét négyzet) vagy egy kötődobozra (kék pont), ahonnan a kábel indul.",
+      "load": "Koppints egy üres mezőre, ahová a fogyasztó kerüljön. A zónákat le kell fedni: a sárgába lámpa, a kékbe torony kell.",
+      "cableStart": "Koppints az elosztóra vagy egy kötődobozra (lila pont): onnan indul a kábel.",
       "cableEnd": "Most koppints a kábel végére: egy kötődobozra vagy egy fogyasztóra. Ha nem egy sorban vagy oszlopban van, a kábel egyszer befordul.",
       "breaker": "Koppints az elosztóra: oda kerül a kismegszakító. Minden kismegszakító egy új áramkör.",
       "box": "Koppints egy üres mezőre a kötődoboz lerakásához. Kábelt csak kötődobozban lehet elágaztatni.",
       "connector": "Koppints egy kötődobozra, hogy ezekre az összekötőkre cseréld a benne lévőket.",
       "erase": "Koppints egy fogyasztóra vagy kötődobozra a törléshez; a hozzá futó kábelek is törlődnek. Áramkört és kábelt a lenti listában törölhetsz.",
       "cancelStart": "Kezdőpont elvetése",
-      "canvasLabel": "A raktár alaprajza: elosztó, zónák, fogyasztók, kötődobozok és kábelek",
-      "legend": "Egy rácslépés {{length}} kábel."
+      "canvasLabel": "Az udvar alaprajza: a bolt az elosztóval, falak, ládák, zónák, fogyasztók, kötődobozok és kábelek",
+      "legend": "Egy rácslépés {{length}} kábel. A kábel átvezethető falon és ládán, de alkatrész nem kerülhet rájuk.",
+      "title": "Tervezés",
+      "eyebrow": "Nappal · tervezés · {{tier}}. szint",
+      "budgetStock": "Keret · készlet",
+      "crates_one": "{{count}} láda",
+      "crates_other": "{{count}} láda",
+      "aboutPart": "Mi ez?"
     },
     "readout": {
       "title": "Mérőpanel",
-      "budget": "{{cost}} / {{budget}} kredit",
+      "budget": "{{cost}} / {{budget}}",
       "total": "Teljes áram: {{current}}",
       "overload": "Túlterhelés",
       "load": "Terhelés",
@@ -1401,19 +1408,21 @@
       "feed-cycle": "A kötődobozok körbe táplálják egymást.",
       "box-no-connector": "Egy kötődobozban nincs összekötő.",
       "box-ports": "Egy kötődobozban több kábel fut össze, mint ahány pólusa az összekötőknek van.",
-      "over-budget": "A terv túllépi a keretet."
+      "over-budget": "A terv túllépi a keretet.",
+      "cell-blocked": "Egy alkatrész épületen, falon, kerítésen vagy ládán áll."
     },
     "powerOn": {
       "button": "Bekapcsolás",
       "ready": "Minden a helyén van. Bekapcsolás előtt ki kell számolnod egy értéket.",
-      "overBudget": "A terv túllépi a keretet: így nem kapcsolhatod be.",
-      "fixIssues": "Előbb javítsd a terv hibáit (lásd a mérőpanelt).",
+      "overBudget": "A terv túllépi a keretet.",
       "missing_one": "Még {{count}} fogyasztót kell lerakni.",
       "missing_other": "Még {{count}} fogyasztót kell lerakni.",
       "zones_one": "Még {{count}} zóna nincs lefedve.",
       "zones_other": "Még {{count}} zóna nincs lefedve.",
       "unconnected_one": "Még {{count}} fogyasztó nincs bekötve.",
-      "unconnected_other": "Még {{count}} fogyasztó nincs bekötve."
+      "unconnected_other": "Még {{count}} fogyasztó nincs bekötve.",
+      "buttonIssues_one": "Bekapcsolás ({{count}} hiba)",
+      "buttonIssues_other": "Bekapcsolás ({{count}} hiba)"
     },
     "predict": {
       "title": "Számold ki bekapcsolás előtt",
@@ -1445,7 +1454,8 @@
       "progressCorrect": "A helyes becslés beszámít ebbe a témába: {{topic}}.",
       "progressWrong": "A becslés beszámít ebbe a témába ({{topic}}), de nem önálló megoldásként, mert a levezetést is megkaptad. Próbáld újra, és számold végig a levezetés alapján.",
       "again": "Vissza a pályára",
-      "levels": "Pályák"
+      "levels": "Pályák",
+      "eyebrow": "A mai kérdés · a szerver ellenőrizte"
     },
     "worked": {
       "loadCurrent": "{{load}} árama",
@@ -1461,27 +1471,32 @@
     },
     "library": {
       "title": "Alkatrészek",
-      "group": {
-        "loads": "Fogyasztók (az ügyfél rendelése)",
-        "cables": "Kábelek",
-        "board": "Elosztó",
-        "fittings": "Szerelvények és eszközök"
+      "category": {
+        "structures": "Építmény",
+        "sources": "Forrás",
+        "distribution": "Elosztás",
+        "wiring": "Vezeték, kötés",
+        "lighting": "Világítás",
+        "turrets": "Tornyok",
+        "measuring": "Mérés"
       },
-      "load": {
-        "lamp": "Lámpa",
-        "turret": "Torony"
-      },
-      "left_one": "{{count}} db lerakandó",
-      "left_other": "{{count}} db lerakandó",
-      "cable": "Kábel {{size}}",
-      "perCell": "{{cost}} kredit / rácslépés",
+      "categoryNew_one": "{{name}} · {{count}} új",
+      "categoryNew_other": "{{name}} · {{count}} új",
+      "categoryLocked": "{{name}} · {{tier}}. szint",
+      "new": "ÚJ",
+      "selected": "kiválasztva",
+      "usedUp": "elfogyott",
+      "lockedAt": "{{tier}}. szint",
+      "left_one": "×{{count}}",
+      "left_other": "×{{count}}",
+      "cable": "Kábel 3×{{size}}",
+      "perCell": "{{cost}} / cella",
       "breaker": "Kismegszakító {{rating}}",
-      "slots": "{{used}}/{{slots}} hely foglalt",
-      "box": "Kötődoboz",
-      "connector": "Összekötő, {{ports}} pólusú",
-      "connectorCost": "{{cost}} kredit/db, dobozonként 3 db",
+      "slots": "{{used}}/{{slots}} hely",
+      "connector": "Összekötő {{ports}} pólusú",
+      "connectorCost": "{{cost}}/db · 3 db",
       "erase": "Törlés",
-      "eraseDetail": "fogyasztó vagy doboz",
+      "eraseDetail": "fogyasztó, doboz",
       "cost": "{{cost}} kredit"
     },
     "cableModal": {
@@ -1518,7 +1533,202 @@
       "cable-wrong-start": "Kábel csak az elosztóból vagy egy kötődobozból indulhat. Ha el akarsz ágaztatni, tegyél le előbb egy kötődobozt.",
       "cable-wrong-end": "A kábelnek egy kötődobozban vagy egy fogyasztónál kell végződnie. Kábelt nem lehet csak úgy a levegőben elvágni.",
       "already-fed": "Ide már fut egy betápláló kábel. Egy dobozba vagy fogyasztóhoz csak egy kábel érkezhet; elágazni a kötődobozból lehet.",
-      "erase-nothing": "Itt nincs törölhető fogyasztó vagy kötődoboz. Kábelt és áramkört a lenti listában törölhetsz."
+      "erase-nothing": "Itt nincs törölhető fogyasztó vagy kötődoboz. Kábelt és áramkört a lenti listában törölhetsz.",
+      "cell-blocked": "Ide nem tehetsz alkatrészt: épület, fal, kerítés vagy láda áll rajta. A kábel átvezethető rajta."
+    },
+    "eyebrow": "Gyakorló játék · villanybolt",
+    "map": {
+      "store": "VILLANYBOLT",
+      "light": "VILÁGÍTANDÓ",
+      "defend": "VÉDENDŐ"
+    },
+    "inspector": {
+      "title": "Tervezési hibák"
+    },
+    "partCard": {
+      "title": "Alkatrész",
+      "pager": "Új alkatrészek · {{n}} / {{total}}",
+      "eyebrow": "Alkatrész · {{tier}}. szinttől",
+      "game": "A játékban",
+      "real": "Valós bekötés",
+      "theory": "Elmélet: {{topic}} →",
+      "next": "Tovább",
+      "skip": "Kihagyás",
+      "done": "Kezdjük",
+      "data": {
+        "title": "Adatok (a pályából)",
+        "power": "Teljesítmény: {{value}}",
+        "maxDrop": "Megengedett feszültségesés: {{value}}",
+        "ratings": "Névleges áram: {{value}}",
+        "slots": "Hely az elosztóban: {{value}}",
+        "sizes": "Keresztmetszet: {{value}}",
+        "cellLength": "Egy rácslépés: {{value}} kábel",
+        "cost": "Ár: {{value}} kredit",
+        "ports": "Pólusszám: {{value}}"
+      }
+    },
+    "part": {
+      "service-connection": {
+        "name": "Hálózati csatlakozás"
+      },
+      "board": {
+        "name": "Elosztó"
+      },
+      "mcb": {
+        "name": "Kismegszakító",
+        "short": "Az elosztóba kerül, egy áramkört véd.",
+        "game": "Az elosztóba kerül; minden kismegszakító egy áramkört véd. Túlterhelésnél késleltetve, zárlatnál azonnal kiold.",
+        "real": "A fázisvezetőt (L) szakítja meg, a védővezetőt (PE) soha. A névleges áramát és a kioldási adatait a pálya adja meg, ennek a munkának az adataként."
+      },
+      "cable": {
+        "name": "Kábel",
+        "short": "Háromerű kábel: L, N, PE.",
+        "game": "Az áramot viszi az elosztótól a fogyasztókig. Hosszabb és vékonyabb kábelen nagyobb a feszültségesés, és halványabb a fény.",
+        "real": "Háromerű kábel: fázis (L, barna), nulla (N, kék), védővezető (PE, zöld-sárga). Egy ér ellenállása R = ρ · l / A; a feszültségesés oda és vissza, az L és az N vezetőn keletkezik."
+      },
+      "junction-box": {
+        "name": "Kötődoboz",
+        "short": "A kábel csak itt ágazhat el.",
+        "game": "Csak itt ágaztathatod el a kábelt; egy kábel közepére nem köthetsz.",
+        "real": "A dobozban minden ér (L, N, PE) külön összekötőbe kerül. Különböző színű erek sosem kerülnek egy összekötőbe."
+      },
+      "connector": {
+        "name": "Összekötő",
+        "short": "Dobozonként 3: L, N és PE.",
+        "game": "Kötődobozonként három kell belőle: L, N és PE. Legyen rajta legalább annyi pólus, ahány kábel a dobozba fut.",
+        "real": "Rugós vezetékösszekötő (WAGO-típusú): minden érnek saját pólusa van. A játék ideálisnak veszi: nincs ellenállása és névleges árama."
+      },
+      "lamp": {
+        "name": "Lámpa",
+        "short": "Fényt ad: a tornyok csak a megvilágított célpontot látják.",
+        "game": "Megvilágítja a környezetét. A tornyok csak a fényben álló célpontra lőnek, ezért a világítás tervezése a legfontosabb munkád. Minél kisebb a feszültségesés, annál nagyobb a megvilágított kör.",
+        "real": "Fázis (L) és nulla (N) a lámpához, a védővezető (PE) a lámpatest fém részeire. A játék ohmos fogyasztóként számol vele (cos φ = 1): I = P / U."
+      },
+      "switch": {
+        "name": "Kapcsoló"
+      },
+      "heat-tower": {
+        "name": "Hőtorony",
+        "short": "Torony: valójában fűtőellenállás, ohmos fogyasztó.",
+        "game": "Rövid hatótávú hősugárral védi a zónáját. Csak a megvilágított célpontra lő.",
+        "real": "A fegyver kitalált, a fogyasztó nem: fűtőellenállás, azaz ohmos fogyasztó. Állandó áramot vesz fel (I = P / U), indulási áramlökés nélkül. Bekötése: L, N és PE."
+      },
+      "store": {
+        "name": "Bolt"
+      },
+      "crates": {
+        "name": "Ládák"
+      },
+      "wall": {
+        "name": "Fal"
+      },
+      "fence": {
+        "name": "Kerítés"
+      },
+      "two-way-switch": {
+        "name": "Váltókapcsoló"
+      },
+      "warehouse": {
+        "name": "Raktár"
+      },
+      "gate": {
+        "name": "Kapu"
+      },
+      "sandbags": {
+        "name": "Homokzsák"
+      },
+      "motion-sensor": {
+        "name": "Mozgásérzékelő"
+      },
+      "twilight-switch": {
+        "name": "Alkonykapcsoló"
+      },
+      "floodlight": {
+        "name": "Reflektor"
+      },
+      "generator": {
+        "name": "Aggregátor + átkapcsoló"
+      },
+      "motor-cannon": {
+        "name": "Motoros ágyú"
+      },
+      "motor-shutter": {
+        "name": "Motoros redőny"
+      },
+      "motor-gate": {
+        "name": "Motoros kapu"
+      },
+      "container": {
+        "name": "Konténer"
+      },
+      "loading-dock": {
+        "name": "Rakodórámpa"
+      },
+      "rcd": {
+        "name": "ÁVK"
+      },
+      "outdoor-socket": {
+        "name": "Kültéri dugaljzat"
+      },
+      "portable-floodlight": {
+        "name": "Hordozható reflektor"
+      },
+      "emergency-light": {
+        "name": "Biztonsági világítás"
+      },
+      "electric-fence": {
+        "name": "Villanypásztor"
+      },
+      "insulation-tester": {
+        "name": "Szigetelésmérő"
+      },
+      "continuity-tester": {
+        "name": "Folytonosságmérő"
+      },
+      "loop-tester": {
+        "name": "Hurokimpedancia-mérő"
+      },
+      "rcd-tester": {
+        "name": "ÁVK-vizsgáló"
+      },
+      "lockout-padlock": {
+        "name": "Lakat"
+      },
+      "three-phase-connection": {
+        "name": "Háromfázisú csatlakozás"
+      },
+      "sub-board": {
+        "name": "Alelosztó"
+      },
+      "pv-inverter": {
+        "name": "Napelem + inverter"
+      },
+      "battery-storage": {
+        "name": "Akkumulátoros tároló"
+      },
+      "three-phase-cannon": {
+        "name": "Háromfázisú ágyú"
+      }
+    },
+    "briefing": {
+      "eyebrow": "Eligazítás · {{tier}}. szint",
+      "client": "A megrendelő",
+      "spec": "A munka előírásai",
+      "supply": "Betáplálás",
+      "supplyValue": "egyfázisú, {{voltage}}",
+      "mainBreaker": "Főkapcsoló",
+      "maxDrop": "Megengedett ΔU ({{load}})",
+      "cellLength": "Egy cella hossza",
+      "budget": "Keret",
+      "specNote": "Ezek ennek a munkának az előírásai, nem szabványértékek.",
+      "order": "Megrendelés",
+      "orderLine": "{{count}} × {{name}}",
+      "preview": "Előnézet · a pálya a tervezés indításakor nyílik meg",
+      "newParts": "Új ezen a szinten",
+      "theory": "Elmélet",
+      "question": "A mai kérdés",
+      "questionNote": "Bekapcsolás előtt kiszámolod; a helyes becslés beszámít ebbe a témába: {{topic}}.",
+      "start": "Tervezés indítása"
     }
   }
 }

@@ -47,20 +47,23 @@ const level: powerDefence.PlayableLevel = {
   ],
   loadOptions: [
     { id: "lamp-230", kind: "lamp", power_W: 230, cost: 0 },
-    { id: "turret-690", kind: "turret", power_W: 690, maxVoltageDropPercent: 3, cost: 0 },
+    { id: "heat-tower-690", kind: "heat-tower", power_W: 690, maxVoltageDropPercent: 3, cost: 0 },
   ],
   inventory: [
     { optionId: "lamp-230", count: 1 },
-    { optionId: "turret-690", count: 1 },
+    { optionId: "heat-tower-690", count: 1 },
   ],
   zones: [],
+  structures: [{ id: "store", kind: "store", from: [2, 10], to: [4, 11] }],
+  crates: [[4, 10]],
+  newParts: [],
   junctionBox: { cost: 2 },
   connectorOptions: [
     { id: "wago-3", ports: 3, cost: 1 },
     { id: "wago-5", ports: 5, cost: 2 },
   ],
   budget: 100,
-  prediction: { quantity: "load-voltage-drop-percent", optionId: "turret-690" },
+  prediction: { quantity: "load-voltage-drop-percent", optionId: "heat-tower-690" },
 };
 
 function ok(result: { design: powerDefence.Design } | { error: string }): powerDefence.Design {
@@ -72,7 +75,7 @@ function ok(result: { design: powerDefence.Design } | { error: string }): powerD
 function built() {
   const added = addCircuit(emptyDesign(), "b10");
   let design = ok(placeLoad(level, added.design, "lamp-230", [1, 3]));
-  design = ok(placeLoad(level, design, "turret-690", [6, 3]));
+  design = ok(placeLoad(level, design, "heat-tower-690", [6, 3]));
   design = ok(placeBox(level, design, [3, 3], "wago-3"));
   design = addCable(design, { circuitId: added.circuitId, cableOptionId: "cu-1.5", route: [[3, 11], [3, 3]] });
   design = addCable(design, { cableOptionId: "cu-1.5", route: [[3, 3], [1, 3]] });
@@ -109,10 +112,15 @@ describe("placing parts from the library", () => {
     expect(placeBox(level, built(), [1, 3], "wago-3")).toEqual({ error: "cell-taken" });
   });
 
+  it("refuses cells the store or a crate stands on", () => {
+    expect(placeLoad(level, emptyDesign(), "lamp-230", [2, 10])).toEqual({ error: "cell-blocked" });
+    expect(placeBox(level, emptyDesign(), [4, 10], "wago-3")).toEqual({ error: "cell-blocked" });
+  });
+
   it("counts what is left of the inventory", () => {
     expect(remainingInventory(level, emptyDesign())).toEqual([
       { optionId: "lamp-230", left: 1 },
-      { optionId: "turret-690", left: 1 },
+      { optionId: "heat-tower-690", left: 1 },
     ]);
     expect(remainingInventory(level, built()).every((entry) => entry.left === 0)).toBe(true);
   });
@@ -215,9 +223,9 @@ describe("load names", () => {
     const loads = placedLoads(level, built());
     expect(loads).toEqual([
       { id: "l1", kind: "lamp" },
-      { id: "t1", kind: "turret" },
+      { id: "t1", kind: "heat-tower" },
     ]);
-    expect(loadName(loads, "t1")).toEqual({ kind: "turret", n: 1 });
+    expect(loadName(loads, "t1")).toEqual({ kind: "heat-tower", n: 1 });
     expect(loadName(loads, "ghost")).toBeNull();
   });
 });

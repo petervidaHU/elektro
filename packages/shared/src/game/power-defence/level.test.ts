@@ -21,15 +21,16 @@ import { REQUIRED_TABLES } from "../../reference/required.js";
  * spec", docs/POWER_DEFENCE.md §7.1), not values from a standard.
  *
  * The reference layout (cell length 5 m): board (3,11) -> junction box (3,3),
- * then the lamp at (1,3) and the turret at (6,3).
+ * then the lamp at (1,3) and the heat tower at (6,3). The store (2,10)-(4,11)
+ * holds the board; a crate stands at (4,10).
  *   l1 230 W -> 1 A, t1 690 W -> 3 A
- *   k1 board -> box: 8 cells = 40 m, k2 -> lamp: 10 m, k3 -> turret: 15 m
+ *   k1 board -> box: 8 cells = 40 m, k2 -> lamp: 10 m, k3 -> heat tower: 15 m
  */
 const design = (): Design => ({
   circuits: [{ id: "c1", breakerOptionId: "b10" }],
   loads: [
     { id: "l1", optionId: "lamp-230", cell: [1, 3] },
-    { id: "t1", optionId: "turret-690", cell: [6, 3] },
+    { id: "t1", optionId: "heat-tower-690", cell: [6, 3] },
   ],
   boxes: [{ id: "x1", cell: [3, 3], connectorOptionId: "wago-3" }],
   cables: [
@@ -61,23 +62,26 @@ const level = (): Level => ({
   ],
   loadOptions: [
     { id: "lamp-230", kind: "lamp", power_W: 230, cost: 0 },
-    { id: "turret-690", kind: "turret", power_W: 690, maxVoltageDropPercent: 3, cost: 0 },
+    { id: "heat-tower-690", kind: "heat-tower", power_W: 690, maxVoltageDropPercent: 3, cost: 0 },
   ],
   inventory: [
     { optionId: "lamp-230", count: 1 },
-    { optionId: "turret-690", count: 1 },
+    { optionId: "heat-tower-690", count: 1 },
   ],
   zones: [
     { id: "west", kind: "light", from: [0, 2], to: [2, 4] },
     { id: "east", kind: "defend", from: [5, 2], to: [7, 4] },
   ],
+  structures: [{ id: "store", kind: "store", from: [2, 10], to: [4, 11] }],
+  crates: [[4, 10]],
+  newParts: [],
   junctionBox: { cost: 2 },
   connectorOptions: [
     { id: "wago-3", ports: 3, cost: 1 },
     { id: "wago-5", ports: 5, cost: 2 },
   ],
   budget: 100,
-  prediction: { quantity: "load-voltage-drop-percent", optionId: "turret-690" },
+  prediction: { quantity: "load-voltage-drop-percent", optionId: "heat-tower-690" },
   referenceDesign: design(),
 });
 
@@ -268,6 +272,19 @@ describe("checkDesign", () => {
     expect(codes(checkDesign(level(), busy))).not.toContain("box-ports");
   });
 
+  it("keeps loads and boxes off the store, walls, fences and crates; cables may cross them", () => {
+    const walled = { ...level(), structures: [...level().structures, { id: "w1", kind: "wall" as const, from: [0, 6] as [number, number], to: [7, 6] as [number, number] }] };
+    // k1 crosses the store and the new wall: allowed.
+    expect(checkDesign(walled, design())).toEqual([]);
+    const onWall = design();
+    onWall.loads[0]!.cell = [1, 6];
+    onWall.cables[1]!.route = [[3, 3], [1, 3], [1, 6]];
+    expect(codes(checkDesign(walled, onWall))).toContain("cell-blocked");
+    const onCrate = design();
+    onCrate.boxes[0]!.cell = [4, 10];
+    expect(codes(checkDesign(level(), onCrate))).toContain("cell-blocked");
+  });
+
   it("rejects a design over budget", () => {
     const poor = { ...level(), budget: 20 };
     expect(codes(checkDesign(poor, design()))).toContain("over-budget");
@@ -363,7 +380,31 @@ describe("checkLevel", () => {
     bad.zones[0]!.to = [2, 12];
     bad.zones[1]!.from = [7, 4];
     bad.zones[1]!.to = [5, 2];
-    expect(codes(checkLevel(bad)).sort()).toEqual(["cell-off-grid", "cell-off-grid", "zone-invalid"]);
+    // The board off the grid is outside the store too.
+    expect(codes(checkLevel(bad)).sort()).toEqual(["board-outside-store", "cell-off-grid", "cell-off-grid", "zone-invalid"]);
+  });
+
+  it("has exactly one store, and the board stands in it", () => {
+    expect(codes(checkLevel({ ...level(), structures: [] }))).toContain("store-missing");
+    const twice = { ...level(), structures: [...level().structures, { id: "s2", kind: "store" as const, from: [0, 0] as [number, number], to: [0, 0] as [number, number] }] };
+    expect(codes(checkLevel(twice))).toContain("store-missing");
+    const away = { ...level(), structures: [{ id: "store", kind: "store" as const, from: [0, 0] as [number, number], to: [1, 1] as [number, number] }] };
+    expect(codes(checkLevel(away))).toContain("board-outside-store");
+  });
+
+  it("rejects structures and crates off the grid", () => {
+    const off = { ...level(), crates: [[9, 0]] as [number, number][] };
+    expect(checkLevel(off)).toContainEqual({ code: "cell-off-grid", detail: "crate 1" });
+  });
+
+  it("introduces only catalogue parts the tier has unlocked", () => {
+    expect(checkLevel({ ...level(), newParts: ["lamp", "heat-tower"] })).toEqual([]);
+    expect(checkLevel({ ...level(), newParts: ["ghost"] })).toContainEqual({ code: "unknown-part", detail: "ghost" });
+    expect(checkLevel({ ...level(), newParts: ["rcd"] })).toContainEqual({ code: "unknown-part", detail: "rcd" });
+  });
+
+  it("covers a defend zone with any turret kind", () => {
+    expect(designReadiness(level(), design()).uncoveredZoneIds).toEqual([]);
   });
 
   it("rejects an inventory of unknown parts", () => {

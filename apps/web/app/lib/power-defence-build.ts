@@ -33,14 +33,15 @@ function nextId(prefix: string, taken: readonly string[]): string {
   return `${prefix}${Math.max(0, ...numbers) + 1}`;
 }
 
-const LOAD_PREFIX: Record<powerDefence.LoadKind, string> = { lamp: "l", turret: "t" };
+const LOAD_PREFIX: Record<powerDefence.LoadKind, string> = { lamp: "l", "heat-tower": "t" };
 
-export type PlaceError = "cell-taken" | "cell-off-grid" | "inventory-empty";
+export type PlaceError = "cell-taken" | "cell-off-grid" | "cell-blocked" | "inventory-empty";
 export type PlaceResult = { design: Design } | { error: PlaceError };
 
-function placeable(level: Level, design: Design, cell: Cell): PlaceError | null {
+export function placeable(level: Level, design: Design, cell: Cell): PlaceError | null {
   if (cell[0] >= level.grid.width || cell[1] >= level.grid.height) return "cell-off-grid";
-  return powerDefence.nodeAt(level, design, cell).kind === "empty" ? null : "cell-taken";
+  if (powerDefence.nodeAt(level, design, cell).kind !== "empty") return "cell-taken";
+  return powerDefence.blockedCell(level, cell) ? "cell-blocked" : null;
 }
 
 /** What is left to place of each inventory item. */

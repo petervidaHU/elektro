@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Link, useLoaderData } from "react-router";
 import { DEFAULT_LOCALE, isLocale } from "@elektro/shared";
 import type { BreadcrumbHandle } from "../components/app-shell/breadcrumbs";
+import { Eyebrow, GAME, GameScreen } from "../components/game/game-theme";
 import { localePath } from "../i18n/locale";
 import { apiFetch } from "../lib/api";
 import { requireUser } from "../lib/session";
@@ -35,8 +36,10 @@ export default function PowerDefenceLevels() {
   const { levels } = useLoaderData<typeof loader>();
 
   return (
+    <GameScreen testId="pd-levels">
     <Stack gap="lg">
       <Stack gap={4}>
+        <Eyebrow color={GAME.live}>{t("powerDefence.eyebrow")}</Eyebrow>
         <Title order={2}>{t("powerDefence.title")}</Title>
         <Text c="dimmed">{t("powerDefence.intro")}</Text>
       </Stack>
@@ -47,7 +50,9 @@ export default function PowerDefenceLevels() {
             <Stack gap="xs">
               <Group justify="space-between" wrap="nowrap">
                 <Text fw={600}>{t(`powerDefence.levels.${level.id}.title`)}</Text>
-                <Badge variant="light">{t("powerDefence.tier", { tier: level.tier })}</Badge>
+                <Badge variant="outline" color={GAME.live}>
+                  {t("powerDefence.tier", { tier: level.tier })}
+                </Badge>
               </Group>
               <Text size="sm" c="dimmed">
                 {level.topics.map((topic) => t(`topic.${topic}`)).join(" · ")}
@@ -85,5 +90,6 @@ export default function PowerDefenceLevels() {
         })}
       </SimpleGrid>
     </Stack>
+    </GameScreen>
   );
 }

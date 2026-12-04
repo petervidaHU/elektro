@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import hu from "../../apps/web/app/i18n/locales/hu/common.json" with { type: "json" };
 import { E2E_TEACHER } from "../global-setup";
-import { buildFirstLight, logIn, typeOnKeypad } from "../helpers";
+import { buildFirstLight, logIn, startBuild, typeOnKeypad } from "../helpers";
 
 /**
  * PD-M1 (docs/POWER_DEFENCE.md §7.5), the vertical slice: build a circuit by
@@ -26,8 +26,8 @@ test("PD-M1: build, predict, verdict with worked calculation, progress", async (
 
   await page.goto("/hu/game/power-defence");
   await page.getByTestId("pd-level-t1-first-light").tap();
+  await startBuild(page);
   const canvas = page.getByTestId("pd-canvas");
-  await expect(canvas).toHaveAttribute("data-cell-size", /\d+/);
 
   // Power-on waits until every load is connected.
   const powerOn = page.getByTestId("pd-power-on");

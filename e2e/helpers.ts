@@ -86,10 +86,23 @@ export async function tapCell(canvas: Locator, x: number, y: number) {
   await canvas.tap({ position: { x: x * size + size / 2, y: y * size + size / 2 } });
 }
 
-/** Picks a part in the power-defence library (tapping it again puts it back). */
-export async function pickPart(page: Page, key: string) {
+/** Picks a part in the power-defence library: its category chip, then its tile (tapping it again puts it back). */
+export async function pickPart(page: Page, category: string, key: string) {
+  await page.getByTestId(`pd-cat-${category}`).tap();
   await page.getByTestId(`pd-part-${key}`).tap();
   await expect(page.getByTestId(`pd-part-${key}`)).toHaveAttribute("aria-pressed", "true");
+}
+
+/**
+ * From a level's briefing to its build: "Tervezés indítása", then the new
+ * parts' cards, which open once per tab, are skipped.
+ */
+export async function startBuild(page: Page) {
+  await page.getByTestId("pd-start-build").tap();
+  await expect(page.getByTestId("pd-canvas")).toHaveAttribute("data-cell-size", /\d+/);
+  const cards = page.getByRole("dialog").filter({ has: page.getByTestId("pd-part-cards-next") });
+  await cards.getByRole("button", { name: hu.powerDefence.partCard.skip }).tap();
+  await expect(cards).toBeHidden();
 }
 
 /** Lays a cable with the picked cable tool and confirms the modal with its defaults. */
@@ -112,26 +125,26 @@ export async function placeBox(page: Page, canvas: Locator, cell: [number, numbe
 }
 
 /**
- * Builds t1-first-light from the library: the ordered lamps and turret in
+ * Builds t1-first-light from the library: the ordered lamps and heat tower in
  * their zones, a breaker in the board, two junction boxes (5- and 3-port
  * connectors) and six cables.
  */
 export async function buildFirstLight(page: Page, canvas: Locator) {
-  await pickPart(page, "load-lamp-115");
+  await pickPart(page, "lighting", "load-lamp-115");
   await tapCell(canvas, 1, 2);
   await tapCell(canvas, 6, 2);
   await tapCell(canvas, 0, 7);
-  await pickPart(page, "load-turret-690");
+  await pickPart(page, "turrets", "load-heat-tower-690");
   await tapCell(canvas, 6, 7);
 
-  await pickPart(page, "breaker-b10");
+  await pickPart(page, "distribution", "breaker-b10");
   await tapCell(canvas, 3, 11);
 
-  await pickPart(page, "box");
+  await pickPart(page, "wiring", "box");
   await placeBox(page, canvas, [3, 7], 5);
   await placeBox(page, canvas, [3, 2], 3);
 
-  await pickPart(page, "cable-cu-1.5");
+  await pickPart(page, "wiring", "cable-cu-1.5");
   await runCable(page, canvas, [3, 11], [3, 7]);
   await runCable(page, canvas, [3, 7], [0, 7]);
   await runCable(page, canvas, [3, 7], [6, 7]);

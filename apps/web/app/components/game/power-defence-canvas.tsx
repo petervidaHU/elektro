@@ -1,15 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import type { Application, Graphics } from "pixi.js";
 import type { powerDefence } from "@elektro/shared";
+import { GAME, GAME_HEX } from "./game-theme";
 
 type Cell = powerDefence.Cell;
 
 /** At least the app's touch target (docs/POWER_DEFENCE.md §7.2: ≥ 44 px cells). */
 const MIN_CELL_PX = 44;
 const MAX_CELL_PX = 64;
-
-/** One colour per circuit, in order; game-only, never an electrical meaning. */
-const CIRCUIT_COLOURS = [0x1c7ed6, 0xe8590c, 0x2f9e44, 0x9c36b5, 0x0c8599, 0xf08c00, 0xc2255c, 0x5c940d];
 
 export interface CanvasLoad {
   id: string;
@@ -26,6 +24,7 @@ export interface CanvasBox {
   cell: Cell;
   /** Connectors chosen and enough ports. */
   ok: boolean;
+  live: boolean;
 }
 
 export interface CanvasZone {
@@ -39,13 +38,16 @@ export interface CanvasZone {
 export interface CanvasCable {
   id: string;
   route: Cell[];
-  circuitIndex: number;
   crossSection_mm2: number;
+  /** On a circuit that reaches the board: current flows. */
+  live: boolean;
 }
 
 export interface PowerDefenceCanvasProps {
   grid: { width: number; height: number };
   board: { cell: Cell; slots: number; used: number };
+  structures: powerDefence.Structure[];
+  crates: Cell[];
   zones: CanvasZone[];
   loads: CanvasLoad[];
   boxes: CanvasBox[];
@@ -54,21 +56,28 @@ export interface PowerDefenceCanvasProps {
   starts: Cell[];
   selectedStart: Cell | null;
   pendingRoute: Cell[] | null;
-  onCellTap: (cell: Cell) => void;
+  /** Without it the map is a preview (the briefing): nothing reacts to taps. */
+  onCellTap?: (cell: Cell) => void;
   /** Accessible name of the canvas. */
   label: string;
+  /** Map labels drawn over the canvas (structures and zones). */
+  labels: { store: string; light: string; defend: string };
+  testId?: string;
 }
 
 /**
- * The power-defence board, drawn with PixiJS (Q29). Rendering stays dumb: it
- * draws the props and turns taps into cells; all state lives in the route.
- * Pixi is imported dynamically inside the effect, so SSR and every other route
- * stay Pixi-free.
+ * The power-defence map, drawn with PixiJS (Q29) in the night palette
+ * (§7.4b): squares attack, circles defend, rectangles carry power; structures
+ * are grey, crates tan, and only powered things glow (additive blending).
+ * Rendering stays dumb: it draws the props and turns taps into cells; all
+ * state lives in the route. Pixi is imported dynamically inside the effect,
+ * so SSR and every other route stay Pixi-free. The map renders on change
+ * only: no ticker in the day (the night will run one).
  */
 export function PowerDefenceCanvas(props: PowerDefenceCanvasProps) {
   const host = useRef<HTMLDivElement>(null);
   const app = useRef<Application | null>(null);
-  const layer = useRef<Graphics | null>(null);
+  const layers = useRef<{ base: Graphics; glow: Graphics; top: Graphics } | null>(null);
   const latest = useRef(props);
   // The Pixi tap handler and the resize observer read the newest props.
   useEffect(() => {
@@ -79,7 +88,7 @@ export function PowerDefenceCanvas(props: PowerDefenceCanvasProps) {
 
   // Cell size follows the available width, never below the touch target.
   useEffect(() => {
-    const element = host.current;
+    const element = host.current?.parentElement;
     if (!element) return;
     const measure = () => {
       const fit = Math.floor(element.clientWidth / latest.current.grid.width);
@@ -100,7 +109,7 @@ export function PowerDefenceCanvas(props: PowerDefenceCanvasProps) {
       await instance.init({
         width: 1,
         height: 1,
-        background: 0xf8f9fa,
+        background: GAME_HEX.ground,
         antialias: true,
         resolution: window.devicePixelRatio || 1,
         autoDensity: true,
@@ -112,114 +121,238 @@ export function PowerDefenceCanvas(props: PowerDefenceCanvasProps) {
         instance.destroy(true, { children: true });
         return;
       }
-      const graphics = new pixi.Graphics();
-      instance.stage.addChild(graphics);
-      instance.stage.eventMode = "static";
-      instance.stage.hitArea = instance.screen;
-      instance.stage.on("pointertap", (event) => {
-        const size = Number(instance.canvas.dataset.cellSize);
-        const x = Math.floor(event.global.x / size);
-        const y = Math.floor(event.global.y / size);
+      const base = new pixi.Graphics();
+      const glow = new pixi.Graphics();
+      glow.blendMode = "add";
+      const top = new pixi.Graphics();
+      instance.stage.addChild(base, glow, top);
+      // Taps are read from the canvas's own click, not Pixi's pointertap: a
+      // modal opened on pointer-up would otherwise receive the browser's
+      // following click (a "ghost click") on whatever sits under the finger.
+      instance.canvas.addEventListener("click", (event) => {
         const { grid, onCellTap } = latest.current;
+        if (!onCellTap) return;
+        const size = Number(instance.canvas.dataset.cellSize);
+        const rect = instance.canvas.getBoundingClientRect();
+        const x = Math.floor((event.clientX - rect.left) / size);
+        const y = Math.floor((event.clientY - rect.top) / size);
         if (x >= 0 && y >= 0 && x < grid.width && y < grid.height) onCellTap([x, y]);
       });
       instance.canvas.setAttribute("role", "img");
-      instance.canvas.dataset.testid = "pd-canvas";
+      instance.canvas.dataset.testid = latest.current.testId ?? "pd-canvas";
       instance.canvas.style.touchAction = "manipulation";
-      host.current?.appendChild(instance.canvas);
+      instance.canvas.style.display = "block";
+      instance.canvas.style.borderRadius = "12px";
+      host.current?.prepend(instance.canvas);
       app.current = instance;
-      layer.current = graphics;
+      layers.current = { base, glow, top };
       setReady(true);
     })();
     return () => {
       cancelled = true;
       if (created) created.destroy(true, { children: true });
       app.current = null;
-      layer.current = null;
+      layers.current = null;
     };
   }, []);
 
   useEffect(() => {
     const instance = app.current;
-    const g = layer.current;
-    if (!ready || !instance || !g) return;
-    const { grid, board, zones, loads, boxes, cables, starts, selectedStart, pendingRoute, label } = props;
+    if (!ready || !instance || !layers.current) return;
+    const { base: g, glow, top } = layers.current;
+    const { grid, board, structures, crates, zones, loads, boxes, cables, starts, selectedStart, pendingRoute, label } =
+      props;
     const size = cellPx;
     instance.renderer.resize(grid.width * size, grid.height * size);
-    instance.stage.hitArea = instance.screen;
     instance.canvas.dataset.cellSize = String(size);
     instance.canvas.setAttribute("aria-label", label);
 
     const centre = (cell: Cell) => [cell[0] * size + size / 2, cell[1] * size + size / 2] as const;
-    g.clear();
+    const area = (from: Cell, to: Cell) =>
+      [from[0] * size, from[1] * size, (to[0] - from[0] + 1) * size, (to[1] - from[1] + 1) * size] as const;
+    /** A dashed rectangle: Pixi has no dash, so the sides are drawn in pieces. */
+    const dashedRect = (x: number, y: number, w: number, h: number, color: number, width = 2) => {
+      const dash = 6;
+      const gap = 5;
+      const side = (x0: number, y0: number, x1: number, y1: number) => {
+        const length = Math.hypot(x1 - x0, y1 - y0);
+        for (let s = 0; s < length; s += dash + gap) {
+          const e = Math.min(length, s + dash);
+          g.moveTo(x0 + ((x1 - x0) * s) / length, y0 + ((y1 - y0) * s) / length).lineTo(
+            x0 + ((x1 - x0) * e) / length,
+            y0 + ((y1 - y0) * e) / length,
+          );
+        }
+        g.stroke({ width, color });
+      };
+      side(x, y, x + w, y);
+      side(x + w, y, x + w, y + h);
+      side(x + w, y + h, x, y + h);
+      side(x, y + h, x, y);
+    };
 
-    for (let x = 0; x < grid.width; x++) {
-      for (let y = 0; y < grid.height; y++) {
-        g.rect(x * size + 1, y * size + 1, size - 2, size - 2).fill(0xffffff).stroke({ width: 1, color: 0xdee2e6 });
+    g.clear();
+    glow.clear();
+    top.clear();
+
+    for (let x = 0; x <= grid.width; x++) g.moveTo(x * size, 0).lineTo(x * size, grid.height * size);
+    for (let y = 0; y <= grid.height; y++) g.moveTo(0, y * size).lineTo(grid.width * size, y * size);
+    g.stroke({ width: 1, color: GAME_HEX.grid });
+
+    for (const zone of zones) {
+      const [x, y, w, h] = area(zone.from, zone.to);
+      const color = zone.kind === "light" ? GAME_HEX.light : GAME_HEX.live;
+      g.roundRect(x + 3, y + 3, w - 6, h - 6, 6).fill({ color, alpha: zone.covered ? 0.1 : 0.04 });
+      if (zone.covered) g.roundRect(x + 3, y + 3, w - 6, h - 6, 6).stroke({ width: 2, color, alpha: 0.9 });
+      else dashedRect(x + 3, y + 3, w - 6, h - 6, color);
+    }
+
+    for (const structure of structures) {
+      const [x, y, w, h] = area(structure.from, structure.to);
+      if (structure.kind === "store") {
+        g.rect(x + 2, y + 2, w - 4, h - 4).fill(GAME_HEX.panel).stroke({ width: 2, color: GAME_HEX.text });
+      } else if (structure.kind === "wall") {
+        g.rect(x + 3, y + size * 0.3, w - 6, h - size * 0.6)
+          .fill(GAME_HEX.structureFill)
+          .stroke({ width: 2, color: GAME_HEX.structure });
+      } else {
+        dashedRect(x + 3, y + size * 0.42, w - 6, h - size * 0.84, GAME_HEX.structure);
       }
     }
 
-    for (const zone of zones) {
-      const [x0, y0] = [zone.from[0] * size, zone.from[1] * size];
-      const width = (zone.to[0] - zone.from[0] + 1) * size;
-      const height = (zone.to[1] - zone.from[1] + 1) * size;
-      const colour = zone.kind === "light" ? 0xffd43b : 0xfa5252;
-      g.rect(x0 + 2, y0 + 2, width - 4, height - 4)
-        .fill({ color: colour, alpha: 0.14 })
-        .stroke({ width: 2, color: zone.covered ? 0x40c057 : colour, alpha: 0.8 });
+    // Crates: rounded and taped, so they never read as zombie squares.
+    for (const crate of crates) {
+      const [cx, cy] = centre(crate);
+      const s = size * 0.56;
+      g.roundRect(cx - s / 2, cy - s / 2, s, s, size * 0.1).fill(GAME_HEX.stock);
+      g.rect(cx - s / 2, cy - size * 0.04, s, size * 0.08).fill({ color: GAME_HEX.night, alpha: 0.25 });
     }
 
     for (const cable of cables) {
       const points = cable.route.flatMap((cell) => centre(cell));
-      const colour = CIRCUIT_COLOURS[cable.circuitIndex % CIRCUIT_COLOURS.length] ?? 0x495057;
-      g.poly(points, false).stroke({ width: 2 + cable.crossSection_mm2 * 1.6, color: colour, cap: "round", join: "round" });
+      const width = 2 + cable.crossSection_mm2 * 1.4;
+      if (cable.live) {
+        glow.poly(points, false).stroke({ width: width + 8, color: GAME_HEX.live, alpha: 0.18, cap: "round", join: "round" });
+        g.poly(points, false).stroke({ width, color: GAME_HEX.live, cap: "round", join: "round" });
+      } else {
+        g.poly(points, false).stroke({ width, color: GAME_HEX.border, cap: "round", join: "round" });
+      }
     }
 
     if (pendingRoute) {
-      g.poly(pendingRoute.flatMap((cell) => centre(cell)), false).stroke({ width: 4, color: 0x868e96, alpha: 0.6, cap: "round" });
+      top.poly(pendingRoute.flatMap((cell) => centre(cell)), false).stroke({
+        width: 4,
+        color: GAME_HEX.select,
+        alpha: 0.8,
+        cap: "round",
+        join: "round",
+      });
     }
 
+    // The board: a rectangle carries power; one bar per breaker slot, lit when a breaker sits in it.
     const [bx, by] = [board.cell[0] * size, board.cell[1] * size];
-    g.rect(bx + size * 0.15, by + size * 0.15, size * 0.7, size * 0.7).fill(0x343a40);
-    // One mark per breaker slot: lit when a breaker sits in it.
+    const boardLive = board.used > 0;
+    g.roundRect(bx + size * 0.14, by + size * 0.2, size * 0.72, size * 0.6, 4)
+      .fill(GAME_HEX.night)
+      .stroke({ width: 2, color: boardLive ? GAME_HEX.live : GAME_HEX.structure });
+    if (boardLive) {
+      glow.roundRect(bx + size * 0.1, by + size * 0.16, size * 0.8, size * 0.68, 6).fill({ color: GAME_HEX.live, alpha: 0.12 });
+    }
     const slotWidth = (size * 0.56) / board.slots;
     for (let slot = 0; slot < board.slots; slot++) {
-      g.rect(bx + size * 0.22 + slot * slotWidth, by + size * 0.3, slotWidth * 0.8, size * 0.16).fill(
-        slot < board.used ? 0xffd43b : 0x5c5f66,
+      g.rect(bx + size * 0.22 + slot * slotWidth, by + size * 0.3, slotWidth * 0.7, size * 0.4).fill(
+        slot < board.used ? GAME_HEX.live : GAME_HEX.border,
       );
     }
 
     for (const box of boxes) {
       const [cx, cy] = centre(box.cell);
-      g.rect(cx - size * 0.2, cy - size * 0.2, size * 0.4, size * 0.4)
-        .fill(0xe9ecef)
-        .stroke({ width: 3, color: box.ok ? 0x495057 : 0xf08c00 });
-      g.circle(cx, cy, size * 0.06).fill(0x495057);
+      const stroke = !box.ok ? GAME_HEX.warning : box.live ? GAME_HEX.live : GAME_HEX.structure;
+      g.roundRect(cx - size * 0.2, cy - size * 0.2, size * 0.4, size * 0.4, 3)
+        .fill(GAME_HEX.surface)
+        .stroke({ width: 3, color: stroke });
+      g.circle(cx, cy, size * 0.06).fill(stroke);
     }
 
     for (const load of loads) {
       const [cx, cy] = centre(load.cell);
+      const powered = load.glow > 0;
       if (load.kind === "lamp") {
-        if (load.glow > 0) g.circle(cx, cy, size * (0.3 + 0.35 * load.glow)).fill({ color: 0xffe066, alpha: 0.45 });
-        g.circle(cx, cy, size * 0.22).fill(load.glow > 0 ? 0xfab005 : 0xadb5bd);
+        if (powered) {
+          // The lit pool follows delivered power (§3): voltage drop shrinks it.
+          const radius = size * (0.6 + 1.1 * load.glow);
+          for (let ring = 4; ring >= 1; ring--) {
+            glow.circle(cx, cy, (radius * ring) / 4).fill({ color: GAME_HEX.light, alpha: 0.06 });
+          }
+          g.circle(cx, cy, size * 0.18).fill(GAME_HEX.light);
+        } else {
+          g.circle(cx, cy, size * 0.18).fill(GAME_HEX.night).stroke({ width: 2, color: GAME_HEX.muted });
+        }
+      } else if (powered) {
+        // A turret: a circle (defenders are circles), with a ring when powered.
+        glow.circle(cx, cy, size * 0.42).fill({ color: GAME_HEX.live, alpha: 0.16 });
+        g.circle(cx, cy, size * 0.26).fill(GAME_HEX.live);
+        g.circle(cx, cy, size * 0.36).stroke({ width: 2, color: GAME_HEX.live, alpha: 0.7 });
+        g.circle(cx, cy, size * 0.08).fill(GAME_HEX.night);
       } else {
-        const r = size * 0.3;
-        g.poly([cx, cy - r, cx + r, cy + r * 0.8, cx - r, cy + r * 0.8]).fill(load.glow > 0 ? 0xc92a2a : 0xadb5bd);
+        g.circle(cx, cy, size * 0.26).fill(GAME_HEX.night).stroke({ width: 3, color: GAME_HEX.muted });
+        g.circle(cx, cy, size * 0.08).fill(GAME_HEX.muted);
       }
-      if (load.warning) g.circle(cx, cy, size * 0.42).stroke({ width: 3, color: 0xf03e3e });
+      if (load.warning) top.circle(cx, cy, size * 0.44).stroke({ width: 3, color: GAME_HEX.warning });
     }
 
     if (selectedStart) {
       const [cx, cy] = centre(selectedStart);
-      g.circle(cx, cy, size * 0.45).stroke({ width: 4, color: 0x1c7ed6 });
+      top.circle(cx, cy, size * 0.45).stroke({ width: 4, color: GAME_HEX.select });
     } else {
       for (const start of starts) {
         const [cx, cy] = centre(start);
-        g.circle(cx, cy, size * 0.1).fill({ color: 0x1c7ed6, alpha: 0.8 });
+        top.circle(cx, cy, size * 0.12).fill({ color: GAME_HEX.select, alpha: 0.9 });
       }
     }
     instance.render();
   }, [ready, cellPx, props]);
 
-  return <div ref={host} style={{ width: "100%", overflowX: "auto", lineHeight: 0 }} />;
+  const { grid, structures, zones, labels } = props;
+  const store = structures.find((structure) => structure.kind === "store");
+  const tag = (key: string, cell: Cell, text: string, color: string) => (
+    <span
+      key={key}
+      aria-hidden="true"
+      style={{
+        position: "absolute",
+        left: cell[0] * cellPx + 7,
+        top: cell[1] * cellPx + 6,
+        fontFamily: "var(--mantine-font-family-monospace)",
+        fontSize: 10,
+        letterSpacing: "0.08em",
+        fontWeight: 600,
+        color,
+        pointerEvents: "none",
+        lineHeight: 1,
+      }}
+    >
+      {text}
+    </span>
+  );
+
+  return (
+    <div style={{ width: "100%", overflowX: "auto" }}>
+      <div ref={host} style={{ position: "relative", width: grid.width * cellPx, lineHeight: 0 }}>
+        {ready && (
+          <>
+            {zones.map((zone) =>
+              tag(
+                zone.id,
+                zone.from,
+                zone.kind === "light" ? labels.light : labels.defend,
+                zone.kind === "light" ? GAME.light : GAME.live,
+              ),
+            )}
+            {store && tag("store", store.from, labels.store, GAME.text)}
+          </>
+        )}
+      </div>
+    </div>
+  );
 }
