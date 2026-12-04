@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<title>Hajnal: ellenőrzés (asztali)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&amp;family=JetBrains+Mono:wght@400;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#141A26}
+.mono{font-family:'JetBrains Mono',monospace}
+</style>
+</helmet>
+<div style="width: 1440px; height: 900px; background: #141A26; color: #E8EEF7; font-family: 'Space Grotesk', sans-serif; display: flex; flex-direction: column; overflow: hidden">
+
+<div style="height: 64px; padding: 0 24px; display: flex; align-items: center; gap: 24px; border-bottom: 1px solid #263248; background: linear-gradient(90deg, #141A26 0%, #2A2530 100%)">
+<b style="font-size: 18px">1. hajnal · K2 áramkör</b>
+<span class="mono" style="font-size: 12px; letter-spacing: 0.14em; color: #FFC68A; padding: 6px 10px; border: 1px solid #FFC68A; border-radius: 6px">HAJNAL · ELLENŐRZÉS</span>
+<span style="flex: 1"></span>
+<span style="font-size: 13px; color: #9AA6B8">Mérés nélkül visszakapcsolt áramkör rejtett hibát visz a következő éjszakába.</span>
+</div>
+
+<div style="flex: 1; display: grid; grid-template-columns: 320px minmax(0, 1fr) 400px; min-height: 0">
+
+<div style="border-right: 1px solid #263248; padding: 20px; display: flex; flex-direction: column; gap: 10px">
+<span class="mono" style="font-size: 11px; letter-spacing: 0.14em; color: #9AA6B8">LÉPÉSEK</span>
+<div style="display: flex; gap: 12px; padding: 12px; border-radius: 10px; background: #1A2232"><span class="mono" style="width: 26px; height: 26px; border-radius: 50%; background: #38E1F0; color: #0B0F17; font-size: 13px; font-weight: 600; display: flex; align-items: center; justify-content: center; flex-shrink: 0">✓</span><div style="display: flex; flex-direction: column; gap: 4px"><b style="font-size: 14px">Feszültségmentesítés</b><span style="font-size: 12px; color: #9AA6B8; line-height: 1.4">Lekapcsolás, visszakapcsolás elleni biztosítás (lakat a K2-n), feszültségmentesség megállapítása</span></div></div>
+<div style="display: flex; gap: 12px; padding: 12px; border-radius: 10px; background: #1A2232"><span class="mono" style="width: 26px; height: 26px; border-radius: 50%; background: #38E1F0; color: #0B0F17; font-size: 13px; font-weight: 600; display: flex; align-items: center; justify-content: center; flex-shrink: 0">✓</span><div style="display: flex; flex-direction: column; gap: 4px"><b style="font-size: 14px">Szemrevételezés, javítás</b><span style="font-size: 12px; color: #9AA6B8; line-height: 1.4">Átrágott szakasz D3 és torony 3 között: kábel kicserélve</span></div></div>
+<div style="display: flex; gap: 12px; padding: 12px; border-radius: 10px; background: #1A2232"><span class="mono" style="width: 26px; height: 26px; border-radius: 50%; background: #38E1F0; color: #0B0F17; font-size: 13px; font-weight: 600; display: flex; align-items: center; justify-content: center; flex-shrink: 0">✓</span><div style="display: flex; flex-direction: column; gap: 4px"><b style="font-size: 14px">Védővezető folytonossága</b><span style="font-size: 12px; color: #9AA6B8; line-height: 1.4">Elosztó PE-sín → torony 3 testje</span></div></div>
+<div style="display: flex; gap: 12px; padding: 12px; border-radius: 10px; background: #232B3D; border: 1px solid #FFC68A"><span class="mono" style="width: 26px; height: 26px; border-radius: 50%; border: 2px solid #FFC68A; color: #FFC68A; font-size: 13px; font-weight: 600; display: flex; align-items: center; justify-content: center; flex-shrink: 0; box-sizing: border-box">4</span><div style="display: flex; flex-direction: column; gap: 4px"><b style="font-size: 14px">Szigetelési ellenállás</b><span style="font-size: 12px; color: #9AA6B8; line-height: 1.4">L–N, L–PE, N–PE, a fogyasztók leválasztva</span></div></div>
+<div style="display: flex; gap: 12px; padding: 12px; border-radius: 10px; color: #6B778A"><span class="mono" style="width: 26px; height: 26px; border-radius: 50%; border: 2px solid #3A4458; font-size: 13px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; box-sizing: border-box">5</span><div style="display: flex; flex-direction: column; gap: 4px"><b style="font-size: 14px">Visszakapcsolás, hurokimpedancia</b><span style="font-size: 12px; line-height: 1.4">Feszültség alatt, az utolsó lépés</span></div></div>
+</div>
+
+<div style="padding: 24px; display: flex; flex-direction: column; gap: 20px; align-items: center">
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; width: 420px">
+<button style="min-height: 44px; border-radius: 8px; background: #1A2232; color: #9AA6B8; border: 1px solid #263248; font-family: 'JetBrains Mono', monospace; font-size: 14px">L–N ✓</button>
+<button style="min-height: 44px; border-radius: 8px; background: #FFC68A; color: #0B0F17; border: none; font-family: 'JetBrains Mono', monospace; font-size: 14px; font-weight: 600">L–PE</button>
+<button style="min-height: 44px; border-radius: 8px; background: #1A2232; color: #9AA6B8; border: 1px solid #263248; font-family: 'JetBrains Mono', monospace; font-size: 14px">N–PE</button>
+</div>
+
+<div style="display: flex; align-items: center; gap: 40px">
+<div style="width: 300px; height: 380px; border-radius: 22px; background: #2B3242; border: 2px solid #3A4458; padding: 22px; box-sizing: border-box; display: flex; flex-direction: column; gap: 18px">
+<div style="display: flex; justify-content: space-between"><span class="mono" style="font-size: 11px; color: #9AA6B8">SZIGETELÉSMÉRŐ</span><span style="width: 10px; height: 10px; border-radius: 50%; background: #38E1F0"></span></div>
+<div style="height: 120px; border-radius: 10px; background: #B8D4C4; color: #14241B; display: flex; flex-direction: column; justify-content: center; align-items: flex-end; padding: 0 18px"><span class="mono" style="font-size: 12px">L–PE · R<sub>iso</sub></span><span class="mono" style="font-size: 44px; font-weight: 600">&gt; 999</span><span class="mono" style="font-size: 14px">MΩ</span></div>
+<div style="display: flex; justify-content: space-between; align-items: center"><span class="mono" style="font-size: 12px; color: #9AA6B8">Mérőfeszültség</span><span class="mono" style="font-size: 13px">[REF DATA] V</span></div>
+<div style="flex: 1; display: flex; align-items: center; justify-content: center"><div style="width: 92px; height: 92px; border-radius: 50%; border: 4px solid #4A556B; display: flex; align-items: center; justify-content: center"><div style="width: 4px; height: 34px; background: #FFC68A; transform: rotate(40deg)"></div></div></div>
+<div style="display: flex; justify-content: center; gap: 30px"><span style="width: 18px; height: 18px; border-radius: 50%; background: #8B2A2A"></span><span style="width: 18px; height: 18px; border-radius: 50%; background: #1A1F2A; border: 2px solid #6B778A; box-sizing: border-box"></span></div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 14px; width: 260px">
+<div style="display: flex; align-items: center; gap: 10px"><span class="mono" style="font-size: 12px; width: 26px">L</span><div style="flex: 1; height: 6px; background: #8B5A2B"></div><span style="width: 12px; height: 12px; border-radius: 50%; background: #8B2A2A"></span></div>
+<div style="display: flex; align-items: center; gap: 10px; opacity: 0.4"><span class="mono" style="font-size: 12px; width: 26px">N</span><div style="flex: 1; height: 6px; background: #2F6FD6"></div><span style="width: 12px; height: 12px"></span></div>
+<div style="display: flex; align-items: center; gap: 10px"><span class="mono" style="font-size: 12px; width: 26px">PE</span><div style="flex: 1; height: 6px; background: repeating-linear-gradient(90deg, #3FAF4A 0 8px, #F2D13A 8px 16px)"></div><span style="width: 12px; height: 12px; border-radius: 50%; background: #1A1F2A; border: 2px solid #6B778A; box-sizing: border-box"></span></div>
+<span style="font-size: 13px; color: #9AA6B8; line-height: 1.45">A mérőcsúcsok a K2 leválasztott vezetékein. A torony le van kötve, hogy ne mérjük a készüléket.</span>
+</div>
+</div>
+
+<div style="width: 680px; display: flex; align-items: center; gap: 16px; padding: 16px; border-radius: 12px; background: #1A2232; border: 1px solid #263248">
+<div style="flex: 1; display: flex; flex-direction: column; gap: 4px"><b style="font-size: 15px">Megfelel a mért érték?</b><span class="mono" style="font-size: 12px; color: #9AA6B8">Határérték: [REF DATA] MΩ · ellenőrzött táblázatból</span></div>
+<button style="min-height: 48px; padding: 0 20px; border-radius: 10px; background: #38E1F0; color: #0B0F17; border: none; font-family: inherit; font-weight: 700; font-size: 14px">Megfelel</button>
+<button style="min-height: 48px; padding: 0 20px; border-radius: 10px; background: #1A2232; color: #E8EEF7; border: 1px solid #3A4458; font-family: inherit; font-size: 14px">Nem felel meg</button>
+</div>
+</div>
+
+<div style="border-left: 1px solid #263248; padding: 20px; display: flex; flex-direction: column; gap: 14px; background: #10151F">
+<div style="display: flex; justify-content: space-between; align-items: baseline"><span class="mono" style="font-size: 11px; letter-spacing: 0.14em; color: #9AA6B8">JEGYZŐKÖNYV</span><span class="mono" style="font-size: 11px; color: #6B778A">vázlat</span></div>
+<div style="display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr) 40px; border: 1px solid #263248; border-radius: 10px; overflow: hidden; font-size: 13px">
+<div class="mono" style="padding: 10px; background: #1A2232; font-size: 11px; color: #9AA6B8">MÉRÉS</div><div class="mono" style="padding: 10px; background: #1A2232; font-size: 11px; color: #9AA6B8">MÉRT</div><div class="mono" style="padding: 10px; background: #1A2232; font-size: 11px; color: #9AA6B8">HATÁR</div><div style="padding: 10px; background: #1A2232"></div>
+<div style="padding: 10px; border-top: 1px solid #263248">PE folytonosság</div><div class="mono" style="padding: 10px; border-top: 1px solid #263248">[MÉRT] Ω</div><div class="mono" style="padding: 10px; border-top: 1px solid #263248; color: #9AA6B8">számított</div><div style="padding: 10px; border-top: 1px solid #263248; color: #38E1F0">✓</div>
+<div style="padding: 10px; border-top: 1px solid #263248">R<sub>iso</sub> L–N</div><div class="mono" style="padding: 10px; border-top: 1px solid #263248">&gt; 999 MΩ</div><div class="mono" style="padding: 10px; border-top: 1px solid #263248; color: #9AA6B8">[REF]</div><div style="padding: 10px; border-top: 1px solid #263248; color: #38E1F0">✓</div>
+<div style="padding: 10px; border-top: 1px solid #263248; background: rgba(255,198,138,0.08)">R<sub>iso</sub> L–PE</div><div class="mono" style="padding: 10px; border-top: 1px solid #263248; background: rgba(255,198,138,0.08)">&gt; 999 MΩ</div><div class="mono" style="padding: 10px; border-top: 1px solid #263248; color: #9AA6B8; background: rgba(255,198,138,0.08)">[REF]</div><div style="padding: 10px; border-top: 1px solid #263248; color: #FFC68A; background: rgba(255,198,138,0.08)">?</div>
+<div style="padding: 10px; border-top: 1px solid #263248; color: #6B778A">R<sub>iso</sub> N–PE</div><div style="padding: 10px; border-top: 1px solid #263248; color: #6B778A">—</div><div style="padding: 10px; border-top: 1px solid #263248; color: #6B778A">[REF]</div><div style="padding: 10px; border-top: 1px solid #263248; color: #6B778A">—</div>
+<div style="padding: 10px; border-top: 1px solid #263248; color: #6B778A">Z<sub>s</sub> hurok</div><div style="padding: 10px; border-top: 1px solid #263248; color: #6B778A">—</div><div style="padding: 10px; border-top: 1px solid #263248; color: #6B778A">[REF]</div><div style="padding: 10px; border-top: 1px solid #263248; color: #6B778A">—</div>
+</div>
+<span style="font-size: 13px; color: #9AA6B8; line-height: 1.45">A szerver minden sort ellenőrzött referenciaadatokkal vet össze, mint egy gyakorló feladatnál. A hibás döntés hibának számít.</span>
+<span style="flex: 1"></span>
+<button style="min-height: 52px; border-radius: 12px; background: #263248; color: #6B778A; border: none; font-family: inherit; font-weight: 700; font-size: 15px">K2 visszakapcsolása (2 mérés hiányzik)</button>
+<button style="min-height: 44px; border-radius: 12px; background: transparent; color: #FFB23E; border: 1px solid #FFB23E; font-family: inherit; font-size: 14px">Mérés nélkül kapcsolom vissza (kockázat)</button>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

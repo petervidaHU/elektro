@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Lighting: the turrets' eyes</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&amp;family=JetBrains+Mono:wght@400;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0B0F17}
+.mono{font-family:'JetBrains Mono',monospace}
+</style>
+</helmet>
+<div style="width: 1440px; min-height: 1380px; box-sizing: border-box; padding: 56px 64px; background: #0B0F17; color: #E8EEF7; font-family: 'Space Grotesk', sans-serif; display: flex; flex-direction: column; gap: 40px">
+
+<div style="display: flex; flex-direction: column; gap: 10px">
+<p class="mono" style="margin: 0; font-size: 13px; letter-spacing: 0.18em; color: #FFE9B0">LIGHTING · TOPICS lighting-circuits, public-lighting</p>
+<h1 style="margin: 0; font-size: 52px; line-height: 1.05; letter-spacing: -0.02em">Light is the turrets' eyes.</h1>
+<p style="margin: 0; font-size: 18px; color: #9AA6B8; max-width: 940px; line-height: 1.45">Most turrets have no lamp of their own. A turret fires only at zombies standing in light. So the student's real job is lighting design: where the lamps go, how they are switched and fed, and what happens to them when a circuit trips or the grid fails.</p>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 14px">
+<h2 class="mono" style="margin: 0; font-size: 13px; letter-spacing: 0.18em; color: #9AA6B8; font-weight: 600">01 · THE CORE MECHANIC</h2>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px">
+
+<div style="display: flex; flex-direction: column; gap: 12px">
+<div style="position: relative; height: 260px; border-radius: 14px; background: #070A10; border: 1px solid #1B2333; overflow: hidden">
+<div style="position: absolute; left: 150px; top: 30px; width: 200px; height: 200px; border-radius: 50%; background: radial-gradient(circle, rgba(255,233,176,0.45) 0%, rgba(255,233,176,0.12) 50%, transparent 70%)"></div>
+<div style="position: absolute; left: 243px; top: 123px; width: 14px; height: 14px; border-radius: 50%; background: #FFE9B0; box-shadow: 0 0 14px #FFE9B0"></div>
+<div style="position: absolute; left: 50px; top: 170px; width: 26px; height: 26px; border-radius: 50%; background: #38E1F0; box-shadow: 0 0 14px #38E1F0"></div>
+<div style="position: absolute; left: 70px; top: 176px; width: 190px; height: 2px; background: #E8EEF7; transform: rotate(-24deg); transform-origin: left center"></div>
+<div style="position: absolute; left: 252px; top: 86px; width: 20px; height: 20px; background: #FF4545"></div>
+</div>
+<b style="font-size: 18px">Lit: the turret fires</b>
+<span style="font-size: 14px; color: #9AA6B8; line-height: 1.5">The zombie is a solid red square inside the light pool. The turret may stand in the dark; only the target needs light.</span>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 12px">
+<div style="position: relative; height: 260px; border-radius: 14px; background: #070A10; border: 1px solid #1B2333; overflow: hidden">
+<div style="position: absolute; left: 30px; top: 40px; width: 170px; height: 170px; border-radius: 50%; background: radial-gradient(circle, rgba(255,233,176,0.4) 0%, rgba(255,233,176,0.1) 50%, transparent 70%)"></div>
+<div style="position: absolute; left: 108px; top: 118px; width: 14px; height: 14px; border-radius: 50%; background: #FFE9B0"></div>
+<div style="position: absolute; left: 70px; top: 190px; width: 26px; height: 26px; border-radius: 50%; background: #38E1F0; box-shadow: 0 0 14px #38E1F0"></div>
+<div style="position: absolute; left: 300px; top: 70px; width: 20px; height: 20px; border: 2px solid rgba(255,69,69,0.45); box-sizing: border-box"></div>
+<div style="position: absolute; left: 340px; top: 150px; width: 20px; height: 20px; border: 2px solid rgba(255,69,69,0.45); box-sizing: border-box"></div>
+<span class="mono" style="position: absolute; left: 270px; top: 200px; font-size: 11px; color: #6B778A">nem látja</span>
+</div>
+<b style="font-size: 18px">Dark: the turret is blind</b>
+<span style="font-size: 14px; color: #9AA6B8; line-height: 1.5">Zombies in the dark show only as faint outlines to the player, and turrets ignore them. They walk past the defence to the store.</span>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 12px">
+<div style="position: relative; height: 260px; border-radius: 14px; background: #070A10; border: 1px solid #1B2333; overflow: hidden">
+<div style="position: absolute; left: 110px; top: 30px; width: 200px; height: 200px; border-radius: 50%; border: 1px dashed rgba(255,233,176,0.35)"></div>
+<div style="position: absolute; left: 160px; top: 80px; width: 100px; height: 100px; border-radius: 50%; background: radial-gradient(circle, rgba(255,178,62,0.35) 0%, rgba(255,178,62,0.08) 55%, transparent 72%)"></div>
+<div style="position: absolute; left: 204px; top: 124px; width: 12px; height: 12px; border-radius: 50%; background: #FFB23E"></div>
+<div style="position: absolute; left: 270px; top: 70px; width: 20px; height: 20px; border: 2px solid rgba(255,69,69,0.45); box-sizing: border-box"></div>
+<span class="mono" style="position: absolute; left: 16px; top: 16px; font-size: 11px; color: #FFB23E">ΔU túl nagy</span>
+</div>
+<b style="font-size: 18px">Voltage drop: a shrinking pool</b>
+<span style="font-size: 14px; color: #9AA6B8; line-height: 1.5">The dashed ring is the pool at full power. A long, thin cable delivers less, the pool shrinks, and a zombie at the edge becomes invisible.</span>
+</div>
+</div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 14px">
+<h2 class="mono" style="margin: 0; font-size: 13px; letter-spacing: 0.18em; color: #9AA6B8; font-weight: 600">02 · REAL LIGHTING CONTROL, EACH A PART IN THE LIBRARY</h2>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px">
+<div style="padding: 20px; border-radius: 12px; background: #111724; border: 1px solid #1B2333; display: flex; flex-direction: column; gap: 8px"><b style="font-size: 17px">Egypólusú kapcsoló</b><span style="font-size: 14px; line-height: 1.45">Real: the switch always breaks the line conductor (L).</span><span style="font-size: 14px; color: #9AA6B8; line-height: 1.45">Game: a switch wired into N is a design error. The lamp would go dark but stay live.</span></div>
+<div style="padding: 20px; border-radius: 12px; background: #111724; border: 1px solid #1B2333; display: flex; flex-direction: column; gap: 8px"><b style="font-size: 17px">Váltókapcsolás</b><span style="font-size: 14px; line-height: 1.45">Real: one lamp switched from two places, with two two-way switches.</span><span style="font-size: 14px; color: #9AA6B8; line-height: 1.45">Game: the yard light can be switched from the store door and from the gate.</span></div>
+<div style="padding: 20px; border-radius: 12px; background: #111724; border: 1px solid #1B2333; display: flex; flex-direction: column; gap: 8px"><b style="font-size: 17px">Mozgásérzékelő</b><span style="font-size: 14px; line-height: 1.45">Real: switches the lamp on movement in its detection zone, off after a set delay.</span><span style="font-size: 14px; color: #9AA6B8; line-height: 1.45">Game: zombies switch the light on themselves. It saves generator fuel, but a gap in the detection zone means a blind spot.</span></div>
+<div style="padding: 20px; border-radius: 12px; background: #111724; border: 1px solid #1B2333; display: flex; flex-direction: column; gap: 8px"><b style="font-size: 17px">Alkonykapcsoló</b><span style="font-size: 14px; line-height: 1.45">Real: switches outdoor lighting on at dusk, off at dawn.</span><span style="font-size: 14px; color: #9AA6B8; line-height: 1.45">Game: without one, the player must switch every zone by hand when night falls.</span></div>
+<div style="padding: 20px; border-radius: 12px; background: #111724; border: 1px solid #1B2333; display: flex; flex-direction: column; gap: 8px"><b style="font-size: 17px">Biztonsági világítás</b><span style="font-size: 14px; line-height: 1.45">Real: a luminaire with its own battery that lights when the supply fails, for its rated duration.</span><span style="font-size: 14px; color: #9AA6B8; line-height: 1.45">Game: during a grid failure, before the generator takes over, it is the only light at the store exit.</span></div>
+<div style="padding: 20px; border-radius: 12px; background: #111724; border: 1px solid #FFB23E; display: flex; flex-direction: column; gap: 8px"><b style="font-size: 17px">Separate lighting circuit</b><span style="font-size: 14px; line-height: 1.45">Real: lighting on its own circuit keeps working when another circuit trips, and is not dimmed by other loads' inrush current.</span><span style="font-size: 14px; color: #9AA6B8; line-height: 1.45">Game: lamps on a turret circuit dip when the turrets fire and go dark when it trips. Turrets lose sight.</span></div>
+</div>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px">
+<div style="padding: 24px; border-radius: 14px; background: #111724; border: 1px solid #38E1F0; display: flex; flex-direction: column; gap: 16px">
+<b style="font-size: 17px">Correct: the switch in L</b>
+<div style="display: flex; align-items: center; gap: 10px">
+<span class="mono" style="font-size: 13px; width: 28px">L</span><div style="width: 80px; height: 5px; background: #8B5A2B"></div>
+<div style="width: 40px; height: 28px; border: 2px solid #E8EEF7; border-radius: 4px; display: flex; align-items: center; justify-content: center"><span class="mono" style="font-size: 10px">S</span></div>
+<div style="width: 80px; height: 5px; background: #8B5A2B"></div>
+<div style="width: 30px; height: 30px; border-radius: 50%; background: #FFE9B0; box-shadow: 0 0 14px #FFE9B0"></div>
+<div style="width: 80px; height: 5px; background: #2F6FD6"></div><span class="mono" style="font-size: 13px">N</span>
+</div>
+<span style="font-size: 14px; color: #9AA6B8">PE goes to the luminaire body and is never switched. Switched off, the lamp is not live.</span>
+</div>
+<div style="padding: 24px; border-radius: 14px; background: #111724; border: 1px dashed #FFB23E; display: flex; flex-direction: column; gap: 16px">
+<b style="font-size: 17px; color: #FFB23E">Refused: the switch in N</b>
+<div style="display: flex; align-items: center; gap: 10px">
+<span class="mono" style="font-size: 13px; width: 28px">L</span><div style="width: 80px; height: 5px; background: #8B5A2B"></div>
+<div style="width: 30px; height: 30px; border-radius: 50%; border: 2px solid #FFB23E; box-sizing: border-box"></div>
+<div style="width: 80px; height: 5px; background: #2F6FD6"></div>
+<div style="width: 40px; height: 28px; border: 2px solid #FFB23E; border-radius: 4px; display: flex; align-items: center; justify-content: center"><span class="mono" style="font-size: 10px">S</span></div>
+<div style="width: 80px; height: 5px; background: #2F6FD6"></div><span class="mono" style="font-size: 13px">N</span>
+</div>
+<span style="font-size: 14px; color: #9AA6B8">The lamp goes dark, but its socket stays at line potential. The game shows the error and explains why.</span>
+</div>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1380}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

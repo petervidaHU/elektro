@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<title>Elosztó közelről</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&amp;family=JetBrains+Mono:wght@400;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#05070B}
+.mono{font-family:'JetBrains Mono',monospace}
+</style>
+</helmet>
+<div style="width: 1440px; height: 900px; background: #05070B; color: #E8EEF7; font-family: 'Space Grotesk', sans-serif; display: flex; align-items: center; justify-content: center; gap: 32px; padding: 40px; box-sizing: border-box">
+
+<div style="width: 860px; height: 800px; border-radius: 16px; background: #0E131D; border: 1px solid #263248; display: flex; flex-direction: column; overflow: hidden">
+<div style="height: 60px; padding: 0 20px; display: flex; align-items: center; gap: 16px; border-bottom: 1px solid #263248">
+<b style="font-size: 17px">Elosztó · Villanybolt</b>
+<span class="mono" style="font-size: 12px; color: #38E1F0">tápláló: AGGREGÁTOR (átkapcsolón át)</span>
+<span style="flex: 1"></span>
+<a href="Defend.dc.html" style="font-size: 14px; min-height: 44px; display: flex; align-items: center">Vissza a térképre</a>
+</div>
+
+<div style="flex: 1; padding: 28px; display: flex; flex-direction: column; gap: 22px">
+<div style="display: flex; align-items: center; gap: 12px"><span class="mono" style="font-size: 12px; color: #9AA6B8">BETÁPLÁLÁS</span><div style="width: 60px; height: 5px; background: #8B5A2B"></div><span class="mono" style="font-size: 12px">L</span><div style="width: 60px; height: 5px; background: repeating-linear-gradient(90deg, #3FAF4A 0 8px, #2F6FD6 8px 16px)"></div><span class="mono" style="font-size: 12px">PEN → szétválasztás N + PE</span></div>
+
+<div style="padding: 22px; border-radius: 12px; background: #161C28; border: 2px solid #2E3A50; display: flex; flex-direction: column; gap: 14px">
+<div style="height: 6px; background: #3A4458; border-radius: 3px"></div>
+<div style="display: flex; gap: 10px; align-items: flex-end">
+
+<div style="width: 96px; display: flex; flex-direction: column; align-items: center; gap: 8px">
+<div style="width: 80px; height: 150px; border-radius: 6px; background: #E8EEF7; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px"><div style="width: 44px; height: 54px; border-radius: 4px; background: #C9302C; display: flex; align-items: flex-start; justify-content: center; padding-top: 6px; box-sizing: border-box"><div style="width: 30px; height: 18px; border-radius: 3px; background: #F2B8B5"></div></div><span class="mono" style="font-size: 10px; color: #14241B">I · BE</span></div>
+<b style="font-size: 13px">Főkapcsoló</b><span style="font-size: 11px; color: #9AA6B8; text-align: center">kapcsol, nem véd</span>
+</div>
+
+<div style="width: 96px; display: flex; flex-direction: column; align-items: center; gap: 8px; opacity: 0.4">
+<div style="width: 80px; height: 150px; border-radius: 6px; background: #E8EEF7; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px"><div style="width: 30px; height: 50px; border-radius: 4px; background: #5A6272"></div><span class="mono" style="font-size: 10px; color: #14241B">T</span></div>
+<b style="font-size: 13px">ÁVK</b><span style="font-size: 11px; color: #9AA6B8; text-align: center">4. szinttől</span>
+</div>
+
+<div style="width: 2px; height: 150px; background: #2E3A50; margin: 0 6px; align-self: flex-start"></div>
+
+<button style="width: 84px; display: flex; flex-direction: column; align-items: center; gap: 8px; background: none; border: none; color: inherit; font-family: inherit; padding: 0">
+<div style="width: 44px; height: 150px; border-radius: 6px; background: #E8EEF7; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; padding-top: 22px; box-sizing: border-box"><div style="width: 22px; height: 40px; border-radius: 3px; background: #38E1F0"></div></div>
+<b style="font-size: 13px">K1</b><span class="mono" style="font-size: 11px; color: #38E1F0">BE</span>
+</button>
+<button style="width: 84px; display: flex; flex-direction: column; align-items: center; gap: 8px; background: rgba(255,178,62,0.12); border: 2px solid #FFB23E; border-radius: 10px; color: inherit; font-family: inherit; padding: 6px 0">
+<div style="width: 44px; height: 150px; border-radius: 6px; background: #E8EEF7; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding-bottom: 22px; box-sizing: border-box"><div style="width: 22px; height: 40px; border-radius: 3px; background: #FFB23E"></div></div>
+<b style="font-size: 13px">K2</b><span class="mono" style="font-size: 11px; color: #FFB23E">KIOLDOTT</span>
+</button>
+<button style="width: 84px; display: flex; flex-direction: column; align-items: center; gap: 8px; background: none; border: none; color: inherit; font-family: inherit; padding: 0">
+<div style="width: 44px; height: 150px; border-radius: 6px; background: #E8EEF7; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; padding-top: 22px; box-sizing: border-box"><div style="width: 22px; height: 40px; border-radius: 3px; background: #FFE9B0; border: 1px solid #C9A64A; box-sizing: border-box"></div></div>
+<b style="font-size: 13px">K3</b><span class="mono" style="font-size: 11px; color: #FFE9B0">BE</span>
+</button>
+<button style="width: 84px; display: flex; flex-direction: column; align-items: center; gap: 8px; background: none; border: none; color: inherit; font-family: inherit; padding: 0">
+<div style="width: 44px; height: 150px; border-radius: 6px; background: #E8EEF7; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; padding-top: 22px; box-sizing: border-box"><div style="width: 22px; height: 40px; border-radius: 3px; background: #FFE9B0; border: 1px solid #C9A64A; box-sizing: border-box"></div></div>
+<b style="font-size: 13px">K4</b><span class="mono" style="font-size: 11px; color: #FFE9B0">BE</span>
+</button>
+<div style="width: 84px; display: flex; flex-direction: column; align-items: center; gap: 8px">
+<div style="width: 44px; height: 150px; border-radius: 6px; border: 2px dashed #3A4458; box-sizing: border-box"></div>
+<span style="font-size: 12px; color: #6B778A">szabad hely</span><span style="font-size: 11px">&#160;</span>
+</div>
+</div>
+<div style="height: 6px; background: #3A4458; border-radius: 3px"></div>
+<div style="display: flex; gap: 24px">
+<div style="flex: 1; display: flex; flex-direction: column; gap: 6px"><span class="mono" style="font-size: 11px; color: #9AA6B8">N-SÍN</span><div style="height: 16px; border-radius: 3px; background: #2F6FD6; display: flex; gap: 10px; align-items: center; padding: 0 8px"><span style="width: 8px; height: 8px; border-radius: 50%; background: #0E131D"></span><span style="width: 8px; height: 8px; border-radius: 50%; background: #0E131D"></span><span style="width: 8px; height: 8px; border-radius: 50%; background: #0E131D"></span><span style="width: 8px; height: 8px; border-radius: 50%; background: #0E131D"></span></div></div>
+<div style="flex: 1; display: flex; flex-direction: column; gap: 6px"><span class="mono" style="font-size: 11px; color: #9AA6B8">PE-SÍN</span><div style="height: 16px; border-radius: 3px; background: repeating-linear-gradient(90deg, #3FAF4A 0 10px, #F2D13A 10px 20px); display: flex; gap: 10px; align-items: center; padding: 0 8px"><span style="width: 8px; height: 8px; border-radius: 50%; background: #0E131D"></span><span style="width: 8px; height: 8px; border-radius: 50%; background: #0E131D"></span><span style="width: 8px; height: 8px; border-radius: 50%; background: #0E131D"></span><span style="width: 8px; height: 8px; border-radius: 50%; background: #0E131D"></span></div></div>
+</div>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px">
+<div style="padding: 12px; border-radius: 10px; background: #161C28; display: flex; flex-direction: column; gap: 6px"><b style="font-size: 13px">K1 · tornyok A</b><span class="mono" style="font-size: 11px; color: #9AA6B8">B [I<sub>n</sub>] A · 3×2,5 mm²</span><div style="height: 6px; background: #263248; border-radius: 3px"><div style="width: 55%; height: 6px; background: #38E1F0; border-radius: 3px"></div></div><span class="mono" style="font-size: 10px; color: #9AA6B8">I / I<sub>n</sub></span></div>
+<div style="padding: 12px; border-radius: 10px; background: #161C28; border: 1px solid #FFB23E; display: flex; flex-direction: column; gap: 6px"><b style="font-size: 13px">K2 · tornyok B</b><span class="mono" style="font-size: 11px; color: #9AA6B8">B [I<sub>n</sub>] A · 3×2,5 mm²</span><div style="height: 6px; background: #263248; border-radius: 3px"></div><span class="mono" style="font-size: 10px; color: #FFB23E">nincs táplálás</span></div>
+<div style="padding: 12px; border-radius: 10px; background: #161C28; display: flex; flex-direction: column; gap: 6px"><b style="font-size: 13px">K3 · bolt világítás</b><span class="mono" style="font-size: 11px; color: #9AA6B8">B [I<sub>n</sub>] A · 3×1,5 mm²</span><div style="height: 6px; background: #263248; border-radius: 3px"><div style="width: 25%; height: 6px; background: #FFE9B0; border-radius: 3px"></div></div><span class="mono" style="font-size: 10px; color: #9AA6B8">I / I<sub>n</sub></span></div>
+<div style="padding: 12px; border-radius: 10px; background: #161C28; display: flex; flex-direction: column; gap: 6px"><b style="font-size: 13px">K4 · udvari világítás</b><span class="mono" style="font-size: 11px; color: #9AA6B8">B [I<sub>n</sub>] A · 3×1,5 mm²</span><div style="height: 6px; background: #263248; border-radius: 3px"><div style="width: 35%; height: 6px; background: #FFE9B0; border-radius: 3px"></div></div><span class="mono" style="font-size: 10px; color: #9AA6B8">I / I<sub>n</sub></span></div>
+</div>
+</div>
+</div>
+
+<div style="width: 420px; display: flex; flex-direction: column; gap: 16px">
+<div style="padding: 20px; border-radius: 14px; background: #0E131D; border: 1px solid #FFB23E; display: flex; flex-direction: column; gap: 12px">
+<span class="mono" style="font-size: 11px; letter-spacing: 0.14em; color: #FFB23E">KIVÁLASZTVA · K2</span>
+<b style="font-size: 22px">Kioldott: zárlat</b>
+<span style="font-size: 14px; color: #C5CEDB; line-height: 1.5">Azonnali (elektromágneses) kioldás. Táplál: torony 3, torony 4, a D3 kötődobozon át.</span>
+<button style="min-height: 48px; border-radius: 10px; background: #FFB23E; color: #0B0F17; border: none; font-family: inherit; font-weight: 700; font-size: 15px">Sérült kábel leválasztása</button>
+<button style="min-height: 48px; border-radius: 10px; background: #161C28; color: #6B778A; border: 1px solid #263248; font-family: inherit; font-size: 15px">Visszakapcsolás</button>
+<span style="font-size: 12px; color: #9AA6B8; line-height: 1.45">Visszakapcsolás a zárlat megszüntetése előtt: újra kiold, és a kábel tovább sérül.</span>
+</div>
+
+<div style="padding: 20px; border-radius: 14px; background: #0E131D; border: 1px solid #263248; display: flex; flex-direction: column; gap: 10px">
+<b style="font-size: 16px">Miért csak a K2 oldott ki?</b>
+<span style="font-size: 14px; color: #9AA6B8; line-height: 1.5">Szelektivitás: a hibához legközelebbi védelem old ki, a többi áramkör üzemben marad. Ezért égnek még a lámpák a K3-on és a K4-en, és ezért látnak a K1 tornyai.</span>
+</div>
+
+<div style="padding: 20px; border-radius: 14px; background: #0E131D; border: 1px solid #263248; display: flex; flex-direction: column; gap: 10px">
+<b style="font-size: 16px">Mit mutat az elosztó?</b>
+<span style="font-size: 14px; color: #9AA6B8; line-height: 1.5">A kar állása a valós állapot: fent BE, lent KI. A sávok az áramot mutatják a névleges áramhoz képest. A névleges értékek a pálya adatai, nem kitalált számok.</span>
+</div>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

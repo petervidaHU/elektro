@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<title>Nappal: tervezés (telefon)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&amp;family=JetBrains+Mono:wght@400;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#131B2A}
+.mono{font-family:'JetBrains Mono',monospace}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; background: #131B2A; color: #E8EEF7; font-family: 'Space Grotesk', sans-serif; display: flex; flex-direction: column; overflow: hidden">
+
+<div style="padding: 16px 16px 10px; display: flex; justify-content: space-between; align-items: center">
+<div style="display: flex; flex-direction: column; gap: 2px"><span class="mono" style="font-size: 11px; letter-spacing: 0.14em; color: #9AA6B8">NAPPAL · 3. SZINT</span><b style="font-size: 20px">Raktárudvar</b></div>
+<div style="display: flex; flex-direction: column; align-items: flex-end; gap: 2px"><span class="mono" style="font-size: 11px; color: #9AA6B8">KERET · LÁDÁK</span><b class="mono" style="font-size: 15px">[BUDGET] · <span style="color: #C9A46A">14</span></b></div>
+</div>
+
+<div style="display: flex; gap: 6px; padding: 0 16px 8px; overflow-x: auto">
+<button style="min-height: 36px; padding: 0 12px; border-radius: 18px; background: #1B2333; color: #E8EEF7; border: 1px solid #2A3447; font-family: inherit; font-size: 13px; white-space: nowrap">Építmény</button>
+<button style="min-height: 36px; padding: 0 12px; border-radius: 18px; background: #FFE9B0; color: #0B0F17; border: none; font-family: inherit; font-size: 13px; font-weight: 700; white-space: nowrap">Világítás · 3 új</button>
+<button style="min-height: 36px; padding: 0 12px; border-radius: 18px; background: #1B2333; color: #E8EEF7; border: 1px solid #2A3447; font-family: inherit; font-size: 13px; white-space: nowrap">Tornyok</button>
+<button style="min-height: 36px; padding: 0 12px; border-radius: 18px; background: #1B2333; color: #E8EEF7; border: 1px solid #2A3447; font-family: inherit; font-size: 13px; white-space: nowrap">Vezeték</button>
+</div>
+
+<div style="display: flex; gap: 8px; padding: 0 16px 12px; overflow-x: auto">
+<button style="min-width: 68px; min-height: 68px; border-radius: 12px; background: #1B2333; border: 1px solid #2A3447; color: #E8EEF7; font-family: inherit; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 6px"><span style="width: 14px; height: 14px; border-radius: 50%; background: #FFE9B0"></span><span style="font-size: 11px">Lámpa ×2</span></button>
+<button style="position: relative; min-width: 68px; min-height: 68px; border-radius: 12px; background: #1B2333; border: 2px solid #A99BFF; color: #E8EEF7; font-family: inherit; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 6px"><span class="mono" style="position: absolute; top: 4px; right: 4px; font-size: 8px; padding: 1px 4px; border-radius: 3px; background: #38E1F0; color: #0B0F17; font-weight: 600">ÚJ</span><span style="width: 16px; height: 16px; border-radius: 50%; border: 2px dashed #FFE9B0; box-sizing: border-box"></span><span style="font-size: 11px">Mozgásérz.</span></button>
+<button style="position: relative; min-width: 68px; min-height: 68px; border-radius: 12px; background: #1B2333; border: 1px solid #2A3447; color: #E8EEF7; font-family: inherit; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 6px"><span class="mono" style="position: absolute; top: 4px; right: 4px; font-size: 8px; padding: 1px 4px; border-radius: 3px; background: #38E1F0; color: #0B0F17; font-weight: 600">ÚJ</span><span style="width: 20px; height: 12px; border-radius: 3px 3px 8px 8px; background: #FFE9B0"></span><span style="font-size: 11px">Reflektor</span></button>
+<button style="min-width: 68px; min-height: 68px; border-radius: 12px; background: #1B2333; border: 1px solid #2A3447; color: #E8EEF7; font-family: inherit; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 6px"><span style="width: 16px; height: 12px; border: 2px solid #E8EEF7; border-radius: 2px; box-sizing: border-box"></span><span style="font-size: 11px">Kapcsoló</span></button>
+<button style="min-width: 68px; min-height: 68px; border-radius: 12px; background: #131A26; border: 1px dashed #2A3447; color: #6B778A; font-family: inherit; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 6px"><span style="width: 16px; height: 10px; background: #3A4458; border-radius: 2px"></span><span style="font-size: 11px">4. szint</span></button>
+</div>
+
+<div style="position: relative; flex: 1; margin: 0 8px; border-radius: 12px; overflow: hidden; background-color: #0F1622; background-image: linear-gradient(#1E2B42 1px, transparent 1px), linear-gradient(90deg, #1E2B42 1px, transparent 1px); background-size: 32px 32px">
+<div style="position: absolute; left: 10px; top: 10px; right: 10px; bottom: 10px; border: 2px dashed #7C879A"></div>
+<div style="position: absolute; left: 7px; top: 170px; width: 6px; height: 56px; background: #E8EEF7"></div>
+<div style="position: absolute; left: 210px; top: 26px; width: 130px; height: 90px; border: 2px solid #7C879A; background: #161C28; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; padding: 20px 8px 8px; box-sizing: border-box"><div style="background: #C9A46A; border-radius: 2px"></div><div style="background: #C9A46A; border-radius: 2px"></div><div style="background: #C9A46A; border-radius: 2px"></div><div style="background: #C9A46A; border-radius: 2px"></div><div style="background: #C9A46A; border-radius: 2px"></div><div style="background: #C9A46A; border-radius: 2px"></div><div style="background: #2A3447"></div><div style="background: #C9A46A; border-radius: 2px"></div></div>
+<b style="position: absolute; left: 218px; top: 30px; font-size: 10px">RAKTÁR</b>
+<div style="position: absolute; left: 210px; top: 170px; width: 130px; height: 120px; border: 2px solid #E8EEF7; background: #131B2A"></div>
+<b style="position: absolute; left: 222px; top: 178px; font-size: 10px; letter-spacing: 0.1em">BOLT</b>
+<div style="position: absolute; left: 190px; top: 160px; width: 10px; height: 150px; background: #3A4458; border: 2px solid #7C879A"></div>
+<div style="position: absolute; left: 194px; top: 170px; width: 2px; height: 130px; background: #38E1F0; opacity: 0.8"></div>
+
+<div style="position: absolute; left: 30px; top: 130px; width: 130px; height: 130px; border-radius: 50%; background: radial-gradient(circle, rgba(255,233,176,0.22) 0%, rgba(255,233,176,0.05) 50%, transparent 70%)"></div>
+<div style="position: absolute; left: 89px; top: 189px; width: 12px; height: 12px; border-radius: 50%; background: #FFE9B0"></div>
+<div style="position: absolute; left: 196px; top: 110px; width: 80px; height: 80px; border-radius: 50%; border: 2px dashed #A99BFF; background: rgba(169,155,255,0.12); box-sizing: border-box"></div>
+<div style="position: absolute; left: 228px; top: 142px; width: 16px; height: 16px; border-radius: 50%; border: 2px dashed #A99BFF; box-sizing: border-box"></div>
+<span class="mono" style="position: absolute; left: 150px; top: 92px; font-size: 10px; color: #A99BFF">érzékelési zóna</span>
+
+<div style="position: absolute; left: 60px; top: 60px; width: 22px; height: 22px; border-radius: 50%; background: #38E1F0"></div>
+<div style="position: absolute; left: 60px; top: 330px; width: 22px; height: 22px; border-radius: 50%; background: #38E1F0"></div>
+<div style="position: absolute; left: 70px; top: 82px; width: 2px; height: 108px; background: #38E1F0; opacity: 0.5"></div>
+<div style="position: absolute; left: 100px; top: 360px; padding: 3px 7px; border-radius: 6px; background: #0B0F17; border: 1px solid #2A3447"><span class="mono" style="font-size: 10px">Reflektor · ΔU ?</span></div>
+</div>
+
+<div style="padding: 10px 16px 20px; display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; flex-direction: column; gap: 6px; padding: 12px; border-radius: 12px; background: #0F1622; border: 1px solid #22304A">
+<div style="display: flex; justify-content: space-between; font-size: 13px"><span>Mozgásérzékelő</span><span class="mono" style="color: #A99BFF">koppints a cellára</span></div>
+<div style="display: flex; justify-content: space-between; font-size: 13px"><span>Raktárajtó</span><span class="mono" style="color: #FFB23E">1 lámpa: egy hibapont</span></div>
+<div style="display: flex; justify-content: space-between; font-size: 13px"><span>D2 kötődoboz</span><span class="mono" style="color: #FFB23E">PE-összekötő hiányzik</span></div>
+</div>
+<button style="min-height: 52px; border-radius: 12px; background: #2A3447; color: #9AA6B8; border: none; font-family: inherit; font-weight: 700; font-size: 16px">Bekapcsolás (2 hiba)</button>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

@@ -20,6 +20,11 @@ relevant sections are:
 New routes and pages must match §3.3. If a page needs to differ from the plan,
 update the plan in the same PR.
 
+**Power-defence game UI:** the design is in [`docs/POWER_DEFENCE.md`](../../docs/POWER_DEFENCE.md)
+§7.4b. The design boards (colours, shapes, layouts, Hungarian copy) are in
+[`docs/design/power-defence/`](../../docs/design/power-defence/README.md).
+If a board and the doc disagree, the doc wins.
+
 ## Layout
 
 ```

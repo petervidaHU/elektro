@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<title>Éjszaka: védekezés (asztali)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&amp;family=JetBrains+Mono:wght@400;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0B0F17}
+.mono{font-family:'JetBrains Mono',monospace}
+</style>
+</helmet>
+<div style="width: 1440px; height: 900px; background: #0B0F17; color: #E8EEF7; font-family: 'Space Grotesk', sans-serif; display: flex; flex-direction: column; overflow: hidden">
+
+<div style="height: 64px; padding: 0 24px; display: flex; align-items: center; gap: 24px; border-bottom: 1px solid #1B2333">
+<b style="font-size: 18px">1. éjszaka · 3 / 5 hullám</b>
+<span class="mono" style="font-size: 12px; letter-spacing: 0.14em; color: #38E1F0; padding: 6px 10px; border: 1px solid #38E1F0; border-radius: 6px">ÉJSZAKA · VÉDEKEZÉS</span>
+<span style="flex: 1"></span>
+<span class="mono" style="font-size: 12px; color: #9AA6B8">BOLT ÉPSÉGE</span>
+<div style="width: 220px; display: flex; gap: 3px"><div style="flex: 1; height: 12px; background: #FFE9B0"></div><div style="flex: 1; height: 12px; background: #FFE9B0"></div><div style="flex: 1; height: 12px; background: #FFE9B0"></div><div style="flex: 1; height: 12px; background: #FFE9B0"></div><div style="flex: 1; height: 12px; background: #FFE9B0"></div><div style="flex: 1; height: 12px; background: #2A3447"></div><div style="flex: 1; height: 12px; background: #2A3447"></div></div>
+<button aria-label="Szünet" style="width: 44px; height: 44px; border-radius: 10px; background: #111724; border: 1px solid #2A3447; display: flex; align-items: center; justify-content: center; gap: 5px"><span style="width: 4px; height: 16px; background: #E8EEF7"></span><span style="width: 4px; height: 16px; background: #E8EEF7"></span></button>
+</div>
+
+<div style="flex: 1; display: grid; grid-template-columns: 300px minmax(0, 1fr) 320px; min-height: 0">
+
+<div style="border-right: 1px solid #1B2333; padding: 16px; display: flex; flex-direction: column; gap: 14px; background: #0E131D">
+<div style="display: flex; flex-direction: column; gap: 8px; padding: 14px; border-radius: 12px; background: #111724; border: 1px solid #FFB23E">
+<span class="mono" style="font-size: 11px; letter-spacing: 0.14em; color: #9AA6B8">FORRÁS</span>
+<div style="display: flex; justify-content: space-between; font-size: 14px"><span>Hálózat</span><span class="mono" style="color: #FFB23E">KIESETT</span></div>
+<div style="display: flex; justify-content: space-between; font-size: 14px"><span>Aggregátor</span><span class="mono" style="color: #38E1F0">JÁR</span></div>
+<span style="font-size: 12px; color: #9AA6B8">Átkapcsoló (reteszelt)</span>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px"><button style="min-height: 44px; border-radius: 8px; background: #1B2333; color: #9AA6B8; border: 1px solid #2A3447; font-family: inherit; font-size: 12px">HÁLÓZAT</button><button style="min-height: 44px; border-radius: 8px; background: #1B2333; color: #9AA6B8; border: 1px solid #2A3447; font-family: inherit; font-size: 12px">0</button><button style="min-height: 44px; border-radius: 8px; background: #38E1F0; color: #0B0F17; border: none; font-family: inherit; font-weight: 700; font-size: 12px">AGGR.</button></div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 4px; padding: 14px; border-radius: 12px; background: #111724; border: 1px solid #1B2333">
+<div style="display: flex; justify-content: space-between; align-items: center"><span class="mono" style="font-size: 11px; letter-spacing: 0.14em; color: #9AA6B8">ELOSZTÓ</span><a href="Board.dc.html" style="font-size: 12px">Megnyitás</a></div>
+<div style="display: flex; align-items: center; gap: 10px; min-height: 40px"><span style="width: 12px; height: 24px; border-radius: 2px; background: #38E1F0"></span><span style="font-size: 14px; flex: 1">K1 · tornyok A</span><span class="mono" style="font-size: 12px; color: #38E1F0">BE</span></div>
+<div style="display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 0 8px; margin: 0 -8px; border-radius: 8px; background: rgba(255,178,62,0.1)"><span style="width: 12px; height: 24px; border-radius: 2px; background: #FFB23E"></span><span style="font-size: 14px; flex: 1">K2 · tornyok B</span><span class="mono" style="font-size: 12px; color: #FFB23E">KIOLDOTT</span></div>
+<div style="display: flex; align-items: center; gap: 10px; min-height: 40px"><span style="width: 12px; height: 24px; border-radius: 2px; background: #FFE9B0"></span><span style="font-size: 14px; flex: 1">K3 · bolt világítás</span><span class="mono" style="font-size: 12px; color: #FFE9B0">BE</span></div>
+<div style="display: flex; align-items: center; gap: 10px; min-height: 40px"><span style="width: 12px; height: 24px; border-radius: 2px; background: #FFE9B0"></span><span style="font-size: 14px; flex: 1">K4 · udvari világítás</span><span class="mono" style="font-size: 12px; color: #FFE9B0">BE</span></div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 10px; padding: 14px; border-radius: 12px; background: rgba(255,178,62,0.08); border: 1px solid #FFB23E">
+<b style="font-size: 15px; color: #FFB23E">K2 kioldott: zárlat</b>
+<span style="font-size: 13px; color: #C5CEDB; line-height: 1.45">A B-zóna tornyai állnak. A lámpák külön áramkörön vannak, ezért a zóna világos maradt, de nincs, ami lőjön.</span>
+<button style="min-height: 44px; border-radius: 10px; background: #FFB23E; color: #0B0F17; border: none; font-family: inherit; font-weight: 700; font-size: 14px">Sérült kábel leválasztása</button>
+<button style="min-height: 44px; border-radius: 10px; background: #1B2333; color: #6B778A; border: 1px solid #2A3447; font-family: inherit; font-size: 14px">K2 visszakapcsolása</button>
+</div>
+</div>
+
+<div style="position: relative; overflow: hidden; background: #070A10">
+<div style="position: absolute; inset: 0; background-image: linear-gradient(#10161F 1px, transparent 1px), linear-gradient(90deg, #10161F 1px, transparent 1px); background-size: 41px 41px"></div>
+<div style="position: absolute; left: 0; top: 370px; width: 540px; height: 60px; background: #0D121A"></div>
+<div style="position: absolute; left: 0; top: 140px; width: 420px; height: 36px; background: #0D121A; transform: rotate(14deg); transform-origin: left center"></div>
+<div style="position: absolute; left: 0; top: 690px; width: 420px; height: 36px; background: #0D121A; transform: rotate(-14deg); transform-origin: left center"></div>
+
+<div style="position: absolute; left: 200px; top: 70px; width: 260px; height: 260px; border-radius: 50%; background: radial-gradient(circle, rgba(255,233,176,0.42) 0%, rgba(255,233,176,0.14) 45%, transparent 70%)"></div>
+<div style="position: absolute; left: 200px; top: 470px; width: 260px; height: 260px; border-radius: 50%; background: radial-gradient(circle, rgba(255,233,176,0.42) 0%, rgba(255,233,176,0.14) 45%, transparent 70%)"></div>
+<div style="position: absolute; left: 70px; top: 290px; width: 220px; height: 220px; border-radius: 50%; background: radial-gradient(circle, rgba(255,233,176,0.38) 0%, rgba(255,233,176,0.1) 45%, transparent 70%)"></div>
+<div style="position: absolute; left: 60px; top: 280px; width: 240px; height: 240px; border-radius: 50%; border: 1px dashed rgba(255,233,176,0.3)"></div>
+<div style="position: absolute; left: 460px; top: 340px; width: 140px; height: 140px; border-radius: 50%; background: radial-gradient(circle, rgba(255,233,176,0.5) 0%, rgba(255,233,176,0.12) 50%, transparent 72%)"></div>
+
+<div style="position: absolute; left: 540px; top: 230px; width: 250px; height: 340px; border: 2px solid #E8EEF7; border-radius: 4px; background: #0E131D; box-shadow: 0 0 50px rgba(255,233,176,0.12)"></div>
+<b style="position: absolute; left: 600px; top: 242px; font-size: 14px; letter-spacing: 0.1em">VILLANYBOLT</b>
+<div style="position: absolute; left: 600px; top: 290px; width: 150px; height: 10px; background: #2A3447"></div>
+<div style="position: absolute; left: 600px; top: 330px; width: 150px; height: 10px; background: #2A3447"></div>
+<div style="position: absolute; left: 600px; top: 370px; width: 150px; height: 10px; background: #2A3447"></div>
+<div style="position: absolute; left: 600px; top: 470px; width: 90px; height: 26px; border: 2px solid #9AA6B8; border-radius: 3px; box-sizing: border-box"></div>
+<div style="position: absolute; left: 700px; top: 520px; width: 60px; height: 20px; background: #FFE9B0; opacity: 0.85"></div>
+<div style="position: absolute; left: 610px; top: 520px; width: 60px; height: 20px; background: #FFE9B0; opacity: 0.85"></div>
+<div style="position: absolute; left: 536px; top: 380px; width: 8px; height: 60px; background: #FFE9B0"></div>
+<div style="position: absolute; left: 552px; top: 300px; width: 22px; height: 32px; border: 2px solid #E8EEF7; border-radius: 3px; background: #0B0F17; display: flex; flex-direction: column; justify-content: center; gap: 2px; padding: 3px; box-sizing: border-box"><div style="height: 2px; background: #38E1F0"></div><div style="height: 2px; background: #FFB23E"></div><div style="height: 2px; background: #FFE9B0"></div><div style="height: 2px; background: #FFE9B0"></div></div>
+<div style="position: absolute; left: 548px; top: 448px; width: 20px; height: 12px; background: #38E1F0; border-radius: 2px; box-shadow: 0 0 10px #38E1F0"></div>
+<span class="mono" style="position: absolute; left: 572px; top: 446px; font-size: 9px; color: #38E1F0">VÉSZ</span>
+
+<div style="position: absolute; left: 740px; top: 186px; width: 26px; height: 40px; border: 2px solid #FFB23E; border-radius: 3px; box-sizing: border-box"></div>
+<span class="mono" style="position: absolute; left: 650px; top: 166px; font-size: 10px; color: #FFB23E">MÉRŐHELY · 0 V</span>
+<div style="position: absolute; left: 640px; top: 620px; width: 80px; height: 46px; border: 2px solid #38E1F0; border-radius: 6px; box-shadow: 0 0 18px rgba(56,225,240,0.45); display: flex; align-items: center; justify-content: center"><span class="mono" style="font-size: 10px; color: #38E1F0">AGGR.</span></div>
+<div style="position: absolute; left: 726px; top: 640px; width: 8px; height: 8px; background: #3A4458"></div>
+<div style="position: absolute; left: 740px; top: 628px; width: 11px; height: 11px; background: #2A3447"></div>
+<div style="position: absolute; left: 758px; top: 612px; width: 14px; height: 14px; background: #1B2333"></div>
+<div style="position: absolute; left: 679px; top: 570px; width: 3px; height: 50px; background: #38E1F0; box-shadow: 0 0 8px #38E1F0"></div>
+
+<div style="position: absolute; left: 330px; top: 200px; width: 212px; height: 3px; background: #FFE9B0; opacity: 0.6"></div>
+<div style="position: absolute; left: 330px; top: 600px; width: 212px; height: 3px; background: #FFE9B0; opacity: 0.6"></div>
+<div style="position: absolute; left: 180px; top: 400px; width: 356px; height: 3px; background: #FFE9B0; opacity: 0.6"></div>
+<div style="position: absolute; left: 270px; top: 268px; width: 272px; height: 4px; background: #38E1F0; box-shadow: 0 0 8px #38E1F0"></div>
+<div style="position: absolute; left: 250px; top: 540px; width: 292px; height: 3px; background: #1B2333"></div>
+<div style="position: absolute; left: 420px; top: 538px; width: 50px; height: 0; border-top: 3px dashed #FFB23E"></div>
+<div style="position: absolute; left: 448px; top: 526px; width: 4px; height: 4px; background: #FFE9B0"></div>
+<div style="position: absolute; left: 460px; top: 548px; width: 3px; height: 3px; background: #FFB23E"></div>
+<div style="position: absolute; left: 436px; top: 552px; width: 3px; height: 3px; background: #FFE9B0"></div>
+
+<div style="position: absolute; left: 322px; top: 192px; width: 16px; height: 16px; border-radius: 50%; background: #FFE9B0; box-shadow: 0 0 16px #FFE9B0"></div>
+<div style="position: absolute; left: 322px; top: 592px; width: 16px; height: 16px; border-radius: 50%; background: #FFE9B0; box-shadow: 0 0 16px #FFE9B0"></div>
+<div style="position: absolute; left: 172px; top: 392px; width: 16px; height: 16px; border-radius: 50%; background: #FFE9B0; box-shadow: 0 0 16px #FFE9B0"></div>
+<span class="mono" style="position: absolute; left: 112px; top: 524px; font-size: 10px; color: #FFE9B0">MOZGÁSÉRZÉKELŐ</span>
+
+<div style="position: absolute; left: 257px; top: 255px; width: 28px; height: 28px; border-radius: 50%; background: #38E1F0; box-shadow: 0 0 16px #38E1F0"></div>
+<div style="position: absolute; left: 427px; top: 255px; width: 28px; height: 28px; border-radius: 50%; background: #38E1F0; box-shadow: 0 0 16px #38E1F0"></div>
+<div style="position: absolute; left: 237px; top: 527px; width: 28px; height: 28px; border-radius: 50%; background: #1B2333; border: 2px solid #3A4458; box-sizing: border-box"></div>
+<div style="position: absolute; left: 487px; top: 557px; width: 28px; height: 28px; border-radius: 50%; background: #1B2333; border: 2px solid #3A4458; box-sizing: border-box"></div>
+
+<div style="position: absolute; left: 271px; top: 269px; width: 112px; height: 2px; background: #E8EEF7; transform: rotate(-58deg); transform-origin: left center"></div>
+<div style="position: absolute; left: 441px; top: 269px; width: 140px; height: 2px; background: #E8EEF7; transform: rotate(-140deg); transform-origin: left center"></div>
+<div style="position: absolute; left: 271px; top: 269px; width: 140px; height: 2px; background: #E8EEF7; transform: rotate(129deg); transform-origin: left center"></div>
+
+<div style="position: absolute; left: 322px; top: 166px; width: 20px; height: 20px; background: #FFFFFF"></div>
+<div style="position: absolute; left: 300px; top: 186px; width: 20px; height: 20px; background: #FF4545"></div>
+<div style="position: absolute; left: 160px; top: 360px; width: 40px; height: 40px; background: #FF4545; display: flex; align-items: center; justify-content: center"><div style="width: 18px; height: 18px; background: #A32020"></div></div>
+<div style="position: absolute; left: 160px; top: 350px; width: 40px; height: 4px; background: #2A3447"><div style="width: 45%; height: 4px; background: #FF4545"></div></div>
+<div style="position: absolute; left: 290px; top: 630px; width: 20px; height: 20px; background: #FF4545"></div>
+<div style="position: absolute; left: 260px; top: 660px; width: 20px; height: 20px; background: #FF4545"></div>
+<div style="position: absolute; left: 404px; top: 520px; width: 22px; height: 22px; border: 3px solid #FF4545; box-sizing: border-box"></div>
+<div style="position: absolute; left: 30px; top: 100px; width: 20px; height: 20px; border: 2px solid rgba(255,69,69,0.4); box-sizing: border-box"></div>
+<div style="position: absolute; left: 60px; top: 180px; width: 20px; height: 20px; border: 2px solid rgba(255,69,69,0.4); box-sizing: border-box"></div>
+<div style="position: absolute; left: 20px; top: 600px; width: 20px; height: 20px; border: 2px solid rgba(255,69,69,0.4); box-sizing: border-box"></div>
+<div style="position: absolute; left: 70px; top: 740px; width: 14px; height: 14px; border: 2px solid rgba(255,69,69,0.4); box-sizing: border-box"></div>
+<div style="position: absolute; left: 520px; top: 120px; width: 20px; height: 20px; border: 2px solid rgba(255,69,69,0.4); box-sizing: border-box"></div>
+
+<div style="position: absolute; left: 16px; bottom: 16px; display: flex; gap: 16px; align-items: center; padding: 8px 12px; border-radius: 8px; background: rgba(11,15,23,0.85); border: 1px solid #1B2333">
+<span style="display: flex; align-items: center; gap: 6px; font-size: 12px"><span style="width: 12px; height: 12px; background: #FF4545"></span>megvilágítva: célozható</span>
+<span style="display: flex; align-items: center; gap: 6px; font-size: 12px; color: #9AA6B8"><span style="width: 12px; height: 12px; border: 2px solid rgba(255,69,69,0.5); box-sizing: border-box"></span>sötétben: a torony nem látja</span>
+</div>
+</div>
+
+<div style="border-left: 1px solid #1B2333; padding: 16px; display: flex; flex-direction: column; gap: 12px; background: #0E131D">
+<span class="mono" style="font-size: 11px; letter-spacing: 0.14em; color: #9AA6B8">ESEMÉNYNAPLÓ</span>
+<div style="display: flex; flex-direction: column; gap: 4px; padding-bottom: 12px; border-bottom: 1px solid #1B2333"><span class="mono" style="font-size: 12px; color: #FFE9B0">22:17</span><span style="font-size: 14px">A mozgásérzékelő felkapcsolta a nyugati lámpát: a tornyok látják a nagydarabot.</span></div>
+<div style="display: flex; flex-direction: column; gap: 4px; padding-bottom: 12px; border-bottom: 1px solid #1B2333"><span class="mono" style="font-size: 12px; color: #FFB23E">22:16</span><span style="font-size: 14px">Átkapcsolás aggregátorra. Addig csak a biztonsági világítás égett a bolt kijáratánál.</span></div>
+<div style="display: flex; flex-direction: column; gap: 4px; padding-bottom: 12px; border-bottom: 1px solid #1B2333"><span class="mono" style="font-size: 12px; color: #FFB23E">22:15</span><span style="font-size: 14px">Hálózati kimaradás. Minden áramkör feszültség nélkül.</span></div>
+<div style="display: flex; flex-direction: column; gap: 4px; padding-bottom: 12px; border-bottom: 1px solid #1B2333"><span class="mono" style="font-size: 12px; color: #FFB23E">22:14</span><span style="font-size: 14px">K2 kioldott: zárlat a B-zóna toronykábelén. A K4 világítás üzemben maradt.</span></div>
+<div style="display: flex; flex-direction: column; gap: 4px"><span class="mono" style="font-size: 12px; color: #FF4545">22:14</span><span style="font-size: 14px">Kábelharapó a B-zóna kábelén.</span></div>
+<span style="flex: 1"></span>
+<div style="padding: 12px; border-radius: 10px; background: #111724; border: 1px solid #1B2333; font-size: 13px; color: #9AA6B8; line-height: 1.45">Látható célpont: 5 · sötétben: 5. Világíts meg több területet, vagy kapcsold vissza a B-zóna tornyait.</div>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

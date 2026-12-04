@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The store compound</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&amp;family=JetBrains+Mono:wght@400;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0B0F17}
+.mono{font-family:'JetBrains Mono',monospace}
+</style>
+</helmet>
+<div style="width: 1440px; min-height: 1820px; box-sizing: border-box; padding: 56px 64px; background: #0B0F17; color: #E8EEF7; font-family: 'Space Grotesk', sans-serif; display: flex; flex-direction: column; gap: 40px">
+
+<div style="display: flex; justify-content: space-between; align-items: flex-end; gap: 40px">
+<div style="display: flex; flex-direction: column; gap: 10px">
+<p class="mono" style="margin: 0; font-size: 13px; letter-spacing: 0.18em; color: #C9A46A">THE STORE COMPOUND</p>
+<h1 style="margin: 0; font-size: 52px; line-height: 1.05; letter-spacing: -0.02em">Defend the stock, not just the building.</h1>
+<p style="margin: 0; font-size: 18px; color: #9AA6B8; max-width: 860px; line-height: 1.45">The store sits in a yard with walls, fences, a warehouse and crates of stock. Zombies want the crates. Every crate that survives the night becomes budget for the next day. Structures are grey and never glow; only powered things glow.</p>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px; padding: 16px; border-radius: 12px; background: #111724; border: 1px solid #1B2333; min-width: 260px">
+<span class="mono" style="font-size: 11px; color: #9AA6B8">NEW COLOUR ROLES</span>
+<div style="display: flex; align-items: center; gap: 10px"><span style="width: 28px; height: 18px; background: #3A4458; border: 2px solid #7C879A; box-sizing: border-box"></span><span style="font-size: 14px">Structure · #7C879A</span></div>
+<div style="display: flex; align-items: center; gap: 10px"><span style="width: 28px; height: 18px; border-radius: 4px; background: #C9A46A"></span><span style="font-size: 14px">Stock / crates · #C9A46A</span></div>
+</div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 14px">
+<h2 class="mono" style="margin: 0; font-size: 13px; letter-spacing: 0.18em; color: #9AA6B8; font-weight: 600">01 · ASSETS · GAME ROLE AND ELECTRICAL NEED</h2>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px">
+
+<div style="padding: 18px; border-radius: 12px; background: #111724; border: 1px solid #FFE9B0; display: flex; flex-direction: column; gap: 10px">
+<div style="height: 70px; display: flex; align-items: center; justify-content: center"><div style="width: 90px; height: 60px; border: 2px solid #E8EEF7; border-radius: 3px; display: flex; align-items: flex-end; justify-content: space-between; padding: 6px; box-sizing: border-box"><div style="width: 22px; height: 14px; background: #FFE9B0"></div><div style="width: 16px; height: 28px; border: 2px solid #E8EEF7; border-bottom: none; box-sizing: border-box"></div><div style="width: 22px; height: 14px; background: #FFE9B0"></div></div></div>
+<div style="display: flex; justify-content: space-between"><b style="font-size: 16px">Bolt</b><span class="mono" style="font-size: 11px; color: #9AA6B8">1. SZINT</span></div>
+<span style="font-size: 13px; color: #C5CEDB; line-height: 1.4">The heart of the base. If it falls, the night is lost.</span>
+<span class="mono" style="font-size: 12px; color: #38E1F0">⚡ houses the meter and the board</span>
+</div>
+
+<div style="padding: 18px; border-radius: 12px; background: #111724; border: 1px solid #1B2333; display: flex; flex-direction: column; gap: 10px">
+<div style="height: 70px; display: flex; align-items: center; justify-content: center"><div style="width: 100px; height: 60px; border: 2px solid #7C879A; background: #161C28; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; padding: 8px; box-sizing: border-box"><div style="background: #C9A46A; border-radius: 2px"></div><div style="background: #C9A46A; border-radius: 2px"></div><div style="background: #2A3447"></div><div style="background: #C9A46A; border-radius: 2px"></div></div></div>
+<div style="display: flex; justify-content: space-between"><b style="font-size: 16px">Raktár</b><span class="mono" style="font-size: 11px; color: #9AA6B8">2. SZINT</span></div>
+<span style="font-size: 13px; color: #C5CEDB; line-height: 1.4">Extra storage with shelves of crates, away from the store.</span>
+<span class="mono" style="font-size: 12px; color: #38E1F0">⚡ own lighting circuit; long run → voltage drop</span>
+</div>
+
+<div style="padding: 18px; border-radius: 12px; background: #111724; border: 1px solid #1B2333; display: flex; flex-direction: column; gap: 10px">
+<div style="height: 70px; display: flex; align-items: center; justify-content: center; gap: 4px"><div style="display: flex; flex-direction: column; gap: 4px"><div style="width: 26px; height: 20px; border-radius: 4px; background: #C9A46A; display: flex; align-items: center; justify-content: center"><div style="width: 26px; height: 2px; background: #8A6E3E"></div></div><div style="width: 26px; height: 20px; border-radius: 4px; background: #C9A46A; display: flex; align-items: center; justify-content: center"><div style="width: 26px; height: 2px; background: #8A6E3E"></div></div></div><div style="width: 26px; height: 20px; border-radius: 4px; background: #C9A46A; align-self: flex-end; margin-bottom: 15px; display: flex; align-items: center; justify-content: center"><div style="width: 26px; height: 2px; background: #8A6E3E"></div></div></div>
+<div style="display: flex; justify-content: space-between"><b style="font-size: 16px">Ládák (készlet)</b><span class="mono" style="font-size: 11px; color: #9AA6B8">1. SZINT</span></div>
+<span style="font-size: 13px; color: #C5CEDB; line-height: 1.4">The stock. Rounded and taped, so they never read as zombie squares.</span>
+<span class="mono" style="font-size: 12px; color: #9AA6B8">no power · each saved crate = budget</span>
+</div>
+
+<div style="padding: 18px; border-radius: 12px; background: #111724; border: 1px solid #1B2333; display: flex; flex-direction: column; gap: 10px">
+<div style="height: 70px; display: flex; align-items: center; justify-content: center"><div style="width: 100px; height: 40px; border: 2px solid #7C879A; background: repeating-linear-gradient(90deg, #2A3447 0 6px, #1F2738 6px 12px)"></div></div>
+<div style="display: flex; justify-content: space-between"><b style="font-size: 16px">Konténer</b><span class="mono" style="font-size: 11px; color: #9AA6B8">3. SZINT</span></div>
+<span style="font-size: 13px; color: #C5CEDB; line-height: 1.4">Steel storage. Strong, but blocks lines of fire and light.</span>
+<span class="mono" style="font-size: 12px; color: #9AA6B8">no power · casts a shadow</span>
+</div>
+
+<div style="padding: 18px; border-radius: 12px; background: #111724; border: 1px solid #1B2333; display: flex; flex-direction: column; gap: 10px">
+<div style="height: 70px; display: flex; align-items: center; justify-content: center"><div style="width: 110px; height: 14px; background: #3A4458; border: 2px solid #7C879A"></div></div>
+<div style="display: flex; justify-content: space-between"><b style="font-size: 16px">Fal</b><span class="mono" style="font-size: 11px; color: #9AA6B8">1. SZINT</span></div>
+<span style="font-size: 13px; color: #C5CEDB; line-height: 1.4">Blocks zombies until destroyed. Has many hit points.</span>
+<span class="mono" style="font-size: 12px; color: #38E1F0">⚡ a cable in conduit on the wall is out of reach</span>
+</div>
+
+<div style="padding: 18px; border-radius: 12px; background: #111724; border: 1px solid #1B2333; display: flex; flex-direction: column; gap: 10px">
+<div style="height: 70px; display: flex; align-items: center; justify-content: center"><div style="position: relative; width: 110px; height: 20px"><div style="position: absolute; left: 0; top: 9px; width: 110px; height: 0; border-top: 2px dashed #7C879A"></div><div style="position: absolute; left: 0; top: 2px; width: 4px; height: 16px; background: #7C879A"></div><div style="position: absolute; left: 53px; top: 2px; width: 4px; height: 16px; background: #7C879A"></div><div style="position: absolute; left: 106px; top: 2px; width: 4px; height: 16px; background: #7C879A"></div></div></div>
+<div style="display: flex; justify-content: space-between"><b style="font-size: 16px">Kerítés</b><span class="mono" style="font-size: 11px; color: #9AA6B8">1. SZINT</span></div>
+<span style="font-size: 13px; color: #C5CEDB; line-height: 1.4">Cheap and long. Slows zombies down but breaks quickly.</span>
+<span class="mono" style="font-size: 12px; color: #9AA6B8">no power</span>
+</div>
+
+<div style="padding: 18px; border-radius: 12px; background: #111724; border: 1px solid #1B2333; display: flex; flex-direction: column; gap: 10px">
+<div style="height: 70px; display: flex; align-items: center; justify-content: center; gap: 0"><div style="width: 6px; height: 30px; background: #7C879A"></div><div style="width: 70px; height: 6px; background: #E8EEF7; transform: rotate(-25deg); transform-origin: left center"></div><div style="width: 6px; height: 30px; background: #7C879A; margin-left: 2px"></div></div>
+<div style="display: flex; justify-content: space-between"><b style="font-size: 16px">Kapu</b><span class="mono" style="font-size: 11px; color: #9AA6B8">2. SZINT</span></div>
+<span style="font-size: 13px; color: #C5CEDB; line-height: 1.4">Opens for your own trips. Shut at night, it holds like a wall.</span>
+<span class="mono" style="font-size: 12px; color: #38E1F0">⚡ motorised version from tier 3: a motor load</span>
+</div>
+
+<div style="padding: 18px; border-radius: 12px; background: #111724; border: 1px solid #1B2333; display: flex; flex-direction: column; gap: 10px">
+<div style="height: 70px; display: flex; align-items: center; justify-content: center; gap: 3px"><div style="width: 30px; height: 16px; border-radius: 8px; background: #6B6250"></div><div style="width: 30px; height: 16px; border-radius: 8px; background: #6B6250"></div><div style="width: 30px; height: 16px; border-radius: 8px; background: #6B6250"></div></div>
+<div style="display: flex; justify-content: space-between"><b style="font-size: 16px">Homokzsák</b><span class="mono" style="font-size: 11px; color: #9AA6B8">2. SZINT</span></div>
+<span style="font-size: 13px; color: #C5CEDB; line-height: 1.4">A quick blocker you can place anywhere. It funnels zombies into the light.</span>
+<span class="mono" style="font-size: 12px; color: #9AA6B8">no power</span>
+</div>
+
+<div style="padding: 18px; border-radius: 12px; background: #111724; border: 1px solid #1B2333; display: flex; flex-direction: column; gap: 10px">
+<div style="height: 70px; display: flex; align-items: center; justify-content: center"><div style="width: 90px; height: 56px; border: 2px solid #7C879A; background: repeating-linear-gradient(180deg, #3A4458 0 5px, #2A3447 5px 8px); display: flex; justify-content: flex-end; align-items: flex-start"><div style="width: 12px; height: 12px; border-radius: 50%; background: #38E1F0; margin: 3px"></div></div></div>
+<div style="display: flex; justify-content: space-between"><b style="font-size: 16px">Motoros redőny</b><span class="mono" style="font-size: 11px; color: #9AA6B8">3. SZINT</span></div>
+<span style="font-size: 13px; color: #C5CEDB; line-height: 1.4">Closes the shop front. If it loses power while open, it stays open.</span>
+<span class="mono" style="font-size: 12px; color: #38E1F0">⚡ motor, inrush; up/down switch</span>
+</div>
+
+<div style="padding: 18px; border-radius: 12px; background: #111724; border: 1px solid #1B2333; display: flex; flex-direction: column; gap: 10px">
+<div style="height: 70px; display: flex; align-items: center; justify-content: center"><div style="width: 100px; height: 44px; border: 2px solid #7C879A; border-left: none; background: repeating-linear-gradient(90deg, #2A3447 0 10px, #222B3B 10px 12px)"></div></div>
+<div style="display: flex; justify-content: space-between"><b style="font-size: 16px">Rakodórámpa</b><span class="mono" style="font-size: 11px; color: #9AA6B8">3. SZINT</span></div>
+<span style="font-size: 13px; color: #C5CEDB; line-height: 1.4">A weak point at the warehouse. The zombies' favourite way in.</span>
+<span class="mono" style="font-size: 12px; color: #38E1F0">⚡ needs light to be defended</span>
+</div>
+
+<div style="padding: 18px; border-radius: 12px; background: #111724; border: 1px solid #1B2333; display: flex; flex-direction: column; gap: 10px">
+<div style="height: 70px; display: flex; align-items: center; justify-content: center"><div style="position: relative; width: 110px; height: 24px"><div style="position: absolute; left: 0; top: 7px; width: 110px; height: 2px; background: #38E1F0; opacity: 0.8"></div><div style="position: absolute; left: 0; top: 15px; width: 110px; height: 2px; background: #38E1F0; opacity: 0.8"></div><div style="position: absolute; left: 0; top: 0; width: 4px; height: 24px; background: #7C879A"></div><div style="position: absolute; left: 106px; top: 0; width: 4px; height: 24px; background: #7C879A"></div></div></div>
+<div style="display: flex; justify-content: space-between"><b style="font-size: 16px">Villanypásztor</b><span class="mono" style="font-size: 11px; color: #9AA6B8">4. SZINT</span></div>
+<span style="font-size: 13px; color: #C5CEDB; line-height: 1.4">Stuns zombies for a moment. It does not kill.</span>
+<span class="mono" style="font-size: 12px; color: #FFB23E">⚡ only through a certified fence energiser, never straight from the mains</span>
+</div>
+
+<div style="padding: 18px; border-radius: 12px; background: #111724; border: 1px solid #1B2333; display: flex; flex-direction: column; gap: 10px">
+<div style="height: 70px; display: flex; align-items: center; justify-content: center"><div style="width: 44px; height: 44px; border-radius: 8px; border: 2px solid #E8EEF7; display: flex; align-items: center; justify-content: center; gap: 8px"><span style="width: 6px; height: 6px; border-radius: 50%; background: #E8EEF7"></span><span style="width: 6px; height: 6px; border-radius: 50%; background: #E8EEF7"></span></div></div>
+<div style="display: flex; justify-content: space-between"><b style="font-size: 16px">Kültéri dugaljzat</b><span class="mono" style="font-size: 11px; color: #9AA6B8">4. SZINT</span></div>
+<span style="font-size: 13px; color: #C5CEDB; line-height: 1.4">Plug in a portable floodlight wherever you need it.</span>
+<span class="mono" style="font-size: 12px; color: #FFB23E">⚡ RCD protection and a suitable IP rating required</span>
+</div>
+</div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 14px">
+<h2 class="mono" style="margin: 0; font-size: 13px; letter-spacing: 0.18em; color: #9AA6B8; font-weight: 600">02 · SITE PLAN · LEVEL 3 EXAMPLE</h2>
+<div style="position: relative; height: 560px; border-radius: 14px; background: #070A10; border: 1px solid #1B2333; overflow: hidden">
+<div style="position: absolute; inset: 0; background-image: linear-gradient(#10161F 1px, transparent 1px), linear-gradient(90deg, #10161F 1px, transparent 1px); background-size: 40px 40px"></div>
+<div style="position: absolute; left: 200px; top: 40px; width: 1060px; height: 480px; border: 2px dashed #7C879A"></div>
+<div style="position: absolute; left: 196px; top: 230px; width: 10px; height: 100px; background: #070A10"></div>
+<div style="position: absolute; left: 196px; top: 230px; width: 70px; height: 6px; background: #E8EEF7; transform: rotate(35deg); transform-origin: left center"></div>
+<span class="mono" style="position: absolute; left: 214px; top: 300px; font-size: 11px; color: #9AA6B8">KAPU</span>
+
+<div style="position: absolute; left: 560px; top: 120px; width: 14px; height: 320px; background: #3A4458; border: 2px solid #7C879A"></div>
+<div style="position: absolute; left: 560px; top: 120px; width: 220px; height: 14px; background: #3A4458; border: 2px solid #7C879A"></div>
+<div style="position: absolute; left: 560px; top: 426px; width: 220px; height: 14px; background: #3A4458; border: 2px solid #7C879A"></div>
+<div style="position: absolute; left: 566px; top: 120px; width: 3px; height: 320px; background: #38E1F0; opacity: 0.7"></div>
+<span class="mono" style="position: absolute; left: 470px; top: 100px; font-size: 11px; color: #38E1F0">kábel a falon, védőcsőben</span>
+
+<div style="position: absolute; left: 640px; top: 180px; width: 200px; height: 200px; border: 2px solid #E8EEF7; background: #0E131D; box-shadow: 0 0 40px rgba(255,233,176,0.12)"></div>
+<b style="position: absolute; left: 680px; top: 196px; font-size: 14px; letter-spacing: 0.1em">VILLANYBOLT</b>
+<div style="position: absolute; left: 636px; top: 240px; width: 8px; height: 80px; background: repeating-linear-gradient(180deg, #7C879A 0 4px, #3A4458 4px 6px)"></div>
+<div style="position: absolute; left: 670px; top: 340px; width: 50px; height: 18px; background: #FFE9B0; opacity: 0.85"></div>
+<div style="position: absolute; left: 760px; top: 340px; width: 50px; height: 18px; background: #FFE9B0; opacity: 0.85"></div>
+
+<div style="position: absolute; left: 950px; top: 90px; width: 260px; height: 170px; border: 2px solid #7C879A; background: #161C28; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; padding: 30px 14px 14px; box-sizing: border-box"><div style="background: #C9A46A; border-radius: 3px"></div><div style="background: #C9A46A; border-radius: 3px"></div><div style="background: #C9A46A; border-radius: 3px"></div><div style="background: #2A3447"></div><div style="background: #C9A46A; border-radius: 3px"></div><div style="background: #C9A46A; border-radius: 3px"></div><div style="background: #C9A46A; border-radius: 3px"></div><div style="background: #2A3447"></div><div style="background: #C9A46A; border-radius: 3px"></div><div style="background: #C9A46A; border-radius: 3px"></div><div style="background: #2A3447"></div><div style="background: #C9A46A; border-radius: 3px"></div></div>
+<b style="position: absolute; left: 964px; top: 98px; font-size: 13px">RAKTÁR</b>
+<div style="position: absolute; left: 1030px; top: 260px; width: 100px; height: 50px; border: 2px solid #7C879A; border-top: none; background: repeating-linear-gradient(90deg, #2A3447 0 10px, #222B3B 10px 12px)"></div>
+<span class="mono" style="position: absolute; left: 1036px; top: 316px; font-size: 11px; color: #9AA6B8">RÁMPA</span>
+<div style="position: absolute; left: 1000px; top: 400px; width: 200px; height: 70px; border: 2px solid #7C879A; background: repeating-linear-gradient(90deg, #2A3447 0 6px, #1F2738 6px 12px)"></div>
+<span class="mono" style="position: absolute; left: 1010px; top: 478px; font-size: 11px; color: #9AA6B8">KONTÉNER</span>
+<div style="position: absolute; left: 880px; top: 420px; width: 22px; height: 18px; border-radius: 4px; background: #C9A46A"></div>
+<div style="position: absolute; left: 906px; top: 420px; width: 22px; height: 18px; border-radius: 4px; background: #C9A46A"></div>
+<div style="position: absolute; left: 893px; top: 400px; width: 22px; height: 18px; border-radius: 4px; background: #C9A46A"></div>
+
+<div style="position: absolute; left: 300px; top: 200px; width: 30px; height: 16px; border-radius: 8px; background: #6B6250"></div>
+<div style="position: absolute; left: 300px; top: 220px; width: 30px; height: 16px; border-radius: 8px; background: #6B6250"></div>
+<div style="position: absolute; left: 300px; top: 330px; width: 30px; height: 16px; border-radius: 8px; background: #6B6250"></div>
+<div style="position: absolute; left: 300px; top: 350px; width: 30px; height: 16px; border-radius: 8px; background: #6B6250"></div>
+
+<div style="position: absolute; left: 290px; top: 170px; width: 200px; height: 200px; border-radius: 50%; background: radial-gradient(circle, rgba(255,233,176,0.32) 0%, rgba(255,233,176,0.08) 50%, transparent 70%)"></div>
+<div style="position: absolute; left: 382px; top: 262px; width: 16px; height: 16px; border-radius: 50%; background: #FFE9B0; box-shadow: 0 0 14px #FFE9B0"></div>
+<div style="position: absolute; left: 980px; top: 230px; width: 180px; height: 180px; border-radius: 50%; background: radial-gradient(circle, rgba(255,233,176,0.28) 0%, rgba(255,233,176,0.06) 50%, transparent 70%)"></div>
+<div style="position: absolute; left: 1062px; top: 312px; width: 16px; height: 16px; border-radius: 50%; background: #FFE9B0; box-shadow: 0 0 14px #FFE9B0"></div>
+<div style="position: absolute; left: 456px; top: 186px; width: 26px; height: 26px; border-radius: 50%; background: #38E1F0; box-shadow: 0 0 14px #38E1F0"></div>
+<div style="position: absolute; left: 456px; top: 340px; width: 26px; height: 26px; border-radius: 50%; background: #38E1F0; box-shadow: 0 0 14px #38E1F0"></div>
+<div style="position: absolute; left: 920px; top: 300px; width: 26px; height: 26px; border-radius: 50%; background: #38E1F0; box-shadow: 0 0 14px #38E1F0"></div>
+
+<div style="position: absolute; left: 60px; top: 250px; width: 20px; height: 20px; background: #FF4545"></div>
+<div style="position: absolute; left: 110px; top: 300px; width: 20px; height: 20px; background: #FF4545"></div>
+<div style="position: absolute; left: 40px; top: 120px; width: 20px; height: 20px; border: 2px solid rgba(255,69,69,0.45); box-sizing: border-box"></div>
+<div style="position: absolute; left: 1300px; top: 290px; width: 20px; height: 20px; border: 2px solid rgba(255,69,69,0.45); box-sizing: border-box"></div>
+<div style="position: absolute; left: 1290px; top: 380px; width: 34px; height: 34px; border: 2px solid rgba(255,69,69,0.45); box-sizing: border-box"></div>
+<span class="mono" style="position: absolute; left: 1180px; top: 530px; font-size: 11px; color: #FF4545">hátulról is jönnek</span>
+</div>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px">
+<div style="border-top: 2px solid #C9A46A; padding-top: 14px; display: flex; flex-direction: column; gap: 6px"><b style="font-size: 18px">Stock is the score</b><span style="font-size: 14px; color: #9AA6B8; line-height: 1.5">Crates still standing at dawn become tomorrow's budget, so better wiring today buys more parts tomorrow.</span></div>
+<div style="border-top: 2px solid #38E1F0; padding-top: 14px; display: flex; flex-direction: column; gap: 6px"><b style="font-size: 18px">Cable routing matters</b><span style="font-size: 14px; color: #9AA6B8; line-height: 1.5">A cable in conduit on a wall, or buried, is protected from damage. A loose cable across the yard is bait for cable biters.</span></div>
+<div style="border-top: 2px solid #FFB23E; padding-top: 14px; display: flex; flex-direction: column; gap: 6px"><b style="font-size: 18px">Every motor is a load</b><span style="font-size: 14px; color: #9AA6B8; line-height: 1.5">The shutter and the gate draw current and have inrush. Put them on a circuit sized for them, or they trip the turrets' breaker.</span></div>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1820}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>
