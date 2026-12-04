@@ -25,6 +25,11 @@ import { progressRoutes } from "./routes/progress.js";
 import { drizzlePracticeRepository } from "./practice/drizzle-repository.js";
 import { drizzleProgress } from "./lib/progress.js";
 import { topicRoutes } from "./routes/topics.js";
+import { gameRoutes } from "./routes/game.js";
+import { loadLevelFiles } from "./content/game-levels.js";
+import { POWER_DEFENCE_LEVELS_ROOT } from "./scripts/content-root.js";
+import { allowUnapprovedDrafts } from "./lib/settings.js";
+import { listTableStates } from "./lib/table-states.js";
 
 /** JSON logs in production, pretty logs in development, silence in tests. */
 function loggerOptions(nodeEnv: Env["NODE_ENV"]): FastifyServerOptions["logger"] {
@@ -106,6 +111,13 @@ export async function buildApp(): Promise<FastifyInstance> {
       await api.register(referenceTableRoutes);
       await api.register(glossaryRoutes);
       await api.register(topicIntroRoutes);
+      // Level files are validated by content:check; only valid ones load.
+      const { levels } = loadLevelFiles(POWER_DEFENCE_LEVELS_ROOT);
+      await api.register(gameRoutes, {
+        levels: () => levels,
+        draftsVisible: allowUnapprovedDrafts,
+        tableStates: listTableStates,
+      });
     },
     { prefix: "/api" },
   );

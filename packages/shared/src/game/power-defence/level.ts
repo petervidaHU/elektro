@@ -143,8 +143,25 @@ export const levelSchema = z.object({
   prediction: predictionSchema,
   /** The author's solution: proves the level can be solved within its own rules. */
   referenceDesign: designSchema,
+  /**
+   * Job-spec values a teacher still has to check (Q32). While any is open the
+   * level is unreviewed: students only see it when the admin allows unapproved
+   * drafts. The teacher deletes each item after checking it.
+   */
+  verify: z.array(z.string().min(1).max(300)).optional(),
 });
 export type Level = z.infer<typeof levelSchema>;
+
+/** What a player gets: no answer key, no review notes. */
+export type PlayableLevel = Omit<Level, "referenceDesign" | "verify">;
+
+export function playableLevel(level: Level): PlayableLevel {
+  const { referenceDesign: _design, verify: _verify, ...playable } = level;
+  return playable;
+}
+
+/** A level with open review items (Q32). */
+export const isUnreviewedLevel = (level: Pick<Level, "verify">) => (level.verify?.length ?? 0) > 0;
 
 /*
  * Typo guards for job-spec values, not limits from a standard: a value
@@ -167,7 +184,7 @@ const TABLES_FROM_TIER_3: readonly RequiredTableKey[] = ["current-carrying-capac
 
 const sameCell = (a: Cell, b: Cell) => a[0] === b[0] && a[1] === b[1];
 const cellKey = (cell: Cell) => `${cell[0]},${cell[1]}`;
-const inGrid = (level: Level, cell: Cell) => cell[0] < level.grid.width && cell[1] < level.grid.height;
+const inGrid = (level: PlayableLevel, cell: Cell) => cell[0] < level.grid.width && cell[1] < level.grid.height;
 
 /** The cells a route walks through, waypoints included once. Assumes straight segments. */
 export function routeCells(route: readonly Cell[]): Cell[] {
@@ -209,7 +226,7 @@ export interface DesignIssue {
 }
 
 /** Game-only cost of a design: breakers plus every grid step of cable. Unknown options count 0. */
-export function designCost(level: Level, design: Design): number {
+export function designCost(level: PlayableLevel, design: Design): number {
   const breakers = design.circuits.reduce(
     (sum, circuit) => sum + (level.breakerOptions.find((o) => o.id === circuit.breakerOptionId)?.cost ?? 0),
     0,
@@ -221,7 +238,7 @@ export function designCost(level: Level, design: Design): number {
   return breakers + cables;
 }
 
-export function checkDesign(level: Level, design: Design): DesignIssue[] {
+export function checkDesign(level: PlayableLevel, design: Design): DesignIssue[] {
   const issues: DesignIssue[] = [];
   const add = (code: DesignIssueCode, id?: string) => issues.push(id === undefined ? { code } : { code, id });
 
@@ -290,8 +307,14 @@ export const circuitBreakerId = (circuitId: string) => `${circuitId}:mcb`;
  * far end of the run that ends on their cell; loads no run ends at are listed
  * in `unconnectedLoadIds`. Throws if `checkDesign` reports any issue.
  */
-export function buildNetwork(level: Level, design: Design): { network: Network; unconnectedLoadIds: string[] } {
-  const issues = checkDesign(level, design);
+export function buildNetwork(
+  level: PlayableLevel,
+  design: Design,
+  options: { allowOverBudget?: boolean } = {},
+): { network: Network; unconnectedLoadIds: string[] } {
+  const issues = checkDesign(level, design).filter(
+    (issue) => !(options.allowOverBudget && issue.code === "over-budget"),
+  );
   if (issues.length > 0) throw new CalculationInputError(`design: ${issues.map((i) => i.code).join(", ")}`);
 
   const connected = new Set<string>();

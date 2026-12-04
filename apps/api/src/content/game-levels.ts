@@ -41,10 +41,12 @@ export function loadLevelFiles(root: string): { levels: powerDefence.Level[]; is
     }
     const level = parsed.data;
     if (name !== `${level.id}.json`) issues.push({ path: name, code: "id-mismatch", detail: level.id });
-    for (const issue of powerDefence.checkLevel(level)) {
+    const levelIssues = powerDefence.checkLevel(level);
+    for (const issue of levelIssues) {
       issues.push({ path: name, code: issue.code, ...(issue.detail !== undefined && { detail: issue.detail }) });
     }
-    levels.push(level);
+    // Only a level without any issue is ever served.
+    if (levelIssues.length === 0 && name === `${level.id}.json`) levels.push(level);
   }
   return { levels, issues };
 }

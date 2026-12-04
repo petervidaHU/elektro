@@ -31,7 +31,11 @@ if (toVerify.length > 0) {
 }
 
 const { levels, issues: levelIssues } = loadLevelFiles(POWER_DEFENCE_LEVELS_ROOT);
-console.log(`\n${levels.length} power-defence level file(s)`);
+console.log(`\n${levels.length} valid power-defence level file(s)`);
+for (const level of levels.filter((item) => (item.verify?.length ?? 0) > 0)) {
+  console.log(`  To verify (teacher), games/power-defence/levels/${level.id}.json:`);
+  for (const claim of level.verify!) console.log(`    - ${claim}`);
+}
 for (const issue of levelIssues) {
   issues.push({ path: `games/power-defence/levels/${issue.path}`, code: issue.code, ...(issue.detail !== undefined && { detail: issue.detail }) });
 }

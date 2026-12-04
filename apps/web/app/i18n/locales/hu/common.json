@@ -31,6 +31,10 @@
       "title": "Mérés szimulátor",
       "description": "Villamos mérések gyakorlása, jegyzőkönyv kitöltése."
     },
+    "game": {
+      "title": "Áramvédelem (játék)",
+      "description": "Tervezd meg a raktár világítását és tornyait: a jó számítás tartja távol a zombikat."
+    },
     "locked": "Jelentkezz be",
     "lockedHint": "A gyakorláshoz be kell jelentkezned."
   },
@@ -1315,5 +1319,76 @@
     "edit": "Bevezető szerkesztése",
     "text": "Bevezető szöveg",
     "textHint": "Két-három mondat: miről szól a témakör és miért fontos."
+  },
+  "powerDefence": {
+    "title": "Áramvédelem",
+    "intro": "Tervezd meg a raktár villamos hálózatát. A kábelek, a kismegszakítók és a terhelések úgy viselkednek, mint a valóságban: a számítás a lépésed.",
+    "noLevels": "Még nincs elérhető pálya.",
+    "tier": "{{tier}}. szint",
+    "comingSoon": "Hamarosan",
+    "unreviewed": "Ellenőrzésre vár",
+    "waitsFor": "Ellenőrzött táblázatra vár: {{tables}}",
+    "circuit": "{{n}}. áramkör",
+    "breakerData": "A feladat adata: túlterhelésnél {{overload}} felett old ki, zárlatnál {{instant}} felett azonnal.",
+    "levels": {
+      "t1-first-light": {
+        "title": "Első fény",
+        "brief": "A raktár három lámpát és egy tornyot kap. Vezesd ki a kábeleket az elosztótól minden terheléshez, és válaszd meg a kismegszakítót."
+      }
+    },
+    "load": {
+      "lamp": "{{n}}. lámpa",
+      "turret": "{{n}}. torony"
+    },
+    "build": {
+      "tapStart": "Koppints az elosztóra (sötét négyzet) vagy egy kábel végére (kék pont), ahonnan az új kábel indul.",
+      "tapEnd": "Most koppints oda, ahová a kábel menjen. Ha nem egy sorban vagy oszlopban van, a kábel egyszer befordul.",
+      "cancelStart": "Kezdőpont elvetése",
+      "canvasLabel": "A raktár alaprajza: elosztó, lámpák, tornyok és kábelek",
+      "legend": "Egy rácslépés {{length}} kábel."
+    },
+    "sheet": {
+      "title": "Új kábel",
+      "length": "Kábelhossz: {{length}}",
+      "circuit": "Áramkör",
+      "newCircuit": "Új áramkör",
+      "breaker": "Kismegszakító",
+      "cable": "Keresztmetszet",
+      "cost": "Ár: {{cost}} kredit",
+      "cancel": "Mégse",
+      "place": "Lerakás"
+    },
+    "readout": {
+      "title": "Mérőpanel",
+      "budget": "{{cost}} / {{budget}} kredit",
+      "total": "Teljes áram: {{current}}",
+      "overload": "Túlterhelés",
+      "load": "Terhelés",
+      "current": "Áram",
+      "drop": "Feszültségesés",
+      "limit": "megengedett: {{limit}}",
+      "overLimit": "Túl nagy",
+      "unconnected": "Nincs bekötve",
+      "hiddenHint": "A „?” értéket bekapcsolás előtt neked kell kiszámolnod."
+    },
+    "panel": {
+      "title": "Áramkörök és kábelek",
+      "removeCircuit": "Áramkör törlése",
+      "cable": "{{n}}. kábel · {{length}}",
+      "removeCable": "Törlés"
+    },
+    "issue": {
+      "duplicate-id": "Ismétlődő azonosító a tervben.",
+      "unknown-breaker-option": "Ismeretlen kismegszakító.",
+      "unknown-cable-option": "Ismeretlen kábel.",
+      "unknown-circuit": "Ismeretlen áramkör.",
+      "unknown-feed": "A kábel olyan kábelről indul, amely nincs a tervben.",
+      "route-not-straight": "A kábel csak vízszintesen és függőlegesen haladhat.",
+      "route-off-grid": "A kábel kilóg az alaprajzról.",
+      "route-wrong-start": "A kábelnek az elosztónál vagy egy másik kábel végén kell kezdődnie.",
+      "feed-cycle": "A kábelek körbe táplálják egymást.",
+      "load-fed-twice": "Egy terheléshez két kábel fut.",
+      "over-budget": "A terv túllépi a keretet."
+    }
   }
 }

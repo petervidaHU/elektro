@@ -4,7 +4,9 @@ import {
   checkDesign,
   checkLevel,
   designCost,
+  isUnreviewedLevel,
   levelLockState,
+  playableLevel,
   levelSchema,
   routeCells,
   type Design,
@@ -90,6 +92,12 @@ describe("buildNetwork", () => {
     const partial = design();
     partial.cables = partial.cables.filter((cable) => cable.id !== "k2");
     expect(buildNetwork(level(), partial).unconnectedLoadIds).toEqual(["lamp1"]);
+  });
+
+  it("can build an over-budget design for a live preview", () => {
+    const poor = { ...level(), budget: 5 };
+    expect(() => buildNetwork(poor, design())).toThrow();
+    expect(buildNetwork(poor, design(), { allowOverBudget: true }).network.circuits).toHaveLength(1);
   });
 
   it("refuses a design with issues", () => {
@@ -238,6 +246,17 @@ describe("checkLevel", () => {
     const unlit = level();
     unlit.referenceDesign.cables = unlit.referenceDesign.cables.filter((cable) => cable.id !== "k3");
     expect(codes(checkLevel(unlit))).toContain("reference-design-fails");
+  });
+});
+
+describe("playableLevel", () => {
+  it("drops the answer key and the review notes", () => {
+    const withNotes: Level = { ...level(), verify: ["check the breaker data"] };
+    expect(isUnreviewedLevel(withNotes)).toBe(true);
+    expect(isUnreviewedLevel(level())).toBe(false);
+    const playable = playableLevel(withNotes);
+    expect(playable).not.toHaveProperty("referenceDesign");
+    expect(playable).not.toHaveProperty("verify");
   });
 });
 

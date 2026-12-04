@@ -28,6 +28,8 @@ export default [
       route("calculators/voltage-drop", "routes/voltage-drop.tsx"),
       route("calculators/:calculatorId", "routes/calculator.tsx"),
       route("simulator", "routes/simulator.tsx"),
+      route("game/power-defence", "routes/game-power-defence.tsx"),
+      route("game/power-defence/:levelId", "routes/game-level.tsx"),
       route("login", "routes/login.tsx"),
       route("register", "routes/register.tsx"),
       route("logout", "routes/logout.tsx"),

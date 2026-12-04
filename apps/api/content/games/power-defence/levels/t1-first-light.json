@@ -1,0 +1,46 @@
+{
+  "id": "t1-first-light",
+  "tier": 1,
+  "topics": ["ohms-law", "power-and-energy"],
+  "requiresTables": [],
+  "grid": { "width": 8, "height": 12, "cellLength_m": 3 },
+  "board": [3, 11],
+  "supply": {
+    "nominalVoltage_V": 230,
+    "loopImpedance_ohm": 0.5,
+    "mainBreaker": { "id": "main", "rating_A": 25, "overloadTripCurrent_A": 36.25, "instantTripCurrent_A": 125 }
+  },
+  "breakerOptions": [
+    { "id": "b10", "rating_A": 10, "overloadTripCurrent_A": 14.5, "instantTripCurrent_A": 50, "cost": 10 },
+    { "id": "b16", "rating_A": 16, "overloadTripCurrent_A": 23.2, "instantTripCurrent_A": 80, "cost": 14 }
+  ],
+  "cableOptions": [
+    { "id": "cu-1.5", "material": "copper", "crossSection_mm2": 1.5, "costPerCell": 1 },
+    { "id": "cu-2.5", "material": "copper", "crossSection_mm2": 2.5, "costPerCell": 2 }
+  ],
+  "loads": [
+    { "id": "lamp1", "kind": "lamp", "power_W": 115, "cell": [1, 2] },
+    { "id": "lamp2", "kind": "lamp", "power_W": 115, "cell": [6, 2] },
+    { "id": "lamp3", "kind": "lamp", "power_W": 115, "cell": [0, 7] },
+    { "id": "turret1", "kind": "turret", "power_W": 690, "cell": [6, 7] }
+  ],
+  "budget": 80,
+  "prediction": { "quantity": "total-current" },
+  "referenceDesign": {
+    "circuits": [{ "id": "c1", "breakerOptionId": "b10" }],
+    "cables": [
+      { "id": "k1", "feed": { "circuitId": "c1" }, "cableOptionId": "cu-1.5", "route": [[3, 11], [3, 7]] },
+      { "id": "k2", "feed": { "cableId": "k1" }, "cableOptionId": "cu-1.5", "route": [[3, 7], [0, 7]] },
+      { "id": "k3", "feed": { "cableId": "k1" }, "cableOptionId": "cu-1.5", "route": [[3, 7], [6, 7]] },
+      { "id": "k4", "feed": { "cableId": "k1" }, "cableOptionId": "cu-1.5", "route": [[3, 7], [3, 2]] },
+      { "id": "k5", "feed": { "cableId": "k4" }, "cableOptionId": "cu-1.5", "route": [[3, 2], [1, 2]] },
+      { "id": "k6", "feed": { "cableId": "k4" }, "cableOptionId": "cu-1.5", "route": [[3, 2], [6, 2]] }
+    ]
+  },
+  "verify": [
+    "Kismegszakítók (B jelleggörbe, MSZ EN 60898-1): túlterhelési kioldóáram = 1,45 · In (B10: 14,5 A; B16: 23,2 A; B25 főkapcsoló: 36,25 A) – előtöltött érték, forrás alapján ellenőrizendő",
+    "Kismegszakítók pillanatkioldása (B jelleggörbe): legkésőbb 5 · In-nél (B10: 50 A; B16: 80 A; B25: 125 A) – előtöltött érték, forrás alapján ellenőrizendő",
+    "Hurokimpedancia az elosztónál: 0,5 Ω (a feladat adata, nem szabványérték)",
+    "Egy rácslépés 3 m kábelhossz (a feladat adata)"
+  ]
+}

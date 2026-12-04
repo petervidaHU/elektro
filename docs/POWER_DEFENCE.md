@@ -219,7 +219,17 @@ table key, and `content:check` validating
 a circuit at the board or from the far end of another run; a load is connected
 to the run that ends on its cell. No level file ships yet (PD6): the tier-1–2
 breaker device data (overload and instant trip currents) must come from the
-user or a teacher, not be invented.
+user or a teacher, not be invented (resolved by Q32: pre-filled, listed under
+`verify`, teacher-reviewed).
+PD3 done (2026-12-04): routes `/:locale/game/power-defence` (level list, login
+only; locked levels show "Hamarosan", staff see the missing tables) and
+`/:locale/game/power-defence/:levelId` (build mode); API
+`GET /api/game/power-defence/levels[/:levelId]`; first level
+`t1-first-light` (tier 1, unreviewed). Build mode: tap the board or a cable end,
+tap a target cell (one turn, along the row first), choose circuit, breaker and
+cross-section in a bottom sheet. The live readout uses the shared engine and
+shows `?` for the value the level asks the student to predict, so the readout
+never gives the prediction away. Acceptance: `e2e/tests/pd3-power-defence-build.spec.ts`.
 
 **Checkpoint after the slice:** let one or two students play the slice on a
 phone and watch whether they calculate or guess. Only then build PD4.
@@ -270,4 +280,4 @@ data and the simulator.
 | Q29 | Rendering library | **Decided 2026-11-16:** **PixiJS** (renderer only); the game loop and state are our own code |
 | Q30 | Does game play count towards mastery, or only towards "started/practising"? | **Open.** Default: only correct predictions count as solved tasks (stored as practice attempts, §7.3) |
 | Q31 | Is the game scheduled on the roadmap (after the simulator)? | **Decided 2026-12-03:** no, it is a standalone track with its own milestones (PD-M1, PD-M2); only PD8 waits for the simulator |
-| Q32 | Who checks a level's job-spec values (class B, §7.1) before students see it? | **Open.** Default: levels are files reviewed by a teacher; until then their student visibility follows the existing `allowUnapprovedDrafts` setting |
+| Q32 | Who checks a level's job-spec values (class B, §7.1) before students see it? | **Decided 2026-12-04:** Claude pre-fills the job-spec values (e.g. breaker trip currents from the B characteristic of MSZ EN 60898-1) and lists each one in the level file's `verify` array. A level with open `verify` items is **unreviewed**: teachers and admins always see it, students only when the admin allows unapproved drafts. A teacher removes each item after checking it against the source. Players never receive the reference design or the `verify` notes |

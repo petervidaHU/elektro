@@ -54,11 +54,13 @@ export async function loader({ request, params }: Route.LoaderArgs) {
   };
 }
 
-/** The three v1 modules. The simulator needs a login (plan §3.3). */
+/** The v1 modules plus the game. The simulator and the game need a login (plan §3.3). */
 const MODULES = [
   { path: "syllabus", key: "lessons", requiresLogin: false },
   { path: "calculators", key: "calculators", requiresLogin: false },
   { path: "simulator", key: "simulator", requiresLogin: true },
+  // The power-defence game (docs/POWER_DEFENCE.md), login only like practice.
+  { path: "game/power-defence", key: "game", requiresLogin: true },
 ] as const;
 
 /**
