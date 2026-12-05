@@ -32,6 +32,7 @@ export default [
       route("game/power-defence/:levelId", "routes/game-level.tsx"),
       route("game/power-defence/:levelId/build", "routes/game-build.tsx"),
       route("game/power-defence/runs/:runId", "routes/game-run.tsx"),
+      route("game/power-defence/runs/:runId/night", "routes/game-night.tsx"),
       route("login", "routes/login.tsx"),
       route("register", "routes/register.tsx"),
       route("logout", "routes/logout.tsx"),

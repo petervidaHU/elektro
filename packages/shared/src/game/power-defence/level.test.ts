@@ -456,6 +456,41 @@ describe("checkLevel", () => {
   });
 });
 
+describe("the night (PD4)", () => {
+  const night = (): NonNullable<Level["night"]> => ({
+    duration_s: 60,
+    overloadTripDelay_s: 2,
+    storeHealth: 100,
+    zombies: {
+      walker: { health: 10, speed_cellsPerS: 1, damagePerS: 5 },
+      "cable-biter": { health: 10, speed_cellsPerS: 1, damagePerS: 5, biteTime_s: 2 },
+    },
+    waves: [{ at_s: 5, kind: "walker", count: 3 }],
+    lamp: { radius_cells: 2 },
+    turrets: { "heat-tower": { range_cells: 3, damagePerS: 10 } },
+  });
+
+  it("accepts a level with a night", () => {
+    expect(checkLevel({ ...level(), night: night() })).toEqual([]);
+    expect(levelSchema.parse({ ...level(), night: night() }).night).toEqual(night());
+  });
+
+  it("needs every wave before dawn and data for every zombie kind it sends", () => {
+    const late = night();
+    late.waves.push({ at_s: 60, kind: "walker", count: 1 });
+    expect(checkLevel({ ...level(), night: late })).toEqual([{ code: "night-invalid", detail: "wave 2 after dawn" }]);
+
+    const unknown = night();
+    delete unknown.zombies["cable-biter"];
+    unknown.waves.push({ at_s: 10, kind: "cable-biter", count: 1 });
+    expect(checkLevel({ ...level(), night: unknown })).toEqual([{ code: "night-invalid", detail: "no data for cable-biter" }]);
+
+    const noBite = night();
+    delete noBite.zombies["cable-biter"]!.biteTime_s;
+    expect(codes(checkLevel({ ...level(), night: noBite }))).toEqual(["night-invalid"]);
+  });
+});
+
 describe("playableLevel", () => {
   it("drops the answer key and the review notes", () => {
     const withNotes: Level = { ...level(), verify: ["check the breaker data"] };

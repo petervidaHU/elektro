@@ -200,6 +200,8 @@ export const gameRuns = pgTable(
     practiceAttemptId: uuid("practice_attempt_id").references(() => practiceAttempts.id, { onDelete: "set null" }),
     /** Night simulation (PD4): seed, nights survived, penalties. */
     seed: bigint("seed", { mode: "number" }),
+    /** The night's tap log and the outcome the server replayed from it (PD4). */
+    night: jsonb("night").$type<{ actions: powerDefence.LoggedAction[]; outcome: powerDefence.NightOutcome }>(),
     nightsSurvived: integer("nights_survived"),
     penalties: integer("penalties"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),

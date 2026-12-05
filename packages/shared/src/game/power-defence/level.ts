@@ -65,6 +65,42 @@ export const LOAD_KINDS = ["lamp", "heat-tower"] as const;
 export type LoadKind = (typeof LOAD_KINDS)[number];
 export const TURRET_KINDS: readonly LoadKind[] = ["heat-tower"];
 
+/** Zombie kinds (§7.4b, Q36): each punishes a real mistake. More join with later tiers. */
+export const ZOMBIE_KINDS = ["walker", "cable-biter"] as const;
+export type ZombieKind = (typeof ZOMBIE_KINDS)[number];
+
+/**
+ * The night (PD4). Everything here is game-only (§3: zombie health, speeds,
+ * turret damage, light radius are never shown as electrical values), except
+ * `overloadTripDelay_s`: a stated game simplification of the breaker's
+ * time-current behaviour (§7.1), listed in the level's `verify` items.
+ */
+const zombieSchema = z.object({
+  health: positive.max(1000),
+  speed_cellsPerS: positive.max(10),
+  /** Damage to the store per second while at it. */
+  damagePerS: positive.max(1000),
+  /** How long carrying a crate off takes once at it (default 0: at once). */
+  carryTime_s: z.number().min(0).max(60).optional(),
+  /** Cable biters: how long a bite through the insulation takes. */
+  biteTime_s: positive.max(60).optional(),
+});
+export const nightSchema = z.object({
+  duration_s: positive.max(600),
+  overloadTripDelay_s: positive.max(60),
+  storeHealth: positive.max(10_000),
+  zombies: z.object(Object.fromEntries(ZOMBIE_KINDS.map((kind) => [kind, zombieSchema.optional()])) as Record<ZombieKind, z.ZodOptional<typeof zombieSchema>>),
+  waves: z
+    .array(z.object({ at_s: z.number().min(0).finite(), kind: z.enum(ZOMBIE_KINDS), count: z.number().int().min(1).max(30) }))
+    .min(1)
+    .max(30),
+  /** Lit radius of a lamp at its rated power, in cells; it follows delivered power. */
+  lamp: z.object({ radius_cells: positive.max(12) }),
+  /** Per turret kind, at rated power: reach in cells and damage per second (game-only). */
+  turrets: z.object({ "heat-tower": z.object({ range_cells: positive.max(12), damagePerS: positive.max(1000) }) }),
+});
+export type Night = z.infer<typeof nightSchema>;
+
 export const PREDICTION_QUANTITIES = [
   "total-current",
   "load-current",
@@ -234,6 +270,8 @@ export const levelSchema = z.object({
    * drafts. The teacher deletes each item after checking it.
    */
   verify: z.array(z.string().min(1).max(300)).optional(),
+  /** The night after the build (PD4); a level without one ends at the results screen. */
+  night: nightSchema.optional(),
 });
 export type Level = z.infer<typeof levelSchema>;
 export type LoadOption = Level["loadOptions"][number];
@@ -580,7 +618,8 @@ export type LevelIssueCode =
   | "prediction-target-ambiguous"
   | "prediction-topic-missing"
   | "reference-design-invalid"
-  | "reference-design-fails";
+  | "reference-design-fails"
+  | "night-invalid";
 
 export interface LevelIssue {
   code: LevelIssueCode;
@@ -675,6 +714,17 @@ export function checkLevel(level: Level): LevelIssue[] {
   }
   const topic = predictionTopic(level.prediction);
   if (!level.topics.includes(topic)) add("prediction-topic-missing", topic);
+
+  if (level.night) {
+    const { night } = level;
+    night.waves.forEach((wave, index) => {
+      if (wave.at_s >= night.duration_s) add("night-invalid", `wave ${index + 1} after dawn`);
+      if (!night.zombies[wave.kind]) add("night-invalid", `no data for ${wave.kind}`);
+    });
+    if (night.zombies["cable-biter"] && night.zombies["cable-biter"].biteTime_s === undefined) {
+      add("night-invalid", "cable-biter needs biteTime_s");
+    }
+  }
 
   if (issues.length > 0) return issues;
 

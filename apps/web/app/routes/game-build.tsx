@@ -75,7 +75,8 @@ export async function loader({ request, params }: Route.LoaderArgs) {
 
 /**
  * Power-on (PD5): the design and the predicted number go to the API, which
- * gives the verdict; the results screen shows it with the worked calculation.
+ * gives the verdict; the results screen shows it with the worked calculation,
+ * after the night when the level has one (PD4).
  */
 export async function action({ request, params }: Route.ActionArgs) {
   const locale = isLocale(params.locale) ? params.locale : DEFAULT_LOCALE;
@@ -89,12 +90,13 @@ export async function action({ request, params }: Route.ActionArgs) {
   }
   if (!Number.isFinite(prediction)) return { errorCode: ERROR_CODES.VALIDATION_FAILED as ErrorCode };
   try {
-    const { runId } = await apiFetch<{ runId: string }>(request, "/api/game/runs", {
+    const { runId, night } = await apiFetch<{ runId: string; night: boolean }>(request, "/api/game/runs", {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ levelId: params.levelId, design, prediction }),
     });
-    return redirect(localePath(locale, `game/power-defence/runs/${runId}`));
+    // Predict -> night -> results (PD4): the verdict is stored already; the results show it after the night.
+    return redirect(localePath(locale, `game/power-defence/runs/${runId}${night ? "/night" : ""}`));
   } catch (error) {
     if (error instanceof ApiError) return { errorCode: error.body.code as ErrorCode };
     throw error;

@@ -1,6 +1,6 @@
 import type { FastifyPluginAsync } from "fastify";
 import { z } from "zod";
-import { ERROR_CODES, hasAtLeastRole, powerDefence, type ListedTableState } from "@elektro/shared";
+import { ERROR_CODES, hasAtLeastRole, powerDefence, randomSeed, type ListedTableState } from "@elektro/shared";
 import { HttpError, notFound, parseBody } from "../lib/http-error.js";
 import type { GameRunRepository } from "../game/repository.js";
 import type { ProgressService } from "../practice/repository.js";
@@ -26,6 +26,9 @@ const runBody = z.object({
   design: powerDefence.designSchema,
   prediction: z.number().finite().min(0).max(1_000_000),
 });
+
+/** At dawn the client sends its taps, never an outcome (PD4). */
+const nightBody = z.object({ actions: powerDefence.nightLogSchema });
 
 /**
  * Power-defence levels (docs/POWER_DEFENCE.md §7.2-7.3). Login required, like
@@ -102,6 +105,8 @@ export const gameRoutes: FastifyPluginAsync<GameRouteOptions> = async (app, opti
       levelId: level.id,
       design: body.design,
       result,
+      // The night is seeded here, so the client cannot pick a lucky one.
+      seed: level.night ? randomSeed() : null,
       attempt: {
         topicId: result.topicId,
         taskRef: powerDefence.predictionTaskRef(level.id),
@@ -111,7 +116,32 @@ export const gameRoutes: FastifyPluginAsync<GameRouteOptions> = async (app, opti
       },
     });
     const mastery = await options.progress.recompute(user.id, result.topicId);
-    return { runId: run.id, result, mastery };
+    return { runId: run.id, result, mastery, night: Boolean(level.night) };
+  });
+
+  /**
+   * Dawn (PD4): the player posts the night's tap log; the server replays the
+   * night from the run's seed and design with the shared simulation and
+   * stores that outcome. Only the player's own run, and only once. Night
+   * results go to History, not to mastery (§7.3).
+   */
+  app.post("/game/runs/:runId/night", async (request) => {
+    const user = app.requireUser(request);
+    const { runId } = parseBody(runParams, request.params);
+    const run = UUID.test(runId) ? await options.runs.findRun(runId) : null;
+    if (!run || run.userId !== user.id) throw notFound();
+    const body = parseBody(nightBody, request.body);
+
+    const level = options.levels().find((item) => item.id === run.levelId);
+    if (!level?.night || run.seed === null) throw new HttpError(409, ERROR_CODES.GAME_NO_NIGHT);
+    if (run.night) throw new HttpError(409, ERROR_CODES.GAME_NIGHT_DONE);
+
+    const ctx = powerDefence.nightContext(level, run.design);
+    const outcome = powerDefence.nightOutcome(ctx, powerDefence.runNight(ctx, run.seed, body.actions));
+    if (!(await options.runs.saveNight(run.id, { actions: body.actions, outcome }))) {
+      throw new HttpError(409, ERROR_CODES.GAME_NIGHT_DONE);
+    }
+    return { outcome };
   });
 
   /** A run's results screen: the player's own, or any student's for teachers. */
@@ -133,6 +163,11 @@ export const gameRoutes: FastifyPluginAsync<GameRouteOptions> = async (app, opti
         createdAt: run.createdAt.toISOString(),
         design: run.design,
         result: run.result,
+        seed: run.seed,
+        hasNight: Boolean(level?.night),
+        night: run.night,
+        /** The level without its answer key: the night screen runs the same simulation in the browser. */
+        level: level ? powerDefence.playableLevel(level) : null,
       },
     };
   });

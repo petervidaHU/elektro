@@ -31,13 +31,16 @@ interface RunView {
   createdAt: string;
   design: powerDefence.Design;
   result: powerDefence.PredictionResult;
+  hasNight: boolean;
+  night: { outcome: powerDefence.NightOutcome } | null;
 }
 
 /**
  * The results screen of a power-defence run (docs/POWER_DEFENCE.md §7.3, PD5):
  * the server's verdict on the prediction, the worked calculation and what
- * happened at power-on. Also the History entry's target, for the player and
- * (read-only) for teachers.
+ * happened at power-on, then the night's outcome as the server replayed it
+ * (PD4). Also the History entry's target, for the player and (read-only) for
+ * teachers.
  */
 export async function loader({ request, params }: Route.LoaderArgs) {
   await requireUser(request, isLocale(params.locale) ? params.locale : DEFAULT_LOCALE);
@@ -194,6 +197,31 @@ export default function PowerDefenceRun() {
         </Stack>
       </Card>
 
+      {run.hasNight && (
+        <Card withBorder padding="md" radius="md" data-testid="pd-night-result">
+          <Stack gap="xs">
+            <Title order={4}>{t("powerDefence.results.night.title")}</Title>
+            {run.night ? (
+              <NightSummary outcome={run.night.outcome} cableNo={cableNo} />
+            ) : (
+              <>
+                <Text>{t("powerDefence.results.night.notPlayed")}</Text>
+                {own && (
+                  <Button
+                    component={Link}
+                    color={GAME.threat}
+                    to={localePath(locale, `game/power-defence/runs/${run.id}/night`)}
+                    data-testid="pd-night-play"
+                  >
+                    {t("powerDefence.results.night.play")}
+                  </Button>
+                )}
+              </>
+            )}
+          </Stack>
+        </Card>
+      )}
+
       <Text size="sm" c="dimmed" data-testid="pd-progress-note">
         {t(result.correct ? "powerDefence.results.progressCorrect" : "powerDefence.results.progressWrong", {
           topic: t(`topic.${result.topicId}`),
@@ -218,6 +246,37 @@ export default function PowerDefenceRun() {
       </Stack>
     </Stack>
     </GameScreen>
+  );
+}
+
+function NightSummary(props: { outcome: powerDefence.NightOutcome; cableNo: (cableId: string) => number }) {
+  const { t } = useTranslation();
+  const { locale } = useLayoutData();
+  const { outcome } = props;
+  const n = (value: number) => formatNumber(value, locale, { maximumFractionDigits: 0 });
+  return (
+    <Stack gap={4}>
+      <Text fw={700} c={outcome.survived ? GAME.live : GAME.threat} data-testid="pd-night-verdict" data-survived={outcome.survived}>
+        {t(outcome.survived ? "powerDefence.results.night.survived" : "powerDefence.results.night.lost")}
+      </Text>
+      <List>
+        <List.Item data-testid="pd-night-crates-saved">
+          {t("powerDefence.results.night.crates", { n: n(outcome.cratesSaved), total: n(outcome.cratesTotal) })}
+        </List.Item>
+        <List.Item>
+          {t("powerDefence.results.night.store", { n: n(Math.max(0, outcome.storeHealth)), max: n(outcome.storeHealthMax) })}
+        </List.Item>
+        <List.Item>{t("powerDefence.results.night.killed", { n: n(outcome.zombiesKilled), total: n(outcome.zombiesTotal) })}</List.Item>
+        <List.Item>{t("powerDefence.results.night.trips", { n: n(outcome.trips) })}</List.Item>
+        {outcome.bittenCableIds.length > 0 && (
+          <List.Item>
+            {t("powerDefence.results.night.bitten", {
+              cables: outcome.bittenCableIds.map((id) => t("powerDefence.results.cableNo", { n: props.cableNo(id) })).join(", "),
+            })}
+          </List.Item>
+        )}
+      </List>
+    </Stack>
   );
 }
 

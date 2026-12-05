@@ -160,6 +160,11 @@ export function HistoryFeed({
                   <Badge variant="light" color={statusColor(entry)}>
                     {entry.kind === "game" ? t(`history.gameVerdict.${entry.verdict}`) : t(`history.status.${statusKey(entry)}`)}
                   </Badge>
+                  {entry.kind === "game" && typeof entry.survived === "boolean" && (
+                    <Badge variant="light" color={entry.survived ? "teal" : "red"} data-testid="history-night">
+                      {t(entry.survived ? "history.nightSurvived" : "history.nightLost")}
+                    </Badge>
+                  )}
                 </Stack>
               </Group>
             </Card>

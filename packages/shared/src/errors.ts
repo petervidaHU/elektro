@@ -30,6 +30,10 @@ export const ERROR_CODES = {
   PRACTICE_NOT_COMPLETE: "PRACTICE_NOT_COMPLETE",
   /** Power-defence: the design is invalid, over budget or leaves a load unconnected. */
   GAME_DESIGN_NOT_READY: "GAME_DESIGN_NOT_READY",
+  /** Power-defence: this run's night has been played already. */
+  GAME_NIGHT_DONE: "GAME_NIGHT_DONE",
+  /** Power-defence: this run's level has no night. */
+  GAME_NO_NIGHT: "GAME_NO_NIGHT",
   RATE_LIMITED: "RATE_LIMITED",
   INTERNAL_ERROR: "INTERNAL_ERROR",
 } as const;

@@ -22,6 +22,8 @@ export type HistoryEntry =
       runId: string;
       levelId: string;
       verdict: Verdict;
+      /** The night (PD4): survived or not; null when the level has none or it is not played yet. */
+      survived?: boolean | null;
     };
 
 export type HistoryKind = HistoryEntry["kind"];

@@ -42,7 +42,9 @@ test("PD-M1: build, predict, verdict with worked calculation, progress", async (
   await typeOnKeypad(sheet, "4,5");
   await sheet.getByTestId("pd-predict-submit").tap();
 
-  await expect(page).toHaveURL(/\/hu\/game\/power-defence\/runs\/[0-9a-f-]{36}$/);
+  // The night comes first (PD4); its own test plays it, this one goes on to the results.
+  await expect(page).toHaveURL(/\/hu\/game\/power-defence\/runs\/[0-9a-f-]{36}\/night$/);
+  await page.goto(page.url().replace(/\/night$/, ""));
   await expect(page.getByTestId("pd-verdict")).toHaveAttribute("data-verdict", "correct");
   await expect(page.getByTestId("pd-expected")).toContainText("4,5 A");
   const worked = page.getByTestId("pd-worked");

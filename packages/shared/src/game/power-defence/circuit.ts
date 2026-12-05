@@ -29,9 +29,9 @@ import { calculateShortCircuit } from "../../calc/p2-more.js";
  * - The voltage at the board is the nominal voltage; the supply's own drop under
  *   load is not modelled (the calculators don't model it either).
  * - Delivered power is U_load * I with that current.
- * - Short circuit (line to neutral) at the far end of a run:
+ * - Short circuit (line to neutral) on a run, at its far end or part way along:
  *   Z_s = Z_board + sum over the path of 2 * R_run (line and neutral, same
- *   cross-section). Resistances are added to the loop impedance measured at
+ *   cross-section), the faulted run counted up to the fault only. Resistances are added to the loop impedance measured at
  *   the board; cable reactance is neglected, as in the voltage-drop model.
  *
  * Every device threshold is an explicit input - from the level file (job spec)
@@ -100,9 +100,11 @@ export interface Network {
   circuits: Circuit[];
 }
 
-/** A line-to-neutral short circuit at the far end of a run. */
+/** A line-to-neutral short circuit on a run: at its far end, or part way along it. */
 export interface Fault {
   cableId: string;
+  /** Share of the run's length from its start to the fault, 0..1 (default 1: the far end). */
+  position?: number;
 }
 
 export interface SolveState {
@@ -319,10 +321,17 @@ export function solveCircuit(network: Network, state: SolveState = {}): CircuitS
     if (!located) throw new CalculationInputError(`unknown cable ${fault.cableId}`);
     const { circuit, path } = located;
 
+    const position = fault.position ?? 1;
+    if (!Number.isFinite(position) || position < 0 || position > 1) throw new CalculationInputError("position");
+
     // b = 2 for single-phase: the loop runs out on the line and back on the neutral.
+    // The faulted run counts only up to the fault.
     const loopImpedance =
       supply.loopImpedance_ohm +
-      path.reduce((sum, run) => sum + b * solution.cables[run.id]!.resistance_ohm, 0);
+      path.reduce(
+        (sum, run) => sum + b * solution.cables[run.id]!.resistance_ohm * (run.id === fault.cableId ? position : 1),
+        0,
+      );
     const energised = mainClosed && !open.has(circuit.breaker.id);
     const ik = energised
       ? calculateShortCircuit({ phaseVoltage_V: un, loopImpedance_ohm: loopImpedance }).result.shortCircuitCurrent_A

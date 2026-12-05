@@ -190,6 +190,10 @@
       {
         "id": "c1",
         "breakerOptionId": "b10"
+      },
+      {
+        "id": "c2",
+        "breakerOptionId": "b10"
       }
     ],
     "loads": [
@@ -197,32 +201,32 @@
         "id": "l1",
         "optionId": "lamp-115",
         "cell": [
-          1,
-          2
+          5,
+          3
         ]
       },
       {
         "id": "l2",
         "optionId": "lamp-115",
         "cell": [
-          10,
-          2
+          2,
+          6
         ]
       },
       {
         "id": "l3",
         "optionId": "lamp-115",
         "cell": [
-          1,
-          9
+          9,
+          6
         ]
       },
       {
         "id": "t1",
         "optionId": "heat-tower-690",
         "cell": [
-          10,
-          9
+          5,
+          8
         ]
       }
     ],
@@ -230,8 +234,8 @@
       {
         "id": "x1",
         "cell": [
-          6,
-          9
+          5,
+          4
         ],
         "connectors": [
           {
@@ -290,63 +294,6 @@
               },
               {
                 "cableId": "k4",
-                "conductor": "PE"
-              }
-            ]
-          }
-        ]
-      },
-      {
-        "id": "x2",
-        "cell": [
-          6,
-          2
-        ],
-        "connectors": [
-          {
-            "wires": [
-              {
-                "cableId": "k4",
-                "conductor": "L"
-              },
-              {
-                "cableId": "k5",
-                "conductor": "L"
-              },
-              {
-                "cableId": "k6",
-                "conductor": "L"
-              }
-            ]
-          },
-          {
-            "wires": [
-              {
-                "cableId": "k4",
-                "conductor": "N"
-              },
-              {
-                "cableId": "k5",
-                "conductor": "N"
-              },
-              {
-                "cableId": "k6",
-                "conductor": "N"
-              }
-            ]
-          },
-          {
-            "wires": [
-              {
-                "cableId": "k4",
-                "conductor": "PE"
-              },
-              {
-                "cableId": "k5",
-                "conductor": "PE"
-              },
-              {
-                "cableId": "k6",
                 "conductor": "PE"
               }
             ]
@@ -365,12 +312,8 @@
             6
           ],
           [
-            6,
-            6
-          ],
-          [
-            6,
-            9
+            5,
+            4
           ]
         ]
       },
@@ -379,12 +322,12 @@
         "cableOptionId": "cu-1.5",
         "route": [
           [
-            6,
-            9
+            5,
+            4
           ],
           [
-            1,
-            9
+            5,
+            3
           ]
         ]
       },
@@ -393,12 +336,16 @@
         "cableOptionId": "cu-1.5",
         "route": [
           [
-            6,
-            9
+            5,
+            4
           ],
           [
-            10,
-            9
+            2,
+            4
+          ],
+          [
+            2,
+            6
           ]
         ]
       },
@@ -407,40 +354,31 @@
         "cableOptionId": "cu-1.5",
         "route": [
           [
-            6,
-            9
+            5,
+            4
           ],
           [
-            6,
-            2
+            9,
+            4
+          ],
+          [
+            9,
+            6
           ]
         ]
       },
       {
         "id": "k5",
+        "circuitId": "c2",
         "cableOptionId": "cu-1.5",
         "route": [
           [
-            6,
-            2
+            5,
+            6
           ],
           [
-            1,
-            2
-          ]
-        ]
-      },
-      {
-        "id": "k6",
-        "cableOptionId": "cu-1.5",
-        "route": [
-          [
-            6,
-            2
-          ],
-          [
-            10,
-            2
+            5,
+            8
           ]
         ]
       }
@@ -453,6 +391,63 @@
     "Egy rácslépés 3 m kábelhossz (a feladat adata)",
     "Kötődobozok összekötői (WAGO-típusú): a játék ideálisnak veszi őket (nincs ellenállás, nincs névleges áram), és bármennyi vezeték kerülhet egybe – játékbeli egyszerűsítés",
     "Bekötési hibák következményei bekapcsoláskor (L–N rövidzárlat, L–PE zárlat a védővezetőn át és a zárlati áram a feladat hurokimpedanciájából, N–PE összekötés, felcserélt L–N, hiányzó vagy feszültség alá kerülő PE, N nélküli fogyasztó) – tanári ellenőrzésre vár (Q37)",
-    "Valós bekötésre vonatkozó állítások az alkatrész-kártyákon és a tervezési hibaüzenetekben (Q37), pl. a hőtorony fűtőellenállásként ohmos fogyasztó – tanári ellenőrzésre vár"
-  ]
+    "Valós bekötésre vonatkozó állítások az alkatrész-kártyákon és a tervezési hibaüzenetekben (Q37), pl. a hőtorony fűtőellenállásként ohmos fogyasztó – tanári ellenőrzésre vár",
+    "Éjszakai túlterhelés: a kismegszakító akkor old ki, ha az áram legalább 3 másodpercig eléri a túlterhelési kioldóáramát – játékbeli egyszerűsítés, nem a valós idő–áram jelleggörbe",
+    "Kábelharapás: a kábel azon a ponton L–N rövidzárlatot kap; a zárlati áram a feladat hurokimpedanciájából és a kábel addigi ellenállásából számolódik – tanári ellenőrzésre vár"
+  ],
+  "night": {
+    "duration_s": 90,
+    "overloadTripDelay_s": 3,
+    "storeHealth": 150,
+    "zombies": {
+      "walker": {
+        "health": 10,
+        "speed_cellsPerS": 0.6,
+        "damagePerS": 1.5,
+        "carryTime_s": 4
+      },
+      "cable-biter": {
+        "health": 6,
+        "speed_cellsPerS": 0.8,
+        "damagePerS": 1.5,
+        "biteTime_s": 3
+      }
+    },
+    "waves": [
+      {
+        "at_s": 8,
+        "kind": "walker",
+        "count": 3
+      },
+      {
+        "at_s": 30,
+        "kind": "walker",
+        "count": 4
+      },
+      {
+        "at_s": 32,
+        "kind": "cable-biter",
+        "count": 1
+      },
+      {
+        "at_s": 55,
+        "kind": "walker",
+        "count": 5
+      },
+      {
+        "at_s": 58,
+        "kind": "cable-biter",
+        "count": 1
+      }
+    ],
+    "lamp": {
+      "radius_cells": 3
+    },
+    "turrets": {
+      "heat-tower": {
+        "range_cells": 5,
+        "damagePerS": 6
+      }
+    }
+  }
 }

@@ -4,7 +4,7 @@ import { request, type APIRequestContext, type FullConfig } from "@playwright/te
 /**
  * Prepares the data the acceptance tests need, through the app's own API as
  * the seeded admin:
- * - an e2e teacher with a known password,
+ * - an e2e teacher and an e2e player (a teacher too) with known passwords,
  * - a fresh lesson in review (`e2e-…`), which the M1b test approves. The e2e
  *   teacher writes it: an admin's save would go live directly (plan Q22).
  * The returned teardown deletes the lesson again.
@@ -16,6 +16,17 @@ export const E2E_TEACHER = {
   email: "e2e-teacher@example.com",
   password: "e2e-teacher-password",
   name: "E2E Oktató",
+};
+
+/**
+ * A second teacher who plays power-defence runs in the tests that do not count
+ * progress, so PD-M1's before/after count of solved tasks is not raced by
+ * runs played in parallel. A teacher, because t1-first-light is unreviewed.
+ */
+export const E2E_PLAYER = {
+  email: "e2e-player@example.com",
+  password: "e2e-player-password",
+  name: "E2E Játékos",
 };
 
 function adminCredentials(): { email: string; password: string } {
@@ -67,25 +78,27 @@ export default async function globalSetup(config: FullConfig) {
 
   await ok(await admin.post("/api/auth/sign-in/email", { data: credentials }), "admin sign-in");
 
-  // The e2e teacher, with a known password.
-  const created = await admin.post("/api/admin/users", { data: { ...E2E_TEACHER, role: "teacher" } });
-  if (created.status() === 409) {
-    const { users } = (await (await ok(await admin.get("/api/admin/users"), "list users")).json()) as {
-      users: { id: string; email: string }[];
-    };
-    const teacher = users.find((user) => user.email === E2E_TEACHER.email)!;
-    await ok(
-      await admin.post("/api/admin/users/reset-password", {
-        data: { userId: teacher.id, newPassword: E2E_TEACHER.password },
-      }),
-      "reset teacher password",
-    );
-    await ok(
-      await admin.patch("/api/admin/users/role", { data: { userId: teacher.id, role: "teacher" } }),
-      "teacher role",
-    );
-  } else {
-    await ok(created, "create teacher");
+  // The e2e teachers, with known passwords.
+  for (const account of [E2E_TEACHER, E2E_PLAYER]) {
+    const created = await admin.post("/api/admin/users", { data: { ...account, role: "teacher" } });
+    if (created.status() === 409) {
+      const { users } = (await (await ok(await admin.get("/api/admin/users"), "list users")).json()) as {
+        users: { id: string; email: string }[];
+      };
+      const teacher = users.find((user) => user.email === account.email)!;
+      await ok(
+        await admin.post("/api/admin/users/reset-password", {
+          data: { userId: teacher.id, newPassword: account.password },
+        }),
+        "reset teacher password",
+      );
+      await ok(
+        await admin.patch("/api/admin/users/role", { data: { userId: teacher.id, role: "teacher" } }),
+        "teacher role",
+      );
+    } else {
+      await ok(created, "create teacher");
+    }
   }
 
   // A fresh lesson in review for the M1b test, written by the teacher.

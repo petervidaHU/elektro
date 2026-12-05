@@ -5,7 +5,7 @@ See the plan's Decisions (Q27); the buildable plan is §7.
 
 > **Standalone, not part of the roadmap** (decided 2026-12-03). This document is
 > self-contained: the game's milestones (PD-M1, PD-M2), tasks and open questions
-> (Q28–Q39) are tracked here only, not in `ROADMAP.md` or the plan's §4/§5. The
+> (Q28–Q40) are tracked here only, not in `ROADMAP.md` or the plan's §4/§5. The
 > game does not block and does not wait for the roadmap milestones; only PD8
 > (dawn) needs the measurement simulator. All app-wide rules (`CLAUDE.md`:
 > electrical correctness, reference-data process, i18n, touch-only, roles) still
@@ -147,11 +147,14 @@ packages/shared/src/game/power-defence/
   level.ts        PD2  zod schema for level files, validate() (class-B ranges, solvable, safe options only)
   prediction.ts   PD5  which value to predict for a design; checks it with practice/tolerance.ts
   parts.ts        PD3c the parts catalogue: category and unlock tier per part (game-only, Q36 proposal)
-  sim.ts          PD4  deterministic night step(state, dt, events, rng): pure, seeded, testable
+  wiring.ts       Q39  junction-box wiring: which supply conductors each wire carries, faults, load issues
+  sim.ts          PD4  deterministic night: startNight(seed), stepNight(state, taps) at a fixed 0,05 s step, runNight(seed, tap log)
 apps/api/content/games/power-defence/levels/*.json   PD6  level files (texts are i18n keys)
-apps/api   routes/game.ts   PD5  GET levels (+ lock state), POST run (design, prediction, outcome)
+apps/api   routes/game.ts   PD5  GET levels (+ lock state), POST run (design, prediction; seeds the night)
+                            PD4  POST run's night (tap log in, server replay, outcome stored once)
 apps/web   routes/game-power-defence.tsx (levels), game-level.tsx (briefing), game-build.tsx (build)  PD3/PD3c/PD4  Mantine shell + client-only PixiJS canvas
-apps/web   routes/game-run.tsx   PD5  results screen (verdict, worked calculation, power-on outcome)
+apps/web   routes/game-night.tsx PD4  the night: fixed-step loop, pause, speed, board panel, load list, event log
+apps/web   routes/game-run.tsx   PD5  results screen (verdict, worked calculation, power-on outcome, night outcome)
 ```
 
 - **One source of truth for the physics:** `circuit.ts` only composes existing
@@ -188,6 +191,13 @@ apps/web   routes/game-run.tsx   PD5  results screen (verdict, worked calculatio
 - **Night results are not trusted for mastery.** They go to a new `game_runs`
   table (user, level, seed, design JSON, nights survived, penalties, timestamps)
   for History (🎮 entries) and teacher insights only.
+- **The server replays the night (PD4).** The seed is drawn by the server at
+  power-on. The browser plays the night with the shared `sim.ts` and posts only
+  its tap log (each tap with its step); the API replays the log from the stored
+  seed and design and stores its own outcome (`game_runs.night`), once per run.
+  The client never sends an outcome. The browser knows the seed (it must run the
+  same night), so a player could look ahead; the replay only guarantees the
+  outcome matches the taps.
 - **Access:** login required (like practice). Teachers see students' game runs
   in the existing student detail page.
 
@@ -285,8 +295,39 @@ click. Not in this step: the night forecast, crates as tomorrow's budget, and
 every part beyond tier 1 (switch, structures as placeable parts) wait for
 their PD tasks.
 
+PD4 done (2026-12-05, Q40): the night, built on the user's request before the
+student checkpoint below. Shared: `sim.ts` (pure, seeded, fixed 0,05 s step;
+zombies walk the grid by breadth-first search around structures and crates;
+walkers carry crates off after the level's carry time, then attack the store;
+cable biters bite an exposed cable cell, which becomes an L–N short circuit at
+that point of the cable (`solveCircuit` takes a fault position); the circuit is
+re-solved only on events; instant trips at once, overload trips after the
+level's delay; lamps light a radius scaled by √(delivered power share); heat
+towers burn the nearest lit zombie in range at a rate scaled by the share), a
+`night` block in the level format (duration, overload delay, store health,
+zombie data, waves, lamp and turret numbers; all game-only) and
+`nightLogSchema`. `t1-first-light` got a 90 s night with three waves and two
+biters, and a reference design that holds it (two circuits: three lamps around
+the store through one box, the heat tower on its own). API: power-on seeds the
+run and returns `night: true`; `POST /api/game/runs/:runId/night` (the player
+only, 409 `GAME_NIGHT_DONE` / `GAME_NO_NIGHT`), migration `0015` adds
+`game_runs.night`; `GET /api/game/runs/:runId` returns the seed, the stored
+night and the playable level. Web: after the prediction the player goes to
+`/:locale/game/power-defence/runs/:runId/night`, starts the night, can pause,
+speed up (1×/2×/4×), switch the main breaker or a circuit off and on (reset
+after a trip), switch a load off and on (on the map or in the list), and reads
+an event log; at the end the tap log is posted and the results show the night
+(survived or not, crates saved, store, zombies burnt, trips, bitten cables);
+History shows a night badge. A tap in the pause waits for the next step.
+Acceptance: `e2e/tests/pd4-power-defence-night.spec.ts`; the power-defence
+tests other than PD-M1 play as a second e2e teacher (`E2E_PLAYER`) so PD-M1's
+progress count is not raced. Not in this step: several nights in a row and
+crates as tomorrow's budget, dawn verification (PD8), zone feed switching.
+
 **Checkpoint after the slice:** let one or two students play the slice on a
-phone and watch whether they calculate or guess. Only then build PD4.
+phone and watch whether they calculate or guess. Only then build PD4. (PD4 was
+built before this checkpoint on the user's request; the checkpoint still
+applies before PD6 content.)
 
 **Estimate:** MVP (PD1–PD6) ≈ 4–5 weeks of focused work; the vertical slice
 (PD1, PD2, PD3, PD5) ≈ 2–2½ weeks.
@@ -531,3 +572,4 @@ data and the simulator.
 | Q37 | Who checks the real-world statements in part descriptions, event-log texts and design-error messages? | **Open:** default proposal: the same `verify` process as job-spec values (Q32); a teacher checks each statement before students see it. Applied in PD3c: `t1-first-light` lists the part-card and design-error statements in its `verify` array, so the level stays unreviewed until a teacher checks them |
 | Q38 | Map size, store position and required zones | **Decided 2026-12-05:** the store stands in the centre of a bigger, 12 × 12 yard (zombies come from every side); `t1-first-light` was laid out again for it. **Zones are removed** (level format, readiness, map): the player decides where lamps and turrets go, as in a base-defence game; power-on only needs the order placed and connected. The PD3b/PD3c notes below that mention zones describe the state before this decision |
 | Q39 | Connectors and junction-box wiring | **Decided 2026-12-05:** no 3-/5-port connector parts and no connectors in the library: connectors are free, unlimited and of any size. Tapping a junction box opens its wiring, where the player joins the cables' L, N and PE wires by hand (pick wires, then a connector or a new one). Wrong joins are allowed and not flagged while building; the consequence shows at power-on (short circuit and trips, faults through PE, N–PE joined, swapped L/N, missing or live PE, dark loads). The statements behind those messages are in the level's `verify` list (Q37) |
+| Q40 | Night rules (PD4) | **Decided 2026-12-05:** the order is predict → night → results (the verdict is stored at power-on, the results show it with the night). The night is timed; it is survived when the store still stands at dawn, and the crates left count (zombies carry crates off and damage the store). Zombies: walkers and cable biters (a bite is a short circuit at that point of the cable). Night actions: reset a tripped breaker, switch a circuit off, switch a load off, pause (plus a speed-up). The server replays the tap log (§7.3). The overload delay and the bite are game simplifications listed in the level's `verify` (Q37) |

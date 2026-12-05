@@ -464,7 +464,9 @@
     "PRACTICE_NO_MORE_HINTS": "Ennél a lépésnél nincs több tipp.",
     "PRACTICE_SESSION_CLOSED": "Ez a gyakorlás már lezárult.",
     "PRACTICE_NOT_COMPLETE": "Előbb fejezd be az összes feladatot.",
-    "GAME_DESIGN_NOT_READY": "A terv még nem kapcsolható be: legyen minden terhelés bekötve, és maradj a kereten belül."
+    "GAME_DESIGN_NOT_READY": "A terv még nem kapcsolható be: legyen minden terhelés bekötve, és maradj a kereten belül.",
+    "GAME_NIGHT_DONE": "Ezt az éjszakát már lejátszottad. Indíts új kört a pályáról.",
+    "GAME_NO_NIGHT": "Ehhez a pályához nem tartozik éjszaka."
   },
   "landing": {
     "title": "Gyakorold a villanyszerelő szakmát lépésről lépésre",
@@ -1135,7 +1137,9 @@
       "correct": "Helyes becslés",
       "close": "Majdnem",
       "incorrect": "Hibás becslés"
-    }
+    },
+    "nightSurvived": "Kitartott hajnalig",
+    "nightLost": "Elesett a raktár"
   },
   "replay": {
     "title": "Gyakorlás visszajátszása",
@@ -1469,7 +1473,20 @@
         "live-casing": "{{load}}: a védővezető-csatlakozójára fázis (L) jut, a burkolata feszültség alatt van. Életveszély!",
         "pe-on-neutral": "{{load}}: a védővezető-csatlakozója a nullavezetőre (N) van kötve, nem a PE-re. Tilos."
       },
-      "dark": "Sötét marad: {{loads}}."
+      "dark": "Sötét marad: {{loads}}.",
+      "night": {
+        "title": "Az éjszaka",
+        "survived": "Kitartottál hajnalig.",
+        "lost": "A raktár elesett.",
+        "crates": "Megmentett ládák: {{n}} / {{total}}",
+        "store": "A raktár állapota: {{n}} / {{max}}",
+        "killed": "Elégetett zombik: {{n}} / {{total}}",
+        "trips": "Kioldások: {{n}}",
+        "bitten": "Átharapott kábelek: {{cables}}",
+        "notPlayed": "Az éjszaka még hátravan.",
+        "play": "Az éjszaka indítása"
+      },
+      "cableNo": "{{n}}."
     },
     "worked": {
       "loadCurrent": "{{load}} árama",
@@ -1748,6 +1765,60 @@
       "newConnector_other": "Új összekötő a kijelöltekből ({{count}})",
       "remove": "{{wire}} kivétele",
       "done": "Kész"
+    },
+    "night": {
+      "title": "Éjszaka",
+      "eyebrow": "Éjszakai műszak",
+      "intro": "Lement a nap. A zombik a ládákra és a raktárra mennek. A hőtornyok csak a lámpák fényében látják és égetik őket. A kábelrágók átharapják a kábelt: ott rövidzárlat keletkezik, és kiold a védelem.",
+      "controls": "Az elosztóban visszakapcsolhatod a kioldott kismegszakítót, vagy lekapcsolhatsz egy áramkört. Egy fogyasztót a térképen vagy a listában koppintva kapcsolhatsz ki és be. Bármikor megállíthatod a játékot.",
+      "start": "Indul az éjszaka",
+      "pause": "Szünet",
+      "resume": "Folytatás",
+      "paused": "Szünet: nézz körül nyugodtan.",
+      "speed": "Sebesség",
+      "speedValue": "{{n}}×",
+      "timeLeft": "Hajnalig",
+      "store": "Raktár",
+      "crates": "Ládák",
+      "killed": "Elégetett zombik",
+      "board": "Elosztó",
+      "mainBreaker": "Főkapcsoló",
+      "breakerState": {
+        "on": "Be",
+        "tripped": "Kioldott",
+        "off": "Ki"
+      },
+      "switchOff": "Lekapcsolom",
+      "switchOn": "Visszakapcsolom",
+      "loads": "Fogyasztók",
+      "loadState": {
+        "on": "Be",
+        "off": "Ki",
+        "dark": "Nem kap áramot"
+      },
+      "loadOff": "Kikapcsolom",
+      "loadOn": "Bekapcsolom",
+      "log": "Napló",
+      "logEmpty": "Még csend van.",
+      "event": {
+        "wave": "Érkezik a(z) {{n}}. hullám.",
+        "trip": "Kioldott: {{breaker}} ({{cause}}).",
+        "cable-bitten": "Átharapták a(z) {{n}}. kábelt: rövidzárlat.",
+        "crate-taken": "Elvittek egy ládát.",
+        "store-destroyed": "A raktár elesett.",
+        "dawn": "Hajnal: kitartottál."
+      },
+      "cause": {
+        "short-circuit": "rövidzárlat",
+        "earth-fault": "zárlat a védővezetőn át",
+        "overload": "túlterhelés"
+      },
+      "ended": {
+        "dawn": "Felkelt a nap",
+        "store-destroyed": "A raktár elesett"
+      },
+      "toResults": "Tovább az eredményekhez",
+      "canvasLabel": "Az udvar éjszaka. Egy fogyasztóra koppintva kikapcsolod vagy bekapcsolod."
     }
   }
 }

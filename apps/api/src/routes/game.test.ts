@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import type { FastifyInstance } from "fastify";
-import type { ListedTableState, MasteryLevel, powerDefence, TopicId } from "@elektro/shared";
+import { powerDefence, type ListedTableState, type MasteryLevel, type TopicId } from "@elektro/shared";
 import { as, buildTestApp } from "../test/test-app.js";
 import type { GameRunRecord, GameRunRepository, NewGameRun } from "../game/repository.js";
 import { gameRoutes } from "./game.js";
@@ -41,6 +41,20 @@ const base: powerDefence.Level = {
   },
 };
 const unreviewed: powerDefence.Level = { ...base, id: "unreviewed", verify: ["check the breaker"] };
+/** A short night (game-only numbers made up for the test). */
+const nightly: powerDefence.Level = {
+  ...base,
+  id: "nightly",
+  night: {
+    duration_s: 3,
+    overloadTripDelay_s: 1,
+    storeHealth: 20,
+    zombies: { walker: { health: 5, speed_cellsPerS: 1, damagePerS: 1 } },
+    waves: [{ at_s: 0.5, kind: "walker", count: 2 }],
+    lamp: { radius_cells: 2 },
+    turrets: { "heat-tower": { range_cells: 3, damagePerS: 10 } },
+  },
+};
 const locked: powerDefence.Level = {
   ...base,
   id: "locked",
@@ -60,12 +74,24 @@ const memoryRuns = (): GameRunRepository => {
   return {
     async saveRun(input) {
       saved.push(input);
-      const run = { id: `00000000-0000-4000-8000-${String(runs.length + 1).padStart(12, "0")}`, createdAt: new Date(), ...input };
+      const run: GameRunRecord = {
+        id: `00000000-0000-4000-8000-${String(runs.length + 1).padStart(12, "0")}`,
+        createdAt: new Date(),
+        night: null,
+        ...input,
+        seed: input.seed ?? null,
+      };
       runs.push(run);
       return run;
     },
     async findRun(id) {
       return runs.find((run) => run.id === id) ?? null;
+    },
+    async saveNight(id, night) {
+      const run = runs.find((item) => item.id === id);
+      if (!run || run.night) return false;
+      run.night = night;
+      return true;
     },
   };
 };
@@ -74,7 +100,7 @@ async function setup(draftsVisible = false, tables: ListedTableState[] = []) {
   saved = [];
   recomputed = [];
   app = await buildTestApp(gameRoutes, {
-    levels: () => [locked, unreviewed, base],
+    levels: () => [locked, unreviewed, base, nightly],
     draftsVisible: async () => draftsVisible,
     tableStates: async () => tables,
     runs: memoryRuns(),
@@ -108,6 +134,7 @@ describe("GET /game/power-defence/levels", () => {
     await setup();
     const body = (await list(student)).json() as { levels: { id: string; locked: boolean; unmet: string[] }[] };
     expect(body.levels).toEqual([
+      { id: "nightly", tier: 1, topics: ["ohms-law", "power-and-energy"], locked: false, unreviewed: false, unmet: [] },
       { id: "open", tier: 1, topics: ["ohms-law", "power-and-energy"], locked: false, unreviewed: false, unmet: [] },
       { id: "locked", tier: 3, topics: ["ohms-law", "power-and-energy"], locked: true, unreviewed: false, unmet: [] },
     ]);
@@ -116,14 +143,14 @@ describe("GET /game/power-defence/levels", () => {
   it("shows a student unreviewed levels when the admin allows drafts", async () => {
     await setup(true);
     const body = (await list(student)).json() as { levels: { id: string }[] };
-    expect(body.levels.map((level) => level.id)).toEqual(["open", "unreviewed", "locked"]);
+    expect(body.levels.map((level) => level.id)).toEqual(["nightly", "open", "unreviewed", "locked"]);
   });
 
   it.each([["teacher", teacher], ["admin", admin]])("shows a %s every level and what a locked one waits for", async (_role, headers) => {
     await setup(false, [{ key: "current-carrying-capacity", latest: { status: "verified" }, liveVersion: 1 }]);
     const body = (await list(headers)).json() as { levels: { id: string; unmet: string[] }[] };
-    expect(body.levels.map((level) => level.id)).toEqual(["open", "unreviewed", "locked"]);
-    expect(body.levels[2]!.unmet).toEqual(["mcb-trip-characteristics"]);
+    expect(body.levels.map((level) => level.id)).toEqual(["nightly", "open", "unreviewed", "locked"]);
+    expect(body.levels[3]!.unmet).toEqual(["mcb-trip-characteristics"]);
   });
 });
 
@@ -279,5 +306,85 @@ describe("GET /game/runs/:runId", () => {
   it.each([["teacher", teacher], ["admin", admin]])("lets a %s see a student's run", async (_role, headers) => {
     const id = await played();
     expect((await get(id, headers)).statusCode).toBe(200);
+  });
+});
+
+describe("POST /game/runs/:runId/night (PD4)", () => {
+  const night = async (id: string, payload: unknown, headers?: Record<string, string>) =>
+    app.inject({ method: "POST", url: `/game/runs/${id}/night`, payload: payload as object, ...(headers && { headers }) });
+  const getRun = async (id: string, headers: Record<string, string>) =>
+    (await app.inject({ method: "GET", url: `/game/runs/${id}`, headers })).json() as {
+      run: { seed: number | null; hasNight: boolean; night: { outcome: powerDefence.NightOutcome } | null };
+    };
+
+  async function played(levelId = "nightly") {
+    await setup();
+    const response = await app.inject({
+      method: "POST",
+      url: "/game/runs",
+      payload: { levelId, design: base.referenceDesign, prediction: 1 },
+      headers: student,
+    });
+    return response.json() as { runId: string; night: boolean };
+  }
+
+  const log: powerDefence.LoggedAction[] = [{ step: 3, action: { kind: "load", loadId: "l1", on: false } }];
+
+  it("a level with a night gets a seed at power-on; one without does not", async () => {
+    const withNight = await played();
+    expect(withNight.night).toBe(true);
+    expect(typeof saved[0]!.seed).toBe("number");
+    const run = await getRun(withNight.runId, student);
+    expect(run.run).toMatchObject({ hasNight: true, night: null, seed: saved[0]!.seed, level: { id: "nightly" } });
+    expect(run.run).not.toHaveProperty("level.referenceDesign");
+
+    const without = await played("open");
+    expect(without.night).toBe(false);
+    expect(saved[0]!.seed ?? null).toBeNull();
+  });
+
+  it("requires a login", async () => {
+    const { runId } = await played();
+    expect((await night(runId, { actions: [] })).statusCode).toBe(401);
+  });
+
+  it("replays the tap log on the server and stores the server's outcome, never the client's", async () => {
+    const { runId } = await played();
+    const response = await night(runId, { actions: log, outcome: { survived: true, cratesSaved: 99 } }, student);
+    expect(response.statusCode).toBe(200);
+
+    const ctx = powerDefence.nightContext(nightly, base.referenceDesign);
+    const expected = powerDefence.nightOutcome(ctx, powerDefence.runNight(ctx, saved[0]!.seed!, log));
+    expect((response.json() as { outcome: powerDefence.NightOutcome }).outcome).toEqual(expected);
+    expect((await getRun(runId, student)).run.night).toEqual({ actions: log, outcome: expected });
+  });
+
+  it("plays a night once", async () => {
+    const { runId } = await played();
+    expect((await night(runId, { actions: [] }, student)).statusCode).toBe(200);
+    const again = await night(runId, { actions: log }, student);
+    expect(again.statusCode).toBe(409);
+    expect(again.json()).toEqual({ code: "GAME_NIGHT_DONE" });
+  });
+
+  it.each([["another student", as("bela", "student")], ["a teacher", teacher], ["an admin", admin]])(
+    "only the player plays their night, not %s",
+    async (_who, headers) => {
+      const { runId } = await played();
+      expect((await night(runId, { actions: [] }, headers)).statusCode).toBe(404);
+    },
+  );
+
+  it("refuses a level without a night, an unknown run and a malformed log", async () => {
+    const { runId } = await played("open");
+    const none = await night(runId, { actions: [] }, student);
+    expect(none.statusCode).toBe(409);
+    expect(none.json()).toEqual({ code: "GAME_NO_NIGHT" });
+    expect((await night("00000000-0000-4000-8000-000000000099", { actions: [] }, student)).statusCode).toBe(404);
+
+    const { runId: id } = await played();
+    expect((await night(id, { actions: [{ step: -1, action: { kind: "load", loadId: "l1", on: false } }] }, student)).statusCode).toBe(400);
+    expect((await night(id, { actions: [{ step: 1, action: { kind: "jump" } }] }, student)).statusCode).toBe(400);
+    expect((await night(id, { actions: "x" }, student)).statusCode).toBe(400);
   });
 });

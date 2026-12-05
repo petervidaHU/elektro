@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import hu from "../../apps/web/app/i18n/locales/hu/common.json" with { type: "json" };
-import { E2E_TEACHER } from "../global-setup";
+import { E2E_PLAYER } from "../global-setup";
 import { buildFirstLight, logIn, startBuild, typeOnKeypad } from "../helpers";
 
 /**
@@ -10,7 +10,7 @@ import { buildFirstLight, logIn, startBuild, typeOnKeypad } from "../helpers";
  * first box, a short circuit that trips the circuit's breaker.
  */
 test("Q39: a box wired wrong by touch shows its consequence at power-on", async ({ page }) => {
-  await logIn(page, E2E_TEACHER.email, E2E_TEACHER.password);
+  await logIn(page, E2E_PLAYER.email, E2E_PLAYER.password);
   await page.goto("/hu/game/power-defence");
   await page.getByTestId("pd-level-t1-first-light").tap();
   await startBuild(page);
@@ -29,7 +29,9 @@ test("Q39: a box wired wrong by touch shows its consequence at power-on", async 
   await typeOnKeypad(sheet, "4,5");
   await sheet.getByTestId("pd-predict-submit").tap();
 
-  await expect(page).toHaveURL(/\/hu\/game\/power-defence\/runs\/[0-9a-f-]{36}$/);
+  // The night comes first (PD4); its own test plays it, this one goes on to the results.
+  await expect(page).toHaveURL(/\/hu\/game\/power-defence\/runs\/[0-9a-f-]{36}\/night$/);
+  await page.goto(page.url().replace(/\/night$/, ""));
   const result = page.getByTestId("pd-power-on-result");
   await expect(result).not.toContainText(hu.powerDefence.results.allWell);
   const fault = result.getByTestId("pd-wiring-fault");

@@ -17,6 +17,20 @@ export interface CanvasLoad {
   glow: number;
   /** Over the job's permitted drop. */
   warning: boolean;
+  /** Night: the lamp's lit radius in cells, from the simulation (replaces the day's sketch). */
+  radius_cells?: number;
+  /** Night: switched off by the player. */
+  off?: boolean;
+}
+
+/** The night layer (PD4): what the simulation returns, drawn on top of the yard. */
+export interface CanvasNight {
+  /** Positions in cell units (the centre of cell (i, j) is (i + 0.5, j + 0.5)). */
+  zombies: { id: number; kind: powerDefence.ZombieKind; x: number; y: number; lit: boolean }[];
+  /** Heat beams: from a turret's cell to the zombie it burns. */
+  beams: { from: Cell; x: number; y: number }[];
+  /** Cells where a cable was bitten through. */
+  damage: Cell[];
 }
 
 export interface CanvasBox {
@@ -54,6 +68,7 @@ export interface PowerDefenceCanvasProps {
   /** Map labels drawn over the canvas (structures). */
   labels: { store: string };
   testId?: string;
+  night?: CanvasNight;
 }
 
 /**
@@ -63,7 +78,7 @@ export interface PowerDefenceCanvasProps {
  * Rendering stays dumb: it draws the props and turns taps into cells; all
  * state lives in the route. Pixi is imported dynamically inside the effect,
  * so SSR and every other route stay Pixi-free. The map renders on change
- * only: no ticker in the day (the night will run one).
+ * only: in the day on every edit, at night on every simulation step.
  */
 export function PowerDefenceCanvas(props: PowerDefenceCanvasProps) {
   const host = useRef<HTMLDivElement>(null);
@@ -151,7 +166,7 @@ export function PowerDefenceCanvas(props: PowerDefenceCanvasProps) {
     const instance = app.current;
     if (!ready || !instance || !layers.current) return;
     const { base: g, glow, top } = layers.current;
-    const { grid, board, structures, crates, loads, boxes, cables, starts, selectedStart, pendingRoute, label } =
+    const { grid, board, structures, crates, loads, boxes, cables, starts, selectedStart, pendingRoute, label, night } =
       props;
     const size = cellPx;
     instance.renderer.resize(grid.width * size, grid.height * size);
@@ -263,10 +278,12 @@ export function PowerDefenceCanvas(props: PowerDefenceCanvasProps) {
       if (load.kind === "lamp") {
         if (powered) {
           // The lit pool follows delivered power (§3): voltage drop shrinks it.
-          const radius = size * (0.6 + 1.1 * load.glow);
+          const radius = load.radius_cells !== undefined ? size * load.radius_cells : size * (0.6 + 1.1 * load.glow);
           for (let ring = 4; ring >= 1; ring--) {
             glow.circle(cx, cy, (radius * ring) / 4).fill({ color: GAME_HEX.light, alpha: 0.06 });
           }
+          // At night the edge of the light matters: turrets only see inside it.
+          if (load.radius_cells !== undefined) glow.circle(cx, cy, radius).stroke({ width: 1, color: GAME_HEX.light, alpha: 0.35 });
           g.circle(cx, cy, size * 0.18).fill(GAME_HEX.light);
         } else {
           g.circle(cx, cy, size * 0.18).fill(GAME_HEX.night).stroke({ width: 2, color: GAME_HEX.muted });
@@ -282,6 +299,33 @@ export function PowerDefenceCanvas(props: PowerDefenceCanvasProps) {
         g.circle(cx, cy, size * 0.08).fill(GAME_HEX.muted);
       }
       if (load.warning) top.circle(cx, cy, size * 0.44).stroke({ width: 3, color: GAME_HEX.warning });
+      // Switched off by hand: a slash over the part.
+      if (load.off) top.moveTo(cx - size * 0.3, cy + size * 0.3).lineTo(cx + size * 0.3, cy - size * 0.3).stroke({ width: 3, color: GAME_HEX.dimmed });
+    }
+
+    if (night) {
+      // A bitten cable: an amber spark where the insulation is gone.
+      for (const cell of night.damage) {
+        const [cx, cy] = centre(cell);
+        const r = size * 0.22;
+        top.moveTo(cx - r, cy - r).lineTo(cx + r, cy + r).moveTo(cx + r, cy - r).lineTo(cx - r, cy + r).stroke({ width: 4, color: GAME_HEX.warning });
+      }
+      for (const beam of night.beams) {
+        const [fx, fy] = centre(beam.from);
+        glow.moveTo(fx, fy).lineTo(beam.x * size, beam.y * size).stroke({ width: 6, color: GAME_HEX.live, alpha: 0.35 });
+        top.moveTo(fx, fy).lineTo(beam.x * size, beam.y * size).stroke({ width: 2, color: GAME_HEX.live });
+      }
+      // Zombies are red squares (only zombies are red). In the dark only a faint outline: the player sees them, the turrets do not.
+      for (const zombie of night.zombies) {
+        const s = size * (zombie.kind === "cable-biter" ? 0.36 : 0.46);
+        const [zx, zy] = [zombie.x * size - s / 2, zombie.y * size - s / 2];
+        if (zombie.lit) {
+          top.rect(zx, zy, s, s).fill(GAME_HEX.threat);
+          if (zombie.kind === "cable-biter") top.rect(zx + s * 0.3, zy + s * 0.3, s * 0.4, s * 0.4).fill(GAME_HEX.night);
+        } else {
+          top.rect(zx, zy, s, s).stroke({ width: 2, color: GAME_HEX.threat, alpha: 0.45 });
+        }
+      }
     }
 
     if (selectedStart) {

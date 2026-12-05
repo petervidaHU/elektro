@@ -308,6 +308,21 @@ describe("solveCircuit: short circuit at the end of a run", () => {
     expect(s.faults[0]!.loopImpedance_ohm).toBeCloseTo(1.16, 10);
   });
 
+  it("places a fault part way along a run (a bitten cable): only that share of the run is in the loop", () => {
+    const net = network([
+      {
+        id: "c1",
+        breaker: breaker("b1", 16, 100),
+        cables: [cable("k1", 20, 2.5, [], [cable("k2", 10, 1.5, [{ id: "l", power_W: 230 }])])],
+      },
+    ]);
+    // 0.5 + 2 * 0.18 + 2 * 0.15 * 0.4 = 0.98 ohm
+    expect(solveCircuit(net, { faults: [{ cableId: "k2", position: 0.4 }] }).faults[0]!.loopImpedance_ohm).toBeCloseTo(0.98, 10);
+    // At the very start of k2 only the upstream run counts: 0.5 + 0.36
+    expect(solveCircuit(net, { faults: [{ cableId: "k2", position: 0 }] }).faults[0]!.loopImpedance_ohm).toBeCloseTo(0.86, 10);
+    expect(() => solveCircuit(net, { faults: [{ cableId: "k2", position: 1.5 }] })).toThrow();
+  });
+
   it("carries no fault current behind an open breaker", () => {
     const s = solveCircuit(faulted(100, 400), { faults: [{ cableId: "k1" }], openBreakers: ["b1"] });
     expect(s.faults[0]!.energised).toBe(false);
