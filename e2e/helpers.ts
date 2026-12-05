@@ -138,7 +138,7 @@ export async function placeBox(page: Page, canvas: Locator, cell: [number, numbe
 
 /**
  * Builds t1-first-light from the library: the ordered lamps and heat tower in
- * their zones, a breaker in the board, two junction boxes (5- and 3-port
+ * the corners of the yard, a breaker in the board, two junction boxes (5- and 3-port
  * connectors) and six cables.
  */
 export async function buildFirstLight(page: Page, canvas: Locator) {

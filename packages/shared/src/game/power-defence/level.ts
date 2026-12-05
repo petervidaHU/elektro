@@ -94,11 +94,6 @@ const predictionSchema = z.union([
   }),
 ]);
 
-export const ZONE_KINDS = ["light", "defend"] as const;
-export type ZoneKind = (typeof ZONE_KINDS)[number];
-/** The load kinds that cover a zone: a lamp lights it, any turret defends it. */
-export const ZONE_LOAD_KINDS: Record<ZoneKind, readonly LoadKind[]> = { light: ["lamp"], defend: TURRET_KINDS };
-
 /**
  * Map pieces of the store yard (§7.4b). They have no electrical meaning: they
  * only take up cells, so no load or junction box stands on them. Cables may
@@ -197,10 +192,6 @@ export const levelSchema = z.object({
   inventory: z
     .array(z.object({ optionId: idSchema, count: z.number().int().min(1).max(MAX_PARTS) }))
     .min(1),
-  /** Areas that need a lamp (light) or a turret (defend) inside; corners inclusive. */
-  zones: z
-    .array(z.object({ id: idSchema, kind: z.enum(ZONE_KINDS), from: cellSchema, to: cellSchema }))
-    .max(MAX_PARTS),
   /** The store yard: exactly one store (around the board), walls and fences; corners inclusive. */
   structures: z
     .array(z.object({ id: idSchema, kind: z.enum(STRUCTURE_KINDS), from: cellSchema, to: cellSchema }))
@@ -228,7 +219,6 @@ export const levelSchema = z.object({
 });
 export type Level = z.infer<typeof levelSchema>;
 export type LoadOption = Level["loadOptions"][number];
-export type Zone = Level["zones"][number];
 export type Structure = Level["structures"][number];
 
 /** What a player gets: no answer key, no review notes. */
@@ -266,8 +256,9 @@ const cellKey = (cell: Cell) => `${cell[0]},${cell[1]}`;
 const inGrid = (level: Pick<PlayableLevel, "grid">, cell: Cell) =>
   cell[0] < level.grid.width && cell[1] < level.grid.height;
 
-export const inZone = (zone: Pick<Zone, "from" | "to">, cell: Cell) =>
-  cell[0] >= zone.from[0] && cell[0] <= zone.to[0] && cell[1] >= zone.from[1] && cell[1] <= zone.to[1];
+/** A cell inside a rectangle of cells (a structure), corners inclusive. */
+export const inArea = (area: { from: Cell; to: Cell }, cell: Cell) =>
+  cell[0] >= area.from[0] && cell[0] <= area.to[0] && cell[1] >= area.from[1] && cell[1] <= area.to[1];
 
 /** The cells a route walks through, waypoints included once. Assumes straight segments. */
 export function routeCells(route: readonly Cell[]): Cell[] {
@@ -303,7 +294,7 @@ export type Node =
 /** A cell a structure or a crate stands on: no load or box may go there (the board's cell excepted). */
 export function blockedCell(level: Pick<PlayableLevel, "board" | "structures" | "crates">, cell: Cell): boolean {
   if (sameCell(cell, level.board.cell)) return false;
-  return level.structures.some((structure) => inZone(structure, cell)) || level.crates.some((crate) => sameCell(crate, cell));
+  return level.structures.some((structure) => inArea(structure, cell)) || level.crates.some((crate) => sameCell(crate, cell));
 }
 
 export function nodeAt(level: Pick<PlayableLevel, "board">, design: Design, cell: Cell): Node {
@@ -535,12 +526,14 @@ export function buildNetwork(
 }
 
 export interface DesignReadiness {
-  /** Valid, within budget, every inventory item placed and connected, every zone covered: power-on is allowed. */
+  /**
+   * Valid, within budget, every inventory item placed and connected: power-on
+   * is allowed. Where the loads stand is the player's choice (Q38).
+   */
   ready: boolean;
   issues: DesignIssue[];
   unconnectedLoadIds: string[];
   missingInventory: { optionId: string; missing: number }[];
-  uncoveredZoneIds: string[];
 }
 
 export function designReadiness(level: PlayableLevel, design: Design): DesignReadiness {
@@ -549,27 +542,15 @@ export function designReadiness(level: PlayableLevel, design: Design): DesignRea
     const missing = entry.count - design.loads.filter((load) => load.optionId === entry.optionId).length;
     return missing > 0 ? [{ optionId: entry.optionId, missing }] : [];
   });
-  const kindOf = (load: DesignLoad) => level.loadOptions.find((o) => o.id === load.optionId)?.kind;
-  const uncoveredZoneIds = level.zones
-    .filter(
-      (zone) =>
-        !design.loads.some((load) => {
-          const kind = kindOf(load);
-          return kind !== undefined && ZONE_LOAD_KINDS[zone.kind].includes(kind) && inZone(zone, load.cell);
-        }),
-    )
-    .map((zone) => zone.id);
   const solvable = issues.every((issue) => PREVIEW_ALLOWED.has(issue.code));
   const unconnectedLoadIds = solvable
     ? buildNetwork(level, design, { preview: true }).unconnectedLoadIds
     : design.loads.map((load) => load.id);
   return {
-    ready:
-      issues.length === 0 && unconnectedLoadIds.length === 0 && missingInventory.length === 0 && uncoveredZoneIds.length === 0,
+    ready: issues.length === 0 && unconnectedLoadIds.length === 0 && missingInventory.length === 0,
     issues,
     unconnectedLoadIds,
     missingInventory,
-    uncoveredZoneIds,
   };
 }
 
@@ -581,7 +562,7 @@ export type LevelIssueCode =
   | "non-standard-cross-section"
   | "out-of-range"
   | "cell-off-grid"
-  | "zone-invalid"
+  | "area-invalid"
   | "store-missing"
   | "board-outside-store"
   | "unknown-part"
@@ -615,7 +596,6 @@ export function checkLevel(level: Level): LevelIssue[] {
     ...level.cableOptions.map((o) => o.id),
     ...level.loadOptions.map((o) => o.id),
     ...level.connectorOptions.map((o) => o.id),
-    ...level.zones.map((z) => z.id),
     ...level.structures.map((s) => s.id),
   ];
   ids.forEach((id, index) => {
@@ -643,21 +623,16 @@ export function checkLevel(level: Level): LevelIssue[] {
   }
 
   if (!inGrid(level, level.board.cell)) add("cell-off-grid", "board");
-  for (const zone of level.zones) {
-    if (!inGrid(level, zone.from) || !inGrid(level, zone.to)) add("cell-off-grid", zone.id);
-    else if (zone.from[0] > zone.to[0] || zone.from[1] > zone.to[1]) add("zone-invalid", zone.id);
-  }
-
   for (const structure of level.structures) {
     if (!inGrid(level, structure.from) || !inGrid(level, structure.to)) add("cell-off-grid", structure.id);
-    else if (structure.from[0] > structure.to[0] || structure.from[1] > structure.to[1]) add("zone-invalid", structure.id);
+    else if (structure.from[0] > structure.to[0] || structure.from[1] > structure.to[1]) add("area-invalid", structure.id);
   }
   level.crates.forEach((crate, index) => {
     if (!inGrid(level, crate)) add("cell-off-grid", `crate ${index + 1}`);
   });
   const stores = level.structures.filter((structure) => structure.kind === "store");
   if (stores.length !== 1) add("store-missing");
-  else if (!inZone(stores[0]!, level.board.cell)) add("board-outside-store");
+  else if (!inArea(stores[0]!, level.board.cell)) add("board-outside-store");
   for (const id of level.newParts) {
     const part = catalogPart(id);
     if (!part || part.unlockTier > level.tier) add("unknown-part", id);
@@ -703,7 +678,6 @@ export function checkLevel(level: Level): LevelIssue[] {
     return issues;
   }
   readiness.missingInventory.forEach((entry) => add("reference-design-fails", `not placed: ${entry.optionId}`));
-  readiness.uncoveredZoneIds.forEach((id) => add("reference-design-fails", `zone uncovered: ${id}`));
   readiness.unconnectedLoadIds.forEach((id) => add("reference-design-fails", `unconnected: ${id}`));
   const solved = solveCircuit(buildNetwork(level, level.referenceDesign).network);
   for (const [id, load] of Object.entries(solved.loads)) {

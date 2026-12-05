@@ -68,10 +68,6 @@ const level = (): Level => ({
     { optionId: "lamp-230", count: 1 },
     { optionId: "heat-tower-690", count: 1 },
   ],
-  zones: [
-    { id: "west", kind: "light", from: [0, 2], to: [2, 4] },
-    { id: "east", kind: "defend", from: [5, 2], to: [7, 4] },
-  ],
   structures: [{ id: "store", kind: "store", from: [2, 10], to: [4, 11] }],
   crates: [[4, 10]],
   newParts: [],
@@ -292,13 +288,12 @@ describe("checkDesign", () => {
 });
 
 describe("designReadiness", () => {
-  it("is ready when the design is valid, everything is placed and connected, and every zone covered", () => {
+  it("is ready when the design is valid and everything is placed and connected", () => {
     expect(designReadiness(level(), design())).toEqual({
       ready: true,
       issues: [],
       unconnectedLoadIds: [],
       missingInventory: [],
-      uncoveredZoneIds: [],
     });
   });
 
@@ -309,15 +304,14 @@ describe("designReadiness", () => {
     expect(designReadiness(level(), partial)).toMatchObject({
       ready: false,
       missingInventory: [{ optionId: "lamp-230", missing: 1 }],
-      uncoveredZoneIds: ["west"],
     });
   });
 
-  it("a load outside its zone leaves the zone uncovered", () => {
+  it("lets the player place loads anywhere free: there are no required areas (Q38)", () => {
     const moved = design();
     moved.loads[0]!.cell = [1, 6];
     moved.cables[1]!.route = [[3, 3], [2, 3], [2, 6], [1, 6]];
-    expect(designReadiness(level(), moved)).toMatchObject({ ready: false, uncoveredZoneIds: ["west"] });
+    expect(designReadiness(level(), moved)).toMatchObject({ ready: true });
   });
 
   it("is not ready with an unconnected load or with an issue", () => {
@@ -374,14 +368,15 @@ describe("checkLevel", () => {
     ).toEqual([]);
   });
 
-  it("rejects a board or zone off the grid, and an inverted zone", () => {
+  it("rejects a board or structure off the grid, and an inverted structure", () => {
     const bad = level();
     bad.board.cell = [8, 11];
-    bad.zones[0]!.to = [2, 12];
-    bad.zones[1]!.from = [7, 4];
-    bad.zones[1]!.to = [5, 2];
+    bad.structures.push(
+      { id: "wall-1", kind: "wall", from: [0, 2], to: [0, 12] },
+      { id: "wall-2", kind: "wall", from: [7, 4], to: [5, 2] },
+    );
     // The board off the grid is outside the store too.
-    expect(codes(checkLevel(bad)).sort()).toEqual(["board-outside-store", "cell-off-grid", "cell-off-grid", "zone-invalid"]);
+    expect(codes(checkLevel(bad)).sort()).toEqual(["area-invalid", "board-outside-store", "cell-off-grid", "cell-off-grid"]);
   });
 
   it("has exactly one store, and the board stands in it", () => {
@@ -401,10 +396,6 @@ describe("checkLevel", () => {
     expect(checkLevel({ ...level(), newParts: ["lamp", "heat-tower"] })).toEqual([]);
     expect(checkLevel({ ...level(), newParts: ["ghost"] })).toContainEqual({ code: "unknown-part", detail: "ghost" });
     expect(checkLevel({ ...level(), newParts: ["rcd"] })).toContainEqual({ code: "unknown-part", detail: "rcd" });
-  });
-
-  it("covers a defend zone with any turret kind", () => {
-    expect(designReadiness(level(), design()).uncoveredZoneIds).toEqual([]);
   });
 
   it("rejects an inventory of unknown parts", () => {

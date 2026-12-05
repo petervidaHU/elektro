@@ -24,7 +24,6 @@ import {
   type CanvasBox,
   type CanvasCable,
   type CanvasLoad,
-  type CanvasZone,
 } from "../components/game/power-defence-canvas";
 import { NumericKeypad } from "../components/numeric-keypad/numeric-keypad";
 import { localePath } from "../i18n/locale";
@@ -245,10 +244,6 @@ export default function PowerDefenceBuild() {
     ok: !boxIssues.has(box.id),
     live: liveCells.some((cell) => same(cell, box.cell)),
   }));
-  const canvasZones: CanvasZone[] = level.zones.map((zone) => ({
-    ...zone,
-    covered: !readiness.uncoveredZoneIds.includes(zone.id),
-  }));
   const hint = !tool ? "pickPart" : tool.kind === "cable" ? (start ? "cableEnd" : "cableStart") : tool.kind;
   const toolPartId = tool ? toolPart(level, tool) : null;
   const problems = designProblems(level, readiness, result.cost, t);
@@ -309,7 +304,6 @@ export default function PowerDefenceBuild() {
           board={{ cell: level.board.cell, slots: level.board.slots, used: design.circuits.length }}
           structures={level.structures}
           crates={level.crates}
-          zones={canvasZones}
           loads={canvasLoads}
           boxes={canvasBoxes}
           cables={canvasCables}
@@ -318,13 +312,10 @@ export default function PowerDefenceBuild() {
           pendingRoute={shown?.kind === "cable" ? shown.route : null}
           onCellTap={onCellTap}
           label={t("powerDefence.build.canvasLabel")}
-          labels={{ store: t("powerDefence.map.store"), light: t("powerDefence.map.light"), defend: t("powerDefence.map.defend") }}
+          labels={{ store: t("powerDefence.map.store") }}
         />
         <Text size="sm" c="dimmed">
           {t("powerDefence.build.legend", { length: formatQuantity(level.grid.cellLength_m, "m", locale) })}
-        </Text>
-        <Text size="sm" c="dimmed">
-          {t("powerDefence.build.zones")}
         </Text>
         {start && !shown && (
           <Button variant="default" onClick={() => setStart(null)}>
@@ -409,9 +400,6 @@ function designProblems(level: Level, readiness: powerDefence.DesignReadiness, c
   const missing = readiness.missingInventory.reduce((sum, entry) => sum + entry.missing, 0);
   return [
     ...(missing > 0 ? [t("powerDefence.powerOn.missing", { count: missing })] : []),
-    ...(readiness.uncoveredZoneIds.length > 0
-      ? [t("powerDefence.powerOn.zones", { count: readiness.uncoveredZoneIds.length })]
-      : []),
     ...(readiness.unconnectedLoadIds.length > 0 && missing === 0
       ? [t("powerDefence.powerOn.unconnected", { count: readiness.unconnectedLoadIds.length })]
       : []),

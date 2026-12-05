@@ -104,7 +104,6 @@ export function expectedPrediction(level: PlayableLevel, design: Design): Expect
     const reasons = [
       ...readiness.issues.map((issue) => issue.code),
       ...readiness.missingInventory.map((entry) => `not placed: ${entry.optionId}`),
-      ...readiness.uncoveredZoneIds.map((id) => `zone uncovered: ${id}`),
       ...readiness.unconnectedLoadIds.map((id) => `unconnected: ${id}`),
     ];
     throw new CalculationInputError(`design not ready: ${reasons.join(", ")}`);

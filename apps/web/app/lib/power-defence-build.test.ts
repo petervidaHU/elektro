@@ -53,7 +53,6 @@ const level: powerDefence.PlayableLevel = {
     { optionId: "lamp-230", count: 1 },
     { optionId: "heat-tower-690", count: 1 },
   ],
-  zones: [],
   structures: [{ id: "store", kind: "store", from: [2, 10], to: [4, 11] }],
   crates: [[4, 10]],
   newParts: [],

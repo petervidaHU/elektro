@@ -27,7 +27,6 @@ const base: powerDefence.Level = {
   cableOptions: [{ id: "cu-1.5", material: "copper", crossSection_mm2: 1.5, costPerCell: 1 }],
   loadOptions: [{ id: "lamp-230", kind: "lamp", power_W: 230, cost: 0 }],
   inventory: [{ optionId: "lamp-230", count: 1 }],
-  zones: [],
   structures: [{ id: "store", kind: "store", from: [0, 5], to: [1, 5] }],
   crates: [],
   newParts: [],

@@ -27,14 +27,6 @@ export interface CanvasBox {
   live: boolean;
 }
 
-export interface CanvasZone {
-  id: string;
-  kind: powerDefence.ZoneKind;
-  from: Cell;
-  to: Cell;
-  covered: boolean;
-}
-
 export interface CanvasCable {
   id: string;
   route: Cell[];
@@ -48,7 +40,6 @@ export interface PowerDefenceCanvasProps {
   board: { cell: Cell; slots: number; used: number };
   structures: powerDefence.Structure[];
   crates: Cell[];
-  zones: CanvasZone[];
   loads: CanvasLoad[];
   boxes: CanvasBox[];
   cables: CanvasCable[];
@@ -60,8 +51,8 @@ export interface PowerDefenceCanvasProps {
   onCellTap?: (cell: Cell) => void;
   /** Accessible name of the canvas. */
   label: string;
-  /** Map labels drawn over the canvas (structures and zones). */
-  labels: { store: string; light: string; defend: string };
+  /** Map labels drawn over the canvas (structures). */
+  labels: { store: string };
   testId?: string;
 }
 
@@ -160,7 +151,7 @@ export function PowerDefenceCanvas(props: PowerDefenceCanvasProps) {
     const instance = app.current;
     if (!ready || !instance || !layers.current) return;
     const { base: g, glow, top } = layers.current;
-    const { grid, board, structures, crates, zones, loads, boxes, cables, starts, selectedStart, pendingRoute, label } =
+    const { grid, board, structures, crates, loads, boxes, cables, starts, selectedStart, pendingRoute, label } =
       props;
     const size = cellPx;
     instance.renderer.resize(grid.width * size, grid.height * size);
@@ -198,14 +189,6 @@ export function PowerDefenceCanvas(props: PowerDefenceCanvasProps) {
     for (let x = 0; x <= grid.width; x++) g.moveTo(x * size, 0).lineTo(x * size, grid.height * size);
     for (let y = 0; y <= grid.height; y++) g.moveTo(0, y * size).lineTo(grid.width * size, y * size);
     g.stroke({ width: 1, color: GAME_HEX.grid });
-
-    for (const zone of zones) {
-      const [x, y, w, h] = area(zone.from, zone.to);
-      const color = zone.kind === "light" ? GAME_HEX.light : GAME_HEX.live;
-      g.roundRect(x + 3, y + 3, w - 6, h - 6, 6).fill({ color, alpha: zone.covered ? 0.1 : 0.04 });
-      if (zone.covered) g.roundRect(x + 3, y + 3, w - 6, h - 6, 6).stroke({ width: 2, color, alpha: 0.9 });
-      else dashedRect(x + 3, y + 3, w - 6, h - 6, color);
-    }
 
     for (const structure of structures) {
       const [x, y, w, h] = area(structure.from, structure.to);
@@ -313,7 +296,7 @@ export function PowerDefenceCanvas(props: PowerDefenceCanvasProps) {
     instance.render();
   }, [ready, cellPx, props]);
 
-  const { grid, structures, zones, labels } = props;
+  const { grid, structures, labels } = props;
   const store = structures.find((structure) => structure.kind === "store");
   const tag = (key: string, cell: Cell, text: string, color: string) => (
     <span
@@ -339,19 +322,7 @@ export function PowerDefenceCanvas(props: PowerDefenceCanvasProps) {
   return (
     <div style={{ width: "100%", overflowX: "auto" }}>
       <div ref={host} style={{ position: "relative", width: grid.width * cellPx, lineHeight: 0 }}>
-        {ready && (
-          <>
-            {zones.map((zone) =>
-              tag(
-                zone.id,
-                zone.from,
-                `${zone.kind === "light" ? labels.light : labels.defend}${zone.covered ? " ✓" : ""}`,
-                zone.kind === "light" ? GAME.light : GAME.live,
-              ),
-            )}
-            {store && tag("store", store.from, labels.store, GAME.text)}
-          </>
-        )}
+        {ready && store && tag("store", store.from, labels.store, GAME.text)}
       </div>
     </div>
   );

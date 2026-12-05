@@ -1341,7 +1341,7 @@
       "t1-first-light": {
         "title": "Első fény",
         "request": "„Este újra kinyitunk, de sötétedés után zombik járnak a környéken. Kell világítás az udvarra, és egy torony a kapuhoz.”",
-        "brief": "Rakd le a három lámpát a sárga zónákba, a hőtornyot a kék zónába, kösd be mindet az elosztóról, és bekapcsolás előtt számold ki a teljes áramot."
+        "brief": "Rakd le a három lámpát és a hőtornyot oda, ahol szerinted a legjobban védik a boltot, kösd be mindet az elosztóról, és bekapcsolás előtt számold ki a teljes áramot."
       }
     },
     "load": {
@@ -1350,7 +1350,7 @@
     },
     "build": {
       "pickPart": "Válassz egy alkatrészt a listából, majd koppints a térképre.",
-      "load": "Koppints egy üres mezőre, ahová a fogyasztó kerüljön. A zónákat le kell fedni: a sárgába lámpa, a kékbe torony kell.",
+      "load": "Koppints egy üres mezőre, ahová a fogyasztó kerüljön. Te döntöd el, honnan véded a boltot: a torony csak a megvilágított célpontra lő.",
       "cableStart": "Koppints az elosztóra vagy egy kötődobozra (lila pont): onnan indul a kábel.",
       "cableEnd": "Most koppints a kábel végére: egy kötődobozra vagy egy fogyasztóra. Ha nem egy sorban vagy oszlopban van, a kábel egyszer befordul.",
       "breaker": "Koppints az elosztóra: oda kerül a kismegszakító. Minden kismegszakító egy új áramkör.",
@@ -1358,9 +1358,8 @@
       "connector": "Koppints egy kötődobozra, hogy ezekre az összekötőkre cseréld a benne lévőket.",
       "erase": "Koppints egy fogyasztóra vagy kötődobozra a törléshez; a hozzá futó kábelek is törlődnek. Áramkört és kábelt a lenti listában törölhetsz.",
       "cancelStart": "Kezdőpont elvetése",
-      "canvasLabel": "Az udvar alaprajza: a bolt az elosztóval, falak, ládák, zónák, fogyasztók, kötődobozok és kábelek",
+      "canvasLabel": "Az udvar alaprajza: a bolt az elosztóval, falak, ládák, fogyasztók, kötődobozok és kábelek",
       "legend": "Egy rácslépés {{length}} kábel. A kábel átvezethető falon és ládán, de alkatrész nem kerülhet rájuk.",
-      "zones": "Szaggatott keret: feladat. Sárga keretbe legalább egy lámpát tegyél, türkiz keretbe egy tornyot. Ha teljesült, a keret folytonos lesz.",
       "title": "Tervezés",
       "eyebrow": "Nappal · tervezés · {{tier}}. szint",
       "budgetStock": "Keret · készlet",
@@ -1418,8 +1417,6 @@
       "overBudget": "A terv túllépi a keretet.",
       "missing_one": "Még {{count}} fogyasztót kell lerakni.",
       "missing_other": "Még {{count}} fogyasztót kell lerakni.",
-      "zones_one": "Még {{count}} zóna nincs lefedve.",
-      "zones_other": "Még {{count}} zóna nincs lefedve.",
       "unconnected_one": "Még {{count}} fogyasztó nincs bekötve.",
       "unconnected_other": "Még {{count}} fogyasztó nincs bekötve.",
       "buttonIssues_one": "Bekapcsolás ({{count}} hiba)",
@@ -1539,9 +1536,7 @@
     },
     "eyebrow": "Gyakorló játék · villanybolt",
     "map": {
-      "store": "VILLANYBOLT",
-      "light": "IDE LÁMPA KELL",
-      "defend": "IDE TORONY KELL"
+      "store": "VILLANYBOLT"
     },
     "inspector": {
       "title": "Tervezési hibák"
@@ -1611,7 +1606,7 @@
       "heat-tower": {
         "name": "Hőtorony",
         "short": "Torony: valójában fűtőellenállás, ohmos fogyasztó.",
-        "game": "Rövid hatótávú hősugárral védi a zónáját. Csak a megvilágított célpontra lő.",
+        "game": "Rövid hatótávú hősugárral védi a környékét. Csak a megvilágított célpontra lő.",
         "real": "A fegyver kitalált, a fogyasztó nem: fűtőellenállás, azaz ohmos fogyasztó. Állandó áramot vesz fel (I = P / U), indulási áramlökés nélkül. Bekötése: L, N és PE."
       },
       "store": {

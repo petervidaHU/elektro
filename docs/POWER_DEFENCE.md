@@ -296,11 +296,12 @@ phone and watch whether they calculate or guess. Only then build PD4.
 Decided with the user on 2026-12-04 (Q33), after playing the slice:
 
 - **Inventory, not fixed sites.** A level lists the client's order (e.g. 3 ×
-  115 W lamp, 1 × 690 W turret) and marks **zones** on the map that must be lit
-  (`light`, needs a lamp inside) or defended (`defend`, needs a turret
-  inside). The player places every inventory item anywhere on free cells, so
-  placement changes the cable lengths and therefore the numbers. Power-on needs
-  every item placed and connected and every zone covered.
+  115 W lamp, 1 × 690 W turret). The player places every inventory item
+  anywhere on free cells, so placement changes the cable lengths and therefore
+  the numbers. Power-on needs every item placed and connected. **No required
+  areas (Q38):** the level marks no zones; where to light and where to defend
+  the store is the player's decision, as in a base-defence game, and the night
+  (PD4) shows whether it worked.
 - **Parts library.** A tray above the map with every part the level offers:
   loads (with how many are left), cables (per cross-section), breakers (placed
   into the board, which has a fixed number of slots: one slot per circuit),
@@ -410,7 +411,7 @@ numbers in the level file).
 | Raj (swarm) | Everything at once | Heat towers (high, steady current) |
 | Kábelharapó (cable biter) | Loose cables: short circuits, and earth faults from level 4 | Conduit, routing on walls, RCD |
 | Ládatolvaj (crate thief) | The crates | A lit warehouse door and gate |
-| Fénytörő (light smasher) | Lamps | Two lamps per zone, separate lighting circuits |
+| Fénytörő (light smasher) | Lamps | Two lamps per area, separate lighting circuits |
 | Árnyjáró (shadow walker) | The store, through darkness only | Lighting with no gaps, motion sensors |
 
 **The parts library grows by level (Q36).**
@@ -514,4 +515,4 @@ data and the simulator.
 | Q35 | Which screen size does the game design target first? | **Decided 2026-12-04:** desktop first for the design work. The app-wide touch-only rule still applies: every learning interaction must also work on a phone with touch only (`CLAUDE.md`). **Also decided 2026-12-04:** the game screens (level list, briefing, build, modals, results) use a dark scheme in the board palette; the app shell and the rest of the app stay light |
 | Q36 | Turret and zombie roster, and the order parts unlock by level | **Open:** proposal in §7.4b, implemented as such in `parts.ts` (PD3c) so the library can show locked parts; to confirm before PD6 level content |
 | Q37 | Who checks the real-world statements in part descriptions, event-log texts and design-error messages? | **Open:** default proposal: the same `verify` process as job-spec values (Q32); a teacher checks each statement before students see it. Applied in PD3c: `t1-first-light` lists the part-card and design-error statements in its `verify` array, so the level stays unreviewed until a teacher checks them |
-| Q38 | Map size, store position and zone labels | **Decided 2026-12-05:** the store stands in the centre of a bigger, 12 × 12 yard (zombies come from every side); `t1-first-light` was laid out again for it. Zone labels say what the zone needs ("IDE LÁMPA KELL", "IDE TORONY KELL", ✓ once covered), and a legend under the map explains the frames, because "világítandó / védendő" was not understood |
+| Q38 | Map size, store position and required zones | **Decided 2026-12-05:** the store stands in the centre of a bigger, 12 × 12 yard (zombies come from every side); `t1-first-light` was laid out again for it. **Zones are removed** (level format, readiness, map): the player decides where lamps and turrets go, as in a base-defence game; power-on only needs the order placed and connected. The PD3b/PD3c notes below that mention zones describe the state before this decision |

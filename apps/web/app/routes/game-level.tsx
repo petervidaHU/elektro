@@ -149,7 +149,6 @@ export default function PowerDefenceBriefing() {
               board={{ cell: level.board.cell, slots: level.board.slots, used: 0 }}
               structures={level.structures}
               crates={level.crates}
-              zones={level.zones.map((zone) => ({ ...zone, covered: false }))}
               loads={[]}
               boxes={[]}
               cables={[]}
@@ -157,14 +156,11 @@ export default function PowerDefenceBriefing() {
               selectedStart={null}
               pendingRoute={null}
               label={t("powerDefence.build.canvasLabel")}
-              labels={{ store: t("powerDefence.map.store"), light: t("powerDefence.map.light"), defend: t("powerDefence.map.defend") }}
+              labels={{ store: t("powerDefence.map.store") }}
               testId="pd-preview"
             />
             <Text size="xs" c="dimmed" ff="monospace">
               {t("powerDefence.briefing.preview")}
-            </Text>
-            <Text size="xs" c="dimmed">
-              {t("powerDefence.build.zones")}
             </Text>
           </Stack>
         </SimpleGrid>
