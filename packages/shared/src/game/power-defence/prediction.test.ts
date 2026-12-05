@@ -9,6 +9,7 @@ import {
 } from "./prediction.js";
 import { checkLevel, predictionTopic, type Design, type Level } from "./level.js";
 import { CalculationInputError } from "../../calc/voltage-drop.js";
+import { straightThrough } from "./wiring.js";
 import { DEFAULT_TOLERANCES } from "../../practice/tolerance.js";
 
 /*
@@ -26,7 +27,7 @@ const design = (): Design => ({
     { id: "l1", optionId: "lamp-230", cell: [1, 3] },
     { id: "t1", optionId: "heat-tower-690", cell: [6, 3] },
   ],
-  boxes: [{ id: "x1", cell: [3, 3], connectorOptionId: "wago-3" }],
+  boxes: [{ id: "x1", cell: [3, 3], connectors: straightThrough(["k1", "k2", "k3"]) }],
   cables: [
     { id: "k1", circuitId: "c1", cableOptionId: "cu-1.5", route: [[3, 11], [3, 3]] },
     { id: "k2", cableOptionId: "cu-1.5", route: [[3, 3], [1, 3]] },
@@ -60,7 +61,6 @@ const level = (prediction: Level["prediction"] = { quantity: "total-current" }):
   crates: [[4, 10]],
   newParts: [],
   junctionBox: { cost: 2 },
-  connectorOptions: [{ id: "wago-3", ports: 3, cost: 1 }],
   budget: 100,
   prediction,
   referenceDesign: design(),

@@ -16,6 +16,8 @@ import { CalculationInputError } from "../../calc/voltage-drop.js";
 import { powerSinglePhase } from "../../calc/physics.js";
 import { solveCircuit, type CableRun, type Network } from "./circuit.js";
 import { catalogPart } from "./parts.js";
+// wiring.ts imports this module too; it is only called inside functions, so the cycle is safe.
+import { analyseWiring } from "./wiring.js";
 
 /**
  * Power-defence level files and the player's design (docs/POWER_DEFENCE.md
@@ -103,24 +105,44 @@ export const STRUCTURE_KINDS = ["store", "wall", "fence"] as const;
 export type StructureKind = (typeof STRUCTURE_KINDS)[number];
 
 /**
- * Lines a single-phase circuit brings into a junction box: L, N and PE. Each
- * needs its own connector (docs/POWER_DEFENCE.md §7.4a).
+ * The conductors of a single-phase cable: line, neutral and protective
+ * conductor. In a junction box the player joins them wire by wire with
+ * connectors (docs/POWER_DEFENCE.md §7.4a, Q39).
  */
-export const CONDUCTORS_PER_CABLE = 3;
+export const CONDUCTORS = ["L", "N", "PE"] as const;
+export type Conductor = (typeof CONDUCTORS)[number];
 
 const MAX_CIRCUITS = 8;
 const MAX_CABLES = 30;
 const MAX_PARTS = 16;
 const MAX_WAYPOINTS = 20;
+/** Every wire of a busy box fits: 8 cables x 3 conductors. */
+const MAX_WIRES_PER_BOX = 24;
+
+/** One end of one conductor of a cable, inside the box the cable starts or ends in. */
+export const wireSchema = z.object({ cableId: idSchema, conductor: z.enum(CONDUCTORS) });
+export type Wire = z.infer<typeof wireSchema>;
+/**
+ * A connector (WAGO-type) joins the wires put in it. Free, unlimited, and of
+ * any size (Q39); modelled as ideal: no resistance, no rated current.
+ */
+export const connectorSchema = z.object({ wires: z.array(wireSchema).min(1).max(MAX_WIRES_PER_BOX) });
+export type Connector = z.infer<typeof connectorSchema>;
 
 export const designSchema = z.object({
   /** Breakers placed in the board, one circuit each. */
   circuits: z.array(z.object({ id: idSchema, breakerOptionId: idSchema })).max(MAX_CIRCUITS),
   /** Inventory loads the player has placed. */
   loads: z.array(z.object({ id: idSchema, optionId: idSchema, cell: cellSchema })).max(MAX_PARTS),
-  /** Junction boxes; the connectors (L, N, PE) are chosen per box. */
+  /** Junction boxes, with the connectors the player has wired in them (none yet: nothing passes on). */
   boxes: z
-    .array(z.object({ id: idSchema, cell: cellSchema, connectorOptionId: idSchema.optional() }))
+    .array(
+      z.object({
+        id: idSchema,
+        cell: cellSchema,
+        connectors: z.array(connectorSchema).max(MAX_WIRES_PER_BOX).default([]),
+      }),
+    )
     .max(MAX_PARTS),
   cables: z
     .array(
@@ -201,10 +223,6 @@ export const levelSchema = z.object({
   /** Catalogue parts introduced by this level: each gets a card at level start. */
   newParts: z.array(idSchema).max(MAX_PARTS),
   junctionBox: z.object({ cost }),
-  /** Connectors (WAGO-type); modelled as ideal (no resistance, no rated current, §7.4a). */
-  connectorOptions: z
-    .array(z.object({ id: idSchema, ports: z.number().int().min(2).max(8), cost }))
-    .min(1),
   /** Game-only. */
   budget: cost,
   prediction: predictionSchema,
@@ -311,7 +329,6 @@ export type DesignIssueCode =
   | "unknown-breaker-option"
   | "unknown-cable-option"
   | "unknown-load-option"
-  | "unknown-connector-option"
   | "unknown-circuit"
   | "board-full"
   | "inventory-exceeded"
@@ -325,12 +342,11 @@ export type DesignIssueCode =
   | "board-cable-needs-circuit"
   | "fed-twice"
   | "feed-cycle"
-  | "box-no-connector"
-  | "box-ports"
+  | "wire-invalid"
   | "over-budget";
 
 /** Issues a live preview can still be solved with; they only block power-on. */
-const PREVIEW_ALLOWED: ReadonlySet<DesignIssueCode> = new Set(["over-budget", "box-no-connector", "box-ports"]);
+export const PREVIEW_ALLOWED: ReadonlySet<DesignIssueCode> = new Set(["over-budget", "wire-invalid"]);
 
 export interface DesignIssue {
   code: DesignIssueCode;
@@ -342,16 +358,13 @@ export interface DesignIssue {
 export const cablesAtBox = (design: Design, box: DesignBox) =>
   design.cables.filter((cable) => sameCell(cable.route[0]!, box.cell) || sameCell(routeEnd(cable.route), box.cell));
 
-/** Game-only cost of a design: breakers, loads, boxes with their connectors, every grid step of cable. */
+/** Game-only cost of a design: breakers, loads, boxes, every grid step of cable. Connectors are free (Q39). */
 export function designCost(level: PlayableLevel, design: Design): number {
   const price = <T extends { id: string; cost: number }>(options: readonly T[], id: string | undefined) =>
     options.find((option) => option.id === id)?.cost ?? 0;
   const breakers = design.circuits.reduce((sum, c) => sum + price(level.breakerOptions, c.breakerOptionId), 0);
   const loads = design.loads.reduce((sum, l) => sum + price(level.loadOptions, l.optionId), 0);
-  const boxes = design.boxes.reduce(
-    (sum, box) => sum + level.junctionBox.cost + CONDUCTORS_PER_CABLE * price(level.connectorOptions, box.connectorOptionId),
-    0,
-  );
+  const boxes = design.boxes.length * level.junctionBox.cost;
   const cables = design.cables.reduce((sum, cable) => {
     const option = level.cableOptions.find((o) => o.id === cable.cableOptionId);
     return sum + (option ? option.costPerCell * routeSteps(cable.route) : 0);
@@ -393,12 +406,6 @@ export function checkDesign(level: PlayableLevel, design: Design): DesignIssue[]
       add("inventory-exceeded", load.optionId);
     }
   }
-  for (const box of design.boxes) {
-    if (box.connectorOptionId !== undefined && !level.connectorOptions.some((o) => o.id === box.connectorOptionId)) {
-      add("unknown-connector-option", box.id);
-    }
-  }
-
   const taken = new Set<string>([cellKey(level.board.cell)]);
   for (const part of [...design.boxes, ...design.loads]) {
     if (!inGrid(level, part.cell)) add("cell-off-grid", part.id);
@@ -450,12 +457,12 @@ export function checkDesign(level: PlayableLevel, design: Design): DesignIssue[]
     }
   }
 
+  // Wires belong to cables in the box, each wire in one connector at most.
   for (const box of design.boxes) {
-    const cables = cablesAtBox(design, box).length;
-    if (cables === 0) continue;
-    const connector = level.connectorOptions.find((o) => o.id === box.connectorOptionId);
-    if (box.connectorOptionId === undefined) add("box-no-connector", box.id);
-    else if (connector && connector.ports < cables) add("box-ports", box.id);
+    const here = new Set(cablesAtBox(design, box).map((cable) => cable.id));
+    const wires = box.connectors.flatMap((connector) => connector.wires);
+    const keys = wires.map((wire) => `${wire.cableId}.${wire.conductor}`);
+    if (wires.some((wire) => !here.has(wire.cableId)) || new Set(keys).size !== keys.length) add("wire-invalid", box.id);
   }
 
   if (designCost(level, design) > level.budget) add("over-budget");
@@ -470,7 +477,7 @@ export const circuitBreakerId = (circuitId: string) => `${circuitId}:mcb`;
  * board, then on through junction boxes. A load is connected at the far end of
  * the run that ends on its cell; placed loads the board does not reach are
  * listed in `unconnectedLoadIds`. Throws if `checkDesign` reports an issue;
- * with `preview`, issues that only block power-on (budget, connectors) are
+ * with `preview`, issues that only block power-on (budget, stale wires) are
  * allowed, so the live readout keeps working.
  */
 export function buildNetwork(
@@ -595,7 +602,6 @@ export function checkLevel(level: Level): LevelIssue[] {
     ...level.breakerOptions.map((o) => o.id),
     ...level.cableOptions.map((o) => o.id),
     ...level.loadOptions.map((o) => o.id),
-    ...level.connectorOptions.map((o) => o.id),
     ...level.structures.map((s) => s.id),
   ];
   ids.forEach((id, index) => {
@@ -679,6 +685,12 @@ export function checkLevel(level: Level): LevelIssue[] {
   }
   readiness.missingInventory.forEach((entry) => add("reference-design-fails", `not placed: ${entry.optionId}`));
   readiness.unconnectedLoadIds.forEach((id) => add("reference-design-fails", `unconnected: ${id}`));
+  const wiring = analyseWiring(level, level.referenceDesign);
+  wiring.faults.forEach((fault) => add("reference-design-fails", `wiring: ${fault.boxId} ${fault.kind}`));
+  wiring.nPeJoinedBoxIds.forEach((id) => add("reference-design-fails", `wiring: ${id} n-pe-joined`));
+  for (const [id, load] of Object.entries(wiring.loads)) {
+    if (load.issues.length > 0) add("reference-design-fails", `wiring: ${id} ${load.issues.join(", ")}`);
+  }
   const solved = solveCircuit(buildNetwork(level, level.referenceDesign).network);
   for (const [id, load] of Object.entries(solved.loads)) {
     if (load.withinLimit === false) add("reference-design-fails", `voltage drop: ${id}`);

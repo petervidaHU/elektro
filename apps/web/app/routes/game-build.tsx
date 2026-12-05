@@ -19,6 +19,7 @@ import { GameModal } from "../components/game/game-modal";
 import { Eyebrow, GAME, GameScreen } from "../components/game/game-theme";
 import { PartCardsModal } from "../components/game/part-card";
 import { PartsLibrary, toolPart, type Tool } from "../components/game/parts-library";
+import { WiringModal } from "../components/game/wiring-modal";
 import {
   PowerDefenceCanvas,
   type CanvasBox,
@@ -38,7 +39,6 @@ import {
   hiddenReadouts,
   loadName,
   loadSavedDesign,
-  placeable,
   placeBox,
   placedLoads,
   placeLoad,
@@ -49,7 +49,6 @@ import {
   saveDesign,
   setBreaker,
   setCableOption,
-  setConnector,
   type PlacedLoad,
 } from "../lib/power-defence-build";
 import { formatTolerance } from "../lib/practice-format";
@@ -122,7 +121,7 @@ const cardsKey = (levelId: string) => `power-defence:cards:${levelId}`;
 /** The modal on top of the map, if any. */
 type Dialog =
   | { kind: "cable"; route: Cell[]; fromBoard: boolean; cableOptionId: string }
-  | { kind: "box"; cell: Cell }
+  | { kind: "wiring"; boxId: string }
   | { kind: "notice"; code: string }
   | { kind: "predict" }
   | { kind: "cards"; partIds: string[] };
@@ -164,8 +163,10 @@ export default function PowerDefenceBuild() {
 
   function onCellTap(cell: Cell) {
     if (shown) return;
-    if (!tool) return notice("pick-part");
     const node = powerDefence.nodeAt(level, design, cell);
+    // A tap on a junction box opens its wiring, unless a cable is being laid or a part erased.
+    if (node.kind === "box" && (!tool || tool.kind === "box")) return setDialog({ kind: "wiring", boxId: node.box.id });
+    if (!tool) return notice("pick-part");
     switch (tool.kind) {
       case "load": {
         const placed = placeLoad(level, design, tool.optionId, cell);
@@ -177,13 +178,10 @@ export default function PowerDefenceBuild() {
         return;
       }
       case "box": {
-        const blocked = placeable(level, design, cell);
-        if (blocked) return notice(blocked);
-        return setDialog({ kind: "box", cell });
+        const placed = placeBox(level, design, cell);
+        if ("error" in placed) return notice(placed.error);
+        return setDesign(placed.design);
       }
-      case "connector":
-        if (node.kind !== "box") return notice("connector-needs-box");
-        return setDesign(setConnector(design, node.box.id, tool.connectorOptionId));
       case "breaker":
         if (node.kind !== "board") return notice("breaker-needs-board");
         if (design.circuits.length >= level.board.slots) return notice("board-full");
@@ -231,17 +229,20 @@ export default function PowerDefenceBuild() {
       id: load.id,
       kind: option?.kind ?? "lamp",
       cell: load.cell,
-      glow: option && solved?.energised && solved.current_A > 0 ? solved.deliveredPower_W / option.power_W : 0,
+      // Lit only where the box wiring gives the load a circuit.
+      glow:
+        option && solved?.energised && solved.current_A > 0 && result.fedLoadIds.includes(load.id)
+          ? solved.deliveredPower_W / option.power_W
+          : 0,
       warning: solved?.withinLimit === false,
     };
   });
-  const boxIssues = new Set(
-    result.issues.filter((issue) => issue.code === "box-no-connector" || issue.code === "box-ports").map((issue) => issue.id),
-  );
+  const staleBoxes = new Set(result.issues.filter((issue) => issue.code === "wire-invalid").map((issue) => issue.id));
   const canvasBoxes: CanvasBox[] = design.boxes.map((box) => ({
     id: box.id,
     cell: box.cell,
-    ok: !boxIssues.has(box.id),
+    // An empty box is unfinished: it is drawn as not ready until something is wired in it.
+    ok: box.connectors.length > 0 && !staleBoxes.has(box.id),
     live: liveCells.some((cell) => same(cell, box.cell)),
   }));
   const hint = !tool ? "pickPart" : tool.kind === "cable" ? (start ? "cableEnd" : "cableStart") : tool.kind;
@@ -353,17 +354,8 @@ export default function PowerDefenceBuild() {
             }}
           />
         )}
-        {shown?.kind === "box" && (
-          <BoxModal
-            level={level}
-            onCancel={closeDialog}
-            onPlace={(connectorOptionId) => {
-              const placed = placeBox(level, design, shown.cell, connectorOptionId);
-              if ("error" in placed) return notice(placed.error);
-              setDesign(placed.design);
-              setDialog(null);
-            }}
-          />
+        {shown?.kind === "wiring" && (
+          <WiringModal design={design} boxId={shown.boxId} loads={loads} onChange={setDesign} onClose={closeDialog} />
         )}
         <GameModal opened={shown?.kind === "notice"} onClose={closeDialog} title={t("powerDefence.notice.title")} testId="pd-notice">
           <Stack gap="md">
@@ -551,43 +543,6 @@ function CableModal(props: {
           </Button>
           <Button color={GAME.select} autoContrast onClick={place} data-testid="pd-cable-place">
             {t("powerDefence.cableModal.place")}
-          </Button>
-        </Group>
-      </Stack>
-    </GameModal>
-  );
-}
-
-/** Placing a junction box: which connectors go in (3 pieces: L, N, PE). */
-function BoxModal(props: { level: Level; onCancel: () => void; onPlace: (connectorOptionId: string) => void }) {
-  const { t } = useTranslation();
-  const { level } = props;
-  const [connectorOptionId, setConnectorOptionId] = useState(level.connectorOptions[0]!.id);
-  const connector = level.connectorOptions.find((o) => o.id === connectorOptionId)!;
-  const cost = level.junctionBox.cost + powerDefence.CONDUCTORS_PER_CABLE * connector.cost;
-
-  return (
-    <GameModal opened onClose={props.onCancel} title={t("powerDefence.boxModal.title")} testId="pd-box-modal">
-      <Stack gap="md">
-        <Text size="sm">{t("powerDefence.boxModal.explain")}</Text>
-        <Stack gap={4}>
-          <Text fw={500} id="pd-connector-label">
-            {t("powerDefence.boxModal.connector")}
-          </Text>
-          <SegmentedControl
-            aria-labelledby="pd-connector-label"
-            value={connectorOptionId}
-            onChange={setConnectorOptionId}
-            data={level.connectorOptions.map((o) => ({ value: o.id, label: t("powerDefence.boxModal.ports", { ports: o.ports }) }))}
-          />
-        </Stack>
-        <Text>{t("powerDefence.boxModal.cost", { cost })}</Text>
-        <Group grow>
-          <Button variant="default" onClick={props.onCancel}>
-            {t("powerDefence.boxModal.cancel")}
-          </Button>
-          <Button color={GAME.select} autoContrast onClick={() => props.onPlace(connectorOptionId)} data-testid="pd-box-place">
-            {t("powerDefence.boxModal.place")}
           </Button>
         </Group>
       </Stack>

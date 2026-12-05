@@ -9,6 +9,7 @@ import { powerDefence } from "@elektro/shared";
 type Cell = powerDefence.Cell;
 type Design = powerDefence.Design;
 type Level = powerDefence.PlayableLevel;
+type Wire = powerDefence.Wire;
 
 export const emptyDesign = (): Design => ({ circuits: [], loads: [], boxes: [], cables: [] });
 
@@ -62,17 +63,58 @@ export function placeLoad(level: Level, design: Design, optionId: string, cell: 
   return { design: { ...design, loads: [...design.loads, { id, optionId, cell }] } };
 }
 
-export function placeBox(level: Level, design: Design, cell: Cell, connectorOptionId: string): PlaceResult {
+/** A new junction box is empty: the player wires it wire by wire (Q39). */
+export function placeBox(level: Level, design: Design, cell: Cell): PlaceResult {
   const blocked = placeable(level, design, cell);
   if (blocked) return { error: blocked };
   const id = nextId("x", design.boxes.map((box) => box.id));
-  return { design: { ...design, boxes: [...design.boxes, { id, cell, connectorOptionId }] } };
+  return { design: { ...design, boxes: [...design.boxes, { id, cell, connectors: [] }] } };
 }
 
-export const setConnector = (design: Design, boxId: string, connectorOptionId: string): Design => ({
-  ...design,
-  boxes: design.boxes.map((box) => (box.id === boxId ? { ...box, connectorOptionId } : box)),
-});
+export const sameWire = (a: Wire, b: Wire) => a.cableId === b.cableId && a.conductor === b.conductor;
+
+/** Keeps only the wires `keep` accepts, in every box; connectors left empty disappear. */
+function filterWires(design: Design, keep: (boxId: string, wire: Wire) => boolean): Design {
+  return {
+    ...design,
+    boxes: design.boxes.map((box) => ({
+      ...box,
+      connectors: box.connectors
+        .map((connector) => ({ wires: connector.wires.filter((wire) => keep(box.id, wire)) }))
+        .filter((connector) => connector.wires.length > 0),
+    })),
+  };
+}
+
+/**
+ * Puts the picked wires into a connector of the box: an existing one (its
+ * index) or a new one. A wire already in another connector moves.
+ */
+export function joinWires(design: Design, boxId: string, wires: readonly Wire[], target: number | "new"): Design {
+  if (wires.length === 0) return design;
+  const picked = (wire: Wire) => wires.some((item) => sameWire(item, wire));
+  return {
+    ...design,
+    boxes: design.boxes.map((box) => {
+      if (box.id !== boxId) return box;
+      const connectors = box.connectors.map((connector, index) => ({
+        wires: [...connector.wires.filter((wire) => !picked(wire)), ...(index === target ? wires : [])],
+      }));
+      if (target === "new") connectors.push({ wires: [...wires] });
+      return { ...box, connectors: connectors.filter((connector) => connector.wires.length > 0) };
+    }),
+  };
+}
+
+/** Takes one wire out of its connector. */
+export const unjoinWire = (design: Design, boxId: string, wire: Wire): Design =>
+  filterWires(design, (id, item) => id !== boxId || !sameWire(item, wire));
+
+/** Removed cables leave no wires behind in the boxes. */
+const dropWiresOf = (design: Design): Design => {
+  const cableIds = new Set(design.cables.map((cable) => cable.id));
+  return filterWires(design, (_box, wire) => cableIds.has(wire.cableId));
+};
 
 export function addCircuit(design: Design, breakerOptionId: string): { design: Design; circuitId: string } {
   const circuitId = nextId("c", design.circuits.map((c) => c.id));
@@ -85,29 +127,28 @@ export function addCable(design: Design, cable: Omit<powerDefence.DesignCable, "
 }
 
 /** Removes one cable; what it fed stays in place, unconnected. */
-export const removeCable = (design: Design, cableId: string): Design => ({
-  ...design,
-  cables: design.cables.filter((cable) => cable.id !== cableId),
-});
+export const removeCable = (design: Design, cableId: string): Design =>
+  dropWiresOf({ ...design, cables: design.cables.filter((cable) => cable.id !== cableId) });
 
 /** The delete tool: removes the load or box on a cell with every cable at it; null if nothing removable is there. */
 export function removeAt(level: Level, design: Design, cell: Cell): Design | null {
   const node = powerDefence.nodeAt(level, design, cell);
   if (node.kind !== "box" && node.kind !== "load") return null;
-  return {
+  return dropWiresOf({
     ...design,
     loads: design.loads.filter((load) => !same(load.cell, cell)),
     boxes: design.boxes.filter((box) => !same(box.cell, cell)),
     cables: design.cables.filter((cable) => !same(cable.route[0]!, cell) && !same(end(cable.route), cell)),
-  };
+  });
 }
 
 /** Removes a circuit (its breaker) and the cables it feeds from the board. */
-export const removeCircuit = (design: Design, circuitId: string): Design => ({
-  ...design,
-  circuits: design.circuits.filter((circuit) => circuit.id !== circuitId),
-  cables: design.cables.filter((cable) => cable.circuitId !== circuitId),
-});
+export const removeCircuit = (design: Design, circuitId: string): Design =>
+  dropWiresOf({
+    ...design,
+    circuits: design.circuits.filter((circuit) => circuit.id !== circuitId),
+    cables: design.cables.filter((cable) => cable.circuitId !== circuitId),
+  });
 
 export const setBreaker = (design: Design, circuitId: string, breakerOptionId: string): Design => ({
   ...design,
@@ -136,21 +177,23 @@ export interface Preview {
   cost: number;
   issues: powerDefence.DesignIssue[];
   unconnectedLoadIds: string[];
-  /** Null when the layout cannot be solved (an issue other than budget or connectors). */
+  /** Null when the layout cannot be solved (an issue other than budget or a stale wire). */
   solution: powerDefence.CircuitSolutionSet | null;
+  /** Loads the box wiring gives a circuit (faults are only switched on at power-on). */
+  fedLoadIds: string[];
 }
 
-const PREVIEW_ALLOWED = new Set<powerDefence.DesignIssueCode>(["over-budget", "box-no-connector", "box-ports"]);
-
-/** Live readout: cost, issues and the solved circuit, even over budget or with connectors missing. */
+/** Live readout: cost, issues and the solved circuit, even over budget or with a stale wire. */
 export function preview(level: Level, design: Design): Preview {
   const issues = powerDefence.checkDesign(level, design);
   const cost = powerDefence.designCost(level, design);
-  if (issues.some((issue) => !PREVIEW_ALLOWED.has(issue.code))) {
-    return { cost, issues, unconnectedLoadIds: design.loads.map((load) => load.id), solution: null };
+  if (issues.some((issue) => !powerDefence.PREVIEW_ALLOWED.has(issue.code))) {
+    return { cost, issues, unconnectedLoadIds: design.loads.map((load) => load.id), solution: null, fedLoadIds: [] };
   }
   const { network, unconnectedLoadIds } = powerDefence.buildNetwork(level, design, { preview: true });
-  return { cost, issues, unconnectedLoadIds, solution: powerDefence.solveCircuit(network) };
+  const wiring = powerDefence.analyseWiring(level, design);
+  const fedLoadIds = design.loads.filter((load) => wiring.loads[load.id]?.energised).map((load) => load.id);
+  return { cost, issues, unconnectedLoadIds, solution: powerDefence.solveCircuit(network), fedLoadIds };
 }
 
 export interface HiddenReadouts {

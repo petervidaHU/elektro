@@ -1354,8 +1354,7 @@
       "cableStart": "Koppints az elosztóra vagy egy kötődobozra (lila pont): onnan indul a kábel.",
       "cableEnd": "Most koppints a kábel végére: egy kötődobozra vagy egy fogyasztóra. Ha nem egy sorban vagy oszlopban van, a kábel egyszer befordul.",
       "breaker": "Koppints az elosztóra: oda kerül a kismegszakító. Minden kismegszakító egy új áramkör.",
-      "box": "Koppints egy üres mezőre a kötődoboz lerakásához. Kábelt csak kötődobozban lehet elágaztatni.",
-      "connector": "Koppints egy kötődobozra, hogy ezekre az összekötőkre cseréld a benne lévőket.",
+      "box": "Koppints egy üres mezőre a kötődoboz lerakásához, vagy egy meglévő kötődobozra a bekötéséhez. Kábelt csak kötődobozban lehet elágaztatni.",
       "erase": "Koppints egy fogyasztóra vagy kötődobozra a törléshez; a hozzá futó kábelek is törlődnek. Áramkört és kábelt a lenti listában törölhetsz.",
       "cancelStart": "Kezdőpont elvetése",
       "canvasLabel": "Az udvar alaprajza: a bolt az elosztóval, falak, ládák, fogyasztók, kötődobozok és kábelek",
@@ -1393,7 +1392,6 @@
       "unknown-breaker-option": "Ismeretlen kismegszakító.",
       "unknown-cable-option": "Ismeretlen kábel.",
       "unknown-load-option": "Ismeretlen fogyasztó.",
-      "unknown-connector-option": "Ismeretlen összekötő.",
       "unknown-circuit": "A kábel nem tartozik áramkörhöz.",
       "board-full": "Több kismegszakító van, mint ahány hely az elosztóban.",
       "inventory-exceeded": "Több fogyasztót raktál le, mint amennyit az ügyfél rendelt.",
@@ -1406,10 +1404,9 @@
       "board-cable-needs-circuit": "Egy elosztóból induló kábel nincs kismegszakítóra kötve.",
       "fed-twice": "Egy dobozhoz vagy fogyasztóhoz két betápláló kábel fut.",
       "feed-cycle": "A kötődobozok körbe táplálják egymást.",
-      "box-no-connector": "Egy kötődobozban nincs összekötő.",
-      "box-ports": "Egy kötődobozban több kábel fut össze, mint ahány pólusa az összekötőknek van.",
       "over-budget": "A terv túllépi a keretet.",
-      "cell-blocked": "Egy alkatrész épületen, falon, kerítésen vagy ládán áll."
+      "cell-blocked": "Egy alkatrész épületen, falon, kerítésen vagy ládán áll.",
+      "wire-invalid": "Egy kötődobozban olyan vezeték van bekötve, amelynek a kábele már nincs ott."
     },
     "powerOn": {
       "button": "Bekapcsolás",
@@ -1445,7 +1442,7 @@
       "expected": "A helyes érték: {{value}}",
       "worked": "Levezetés",
       "powerOn": "Bekapcsolás után",
-      "allWell": "Minden terhelés világít, egyik kismegszakító sem old ki, és a feszültségesés mindenhol a megengedett határon belül van.",
+      "allWell": "Minden fogyasztó működik és jól van bekötve, egyik kismegszakító sem old ki, és a feszültségesés mindenhol a megengedett határon belül van.",
       "mainOverloaded": "A főkapcsolón túl nagy az áram: túlterhelés miatt kioldana.",
       "circuitOverloaded": "{{circuit}}: túl nagy az áram, a kismegszakító túlterhelés miatt kioldana.",
       "loadOverLimit": "{{load}}: a feszültségesés nagyobb a megengedettnél.",
@@ -1453,7 +1450,26 @@
       "progressWrong": "A becslés beszámít ebbe a témába ({{topic}}), de nem önálló megoldásként, mert a levezetést is megkaptad. Próbáld újra, és számold végig a levezetés alapján.",
       "again": "Vissza a pályára",
       "levels": "Pályák",
-      "eyebrow": "A mai kérdés · a szerver ellenőrizte"
+      "eyebrow": "A mai kérdés · a szerver ellenőrizte",
+      "wiringFault": {
+        "short-circuit": "{{box}}: az L és az N egy összekötőben van: rövidzárlat. Zárlati áram ≈ {{current}}.",
+        "earth-fault": "{{box}}: az L és a PE egy összekötőben van: zárlat a védővezetőn át. Zárlati áram ≈ {{current}}."
+      },
+      "tripped": "Azonnal kiold: {{breakers}}.",
+      "mainBreaker": "a főkapcsoló",
+      "circuitBreaker": "a(z) {{n}}. áramkör kismegszakítója",
+      "notCleared": "Ez az áram nem éri el a kismegszakító azonnali kioldási áramát, így a zárlat nem kapcsolódik le azonnal. Veszélyes!",
+      "nPeJoined": "{{box}}: az N és a PE össze van kötve. Működik, de tilos: az elosztó után a nullavezetőt és a védővezetőt nem szabad újra összekötni (áram-védőkapcsoló esetén kioldást okozna).",
+      "loadIssue": {
+        "no-line": "{{load}}: nem kap fázist (L), nem működik.",
+        "open-neutral": "{{load}}: a fázis odaér, de nincs visszavezető (N): nem működik, mégis feszültség alatt van.",
+        "polarity": "{{load}}: az L és az N fel van cserélve. Működik, de egy kapcsoló így a nullavezetőt szakítaná meg, és a fogyasztó kikapcsolva is feszültség alatt maradna.",
+        "pe-as-neutral": "{{load}}: az áram N helyett a védővezetőn (PE) folyik vissza. Működik, de tilos.",
+        "no-pe": "{{load}}: nincs bekötve a védővezető (PE). Működik, de egy testzárlatnál a burkolata feszültség alá kerülhet.",
+        "live-casing": "{{load}}: a védővezető-csatlakozójára fázis (L) jut, a burkolata feszültség alatt van. Életveszély!",
+        "pe-on-neutral": "{{load}}: a védővezető-csatlakozója a nullavezetőre (N) van kötve, nem a PE-re. Tilos."
+      },
+      "dark": "Sötét marad: {{loads}}."
     },
     "worked": {
       "loadCurrent": "{{load}} árama",
@@ -1491,8 +1507,6 @@
       "perCell": "{{cost}} / cella",
       "breaker": "Kismegszakító {{rating}}",
       "slots": "{{used}}/{{slots}} hely",
-      "connector": "Összekötő {{ports}} pólusú",
-      "connectorCost": "{{cost}}/db · 3 db",
       "erase": "Törlés",
       "eraseDetail": "fogyasztó, doboz",
       "cost": "{{cost}} kredit"
@@ -1509,15 +1523,6 @@
       "cancel": "Mégse",
       "place": "Lerakás"
     },
-    "boxModal": {
-      "title": "Kötődoboz",
-      "explain": "Egy kötődobozba 3 összekötő kell: fázis (L), nulla (N) és védővezető (PE). Minden összekötőn legyen legalább annyi pólus, ahány kábel a dobozba fut (a betápláló kábel is számít).",
-      "connector": "Összekötők",
-      "ports": "{{ports}} pólusú",
-      "cost": "Ár: {{cost}} kredit (doboz + 3 összekötő)",
-      "cancel": "Mégse",
-      "place": "Lerakás"
-    },
     "notice": {
       "title": "Ez így nem megy",
       "ok": "Értem",
@@ -1527,7 +1532,6 @@
       "inventory-empty": "Ebből a fogyasztóból már mindet leraktad.",
       "board-full": "Az elosztóban nincs több szabad hely kismegszakítónak.",
       "breaker-needs-board": "Kismegszakítót csak az elosztóba lehet tenni: koppints az elosztóra.",
-      "connector-needs-box": "Összekötőt csak kötődobozba lehet tenni: koppints egy kötődobozra.",
       "cable-wrong-start": "Kábel csak az elosztóból vagy egy kötődobozból indulhat. Ha el akarsz ágaztatni, tegyél le előbb egy kötődobozt.",
       "cable-wrong-end": "A kábelnek egy kötődobozban vagy egy fogyasztónál kell végződnie. Kábelt nem lehet csak úgy a levegőben elvágni.",
       "already-fed": "Ide már fut egy betápláló kábel. Egy dobozba vagy fogyasztóhoz csak egy kábel érkezhet; elágazni a kötődobozból lehet.",
@@ -1560,7 +1564,7 @@
         "sizes": "Keresztmetszet: {{value}}",
         "cellLength": "Egy rácslépés: {{value}} kábel",
         "cost": "Ár: {{value}} kredit",
-        "ports": "Pólusszám: {{value}}"
+        "unlimited": "Ingyenes és korlátlan; bármennyi vezeték belefér"
       }
     },
     "part": {
@@ -1585,14 +1589,14 @@
       "junction-box": {
         "name": "Kötődoboz",
         "short": "A kábel csak itt ágazhat el.",
-        "game": "Csak itt ágaztathatod el a kábelt; egy kábel közepére nem köthetsz.",
+        "game": "Csak itt ágaztathatod el a kábelt; egy kábel közepére nem köthetsz. Koppints rá, és kösd be vezetékenként.",
         "real": "A dobozban minden ér (L, N, PE) külön összekötőbe kerül. Különböző színű erek sosem kerülnek egy összekötőbe."
       },
       "connector": {
         "name": "Összekötő",
-        "short": "Dobozonként 3: L, N és PE.",
-        "game": "Kötődobozonként három kell belőle: L, N és PE. Legyen rajta legalább annyi pólus, ahány kábel a dobozba fut.",
-        "real": "Rugós vezetékösszekötő (WAGO-típusú): minden érnek saját pólusa van. A játék ideálisnak veszi: nincs ellenállása és névleges árama."
+        "short": "Vezetékeket köt össze a kötődobozban. Ingyenes, korlátlan.",
+        "game": "Koppints egy kötődobozra, és kösd be vezetékenként: jelöld ki az ereket, majd tedd őket egy összekötőbe. Ami egy összekötőbe kerül, az össze van kötve. Hogy jól kötötted-e be, bekapcsoláskor derül ki.",
+        "real": "Rugós vezetékösszekötő (WAGO-típusú): egy összekötőbe csak azonos szerepű erek kerülhetnek (L-hez L, N-hez N, PE-hez PE). A játék ideálisnak veszi: nincs ellenállása és névleges árama, és bármennyi ér belefér."
       },
       "lamp": {
         "name": "Lámpa",
@@ -1725,6 +1729,25 @@
       "question": "A mai kérdés",
       "questionNote": "Bekapcsolás előtt kiszámolod; a helyes becslés beszámít ebbe a témába: {{topic}}.",
       "start": "Tervezés indítása"
+    },
+    "boxName": "{{n}}. kötődoboz",
+    "wiring": {
+      "title": "Kötődoboz bekötése",
+      "explain": "Jelöld ki a vezetékeket (akár több kábelből), majd tedd őket egy összekötőbe, vagy hozz létre újat. Ami egy összekötőbe kerül, az össze van kötve. Összekötőből koppintással veheted ki a vezetéket. Hogy jól kötötted-e be, bekapcsoláskor derül ki.",
+      "feeding": "betáp",
+      "toward": "→ {{target}}",
+      "box": "kötődoboz",
+      "cable": "{{n}}. kábel",
+      "wire": "{{n}}. kábel {{conductor}}",
+      "connectors": "Összekötők",
+      "noConnectors": "Még nincs összekötő: ebből a dobozból semmi nem megy tovább.",
+      "noCables": "Ide még nem fut kábel.",
+      "connector": "{{n}}. összekötő",
+      "addHere": "Ide a kijelölteket",
+      "newConnector_one": "Új összekötő a kijelöltekből ({{count}})",
+      "newConnector_other": "Új összekötő a kijelöltekből ({{count}})",
+      "remove": "{{wire}} kivétele",
+      "done": "Kész"
     }
   }
 }

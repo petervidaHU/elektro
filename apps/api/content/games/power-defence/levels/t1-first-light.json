@@ -181,18 +181,6 @@
   "junctionBox": {
     "cost": 3
   },
-  "connectorOptions": [
-    {
-      "id": "wago-3",
-      "ports": 3,
-      "cost": 1
-    },
-    {
-      "id": "wago-5",
-      "ports": 5,
-      "cost": 2
-    }
-  ],
   "budget": 80,
   "prediction": {
     "quantity": "total-current"
@@ -245,7 +233,68 @@
           6,
           9
         ],
-        "connectorOptionId": "wago-5"
+        "connectors": [
+          {
+            "wires": [
+              {
+                "cableId": "k1",
+                "conductor": "L"
+              },
+              {
+                "cableId": "k2",
+                "conductor": "L"
+              },
+              {
+                "cableId": "k3",
+                "conductor": "L"
+              },
+              {
+                "cableId": "k4",
+                "conductor": "L"
+              }
+            ]
+          },
+          {
+            "wires": [
+              {
+                "cableId": "k1",
+                "conductor": "N"
+              },
+              {
+                "cableId": "k2",
+                "conductor": "N"
+              },
+              {
+                "cableId": "k3",
+                "conductor": "N"
+              },
+              {
+                "cableId": "k4",
+                "conductor": "N"
+              }
+            ]
+          },
+          {
+            "wires": [
+              {
+                "cableId": "k1",
+                "conductor": "PE"
+              },
+              {
+                "cableId": "k2",
+                "conductor": "PE"
+              },
+              {
+                "cableId": "k3",
+                "conductor": "PE"
+              },
+              {
+                "cableId": "k4",
+                "conductor": "PE"
+              }
+            ]
+          }
+        ]
       },
       {
         "id": "x2",
@@ -253,7 +302,56 @@
           6,
           2
         ],
-        "connectorOptionId": "wago-3"
+        "connectors": [
+          {
+            "wires": [
+              {
+                "cableId": "k4",
+                "conductor": "L"
+              },
+              {
+                "cableId": "k5",
+                "conductor": "L"
+              },
+              {
+                "cableId": "k6",
+                "conductor": "L"
+              }
+            ]
+          },
+          {
+            "wires": [
+              {
+                "cableId": "k4",
+                "conductor": "N"
+              },
+              {
+                "cableId": "k5",
+                "conductor": "N"
+              },
+              {
+                "cableId": "k6",
+                "conductor": "N"
+              }
+            ]
+          },
+          {
+            "wires": [
+              {
+                "cableId": "k4",
+                "conductor": "PE"
+              },
+              {
+                "cableId": "k5",
+                "conductor": "PE"
+              },
+              {
+                "cableId": "k6",
+                "conductor": "PE"
+              }
+            ]
+          }
+        ]
       }
     ],
     "cables": [
@@ -353,7 +451,8 @@
     "Kismegszakítók pillanatkioldása (B jelleggörbe): legkésőbb 5 · In-nél (B10: 50 A; B16: 80 A; B25: 125 A) – előtöltött érték, forrás alapján ellenőrizendő",
     "Hurokimpedancia az elosztónál: 0,5 Ω (a feladat adata, nem szabványérték)",
     "Egy rácslépés 3 m kábelhossz (a feladat adata)",
-    "Kötődobozok összekötői (WAGO-típusú, 3 és 5 pólusú): a játék ideálisnak veszi őket (nincs ellenállás, nincs névleges áram) – a pólusszám és az ár a feladat adata",
+    "Kötődobozok összekötői (WAGO-típusú): a játék ideálisnak veszi őket (nincs ellenállás, nincs névleges áram), és bármennyi vezeték kerülhet egybe – játékbeli egyszerűsítés",
+    "Bekötési hibák következményei bekapcsoláskor (L–N rövidzárlat, L–PE zárlat a védővezetőn át és a zárlati áram a feladat hurokimpedanciájából, N–PE összekötés, felcserélt L–N, hiányzó vagy feszültség alá kerülő PE, N nélküli fogyasztó) – tanári ellenőrzésre vár (Q37)",
     "Valós bekötésre vonatkozó állítások az alkatrész-kártyákon és a tervezési hibaüzenetekben (Q37), pl. a hőtorony fűtőellenállásként ohmos fogyasztó – tanári ellenőrzésre vár"
   ]
 }

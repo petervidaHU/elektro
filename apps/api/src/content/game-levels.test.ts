@@ -26,7 +26,6 @@ const level = {
   crates: [],
   newParts: [],
   junctionBox: { cost: 2 },
-  connectorOptions: [{ id: "wago-3", ports: 3, cost: 1 }],
   budget: 50,
   prediction: { quantity: "load-current", optionId: "lamp-230" },
   referenceDesign: {

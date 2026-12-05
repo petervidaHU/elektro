@@ -127,21 +127,32 @@ export async function runCable(page: Page, canvas: Locator, from: [number, numbe
   await expect(modal).toBeHidden();
 }
 
-/** Places a junction box with the picked box tool, choosing its connectors in the modal. */
-export async function placeBox(page: Page, canvas: Locator, cell: [number, number], ports: number) {
+/**
+ * Wires a junction box (box tool picked, or no tool) wire by wire: each group
+ * of wires is picked and put into a new connector. `groups` lists the wires
+ * per connector, e.g. ["k1.L k2.L", "k1.N k2.N"].
+ */
+export async function wireBox(page: Page, canvas: Locator, cell: [number, number], groups: string[]) {
   await tapCell(canvas, ...cell);
-  const modal = page.getByRole("dialog", { name: hu.powerDefence.boxModal.title });
-  await modal.getByText(hu.powerDefence.boxModal.ports.replace("{{ports}}", String(ports)), { exact: true }).tap();
-  await modal.getByTestId("pd-box-place").tap();
+  const modal = page.getByRole("dialog", { name: hu.powerDefence.wiring.title });
+  for (const group of groups) {
+    for (const wire of group.split(" ")) await modal.getByTestId(`pd-wire-${wire.replace(".", "-")}`).tap();
+    await modal.getByTestId("pd-connector-new").tap();
+  }
+  await modal.getByTestId("pd-wiring-done").tap();
   await expect(modal).toBeHidden();
 }
 
+/** Every L together, every N together, every PE together. */
+export const straightThrough = (cableIds: string[]) =>
+  ["L", "N", "PE"].map((conductor) => cableIds.map((id) => `${id}.${conductor}`).join(" "));
+
 /**
  * Builds t1-first-light from the library: the ordered lamps and heat tower in
- * the corners of the yard, a breaker in the board, two junction boxes (5- and 3-port
- * connectors) and six cables.
+ * the corners of the yard, a breaker in the board, two junction boxes, six
+ * cables, then the boxes wired wire by wire (x1 straight through unless given).
  */
-export async function buildFirstLight(page: Page, canvas: Locator) {
+export async function buildFirstLight(page: Page, canvas: Locator, x1Wiring = straightThrough(["k1", "k2", "k3", "k4"])) {
   await pickPart(page, "lighting", "load-lamp-115");
   await tapCell(canvas, 1, 2);
   await tapCell(canvas, 10, 2);
@@ -153,8 +164,8 @@ export async function buildFirstLight(page: Page, canvas: Locator) {
   await tapCell(canvas, 5, 6);
 
   await pickPart(page, "wiring", "box");
-  await placeBox(page, canvas, [6, 9], 5);
-  await placeBox(page, canvas, [6, 2], 3);
+  await tapCell(canvas, 6, 9);
+  await tapCell(canvas, 6, 2);
 
   await pickPart(page, "wiring", "cable-cu-1.5");
   await runCable(page, canvas, [5, 6], [6, 9]);
@@ -163,4 +174,8 @@ export async function buildFirstLight(page: Page, canvas: Locator) {
   await runCable(page, canvas, [6, 9], [6, 2]);
   await runCable(page, canvas, [6, 2], [1, 2]);
   await runCable(page, canvas, [6, 2], [10, 2]);
+
+  await pickPart(page, "wiring", "box");
+  await wireBox(page, canvas, [6, 9], x1Wiring);
+  await wireBox(page, canvas, [6, 2], straightThrough(["k4", "k5", "k6"]));
 }

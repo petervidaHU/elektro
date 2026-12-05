@@ -14,6 +14,7 @@ import {
   type Level,
 } from "./level.js";
 import { solveCircuit } from "./circuit.js";
+import { straightThrough } from "./wiring.js";
 import { REQUIRED_TABLES } from "../../reference/required.js";
 
 /*
@@ -32,7 +33,7 @@ const design = (): Design => ({
     { id: "l1", optionId: "lamp-230", cell: [1, 3] },
     { id: "t1", optionId: "heat-tower-690", cell: [6, 3] },
   ],
-  boxes: [{ id: "x1", cell: [3, 3], connectorOptionId: "wago-3" }],
+  boxes: [{ id: "x1", cell: [3, 3], connectors: straightThrough(["k1", "k2", "k3"]) }],
   cables: [
     { id: "k1", circuitId: "c1", cableOptionId: "cu-1.5", route: [[3, 11], [3, 3]] },
     { id: "k2", cableOptionId: "cu-1.5", route: [[3, 3], [1, 3]] },
@@ -72,10 +73,6 @@ const level = (): Level => ({
   crates: [[4, 10]],
   newParts: [],
   junctionBox: { cost: 2 },
-  connectorOptions: [
-    { id: "wago-3", ports: 3, cost: 1 },
-    { id: "wago-5", ports: 5, cost: 2 },
-  ],
   budget: 100,
   prediction: { quantity: "load-voltage-drop-percent", optionId: "heat-tower-690" },
   referenceDesign: design(),
@@ -116,22 +113,25 @@ describe("buildNetwork", () => {
   it("lists placed loads no cable from the board reaches", () => {
     const partial = design();
     partial.cables = partial.cables.filter((cable) => cable.id !== "k2");
+    partial.boxes[0]!.connectors = straightThrough(["k1", "k3"]);
     expect(buildNetwork(level(), partial).unconnectedLoadIds).toEqual(["l1"]);
 
     // A box nothing feeds: what hangs on it stays dark.
     const orphan = design();
     orphan.cables = orphan.cables.filter((cable) => cable.id !== "k1");
+    orphan.boxes[0]!.connectors = straightThrough(["k2", "k3"]);
     expect(buildNetwork(level(), orphan).unconnectedLoadIds).toEqual(["l1", "t1"]);
   });
 
-  it("solves a preview despite budget and connector problems, but not a broken layout", () => {
+  it("solves a preview despite budget and wiring problems, but not a broken layout", () => {
     const poor = { ...level(), budget: 5 };
     expect(() => buildNetwork(poor, design())).toThrow();
     expect(buildNetwork(poor, design(), { preview: true }).network.circuits).toHaveLength(1);
 
-    const noConnector = design();
-    delete noConnector.boxes[0]!.connectorOptionId;
-    expect(buildNetwork(level(), noConnector, { preview: true }).unconnectedLoadIds).toEqual([]);
+    const staleWire = design();
+    staleWire.boxes[0]!.connectors[0]!.wires.push({ cableId: "k9", conductor: "L" });
+    expect(() => buildNetwork(level(), staleWire)).toThrow();
+    expect(buildNetwork(level(), staleWire, { preview: true }).unconnectedLoadIds).toEqual([]);
 
     const bad = design();
     bad.circuits[0]!.breakerOptionId = "nope";
@@ -140,9 +140,9 @@ describe("buildNetwork", () => {
 });
 
 describe("designCost", () => {
-  it("adds breakers, loads, boxes with 3 connectors (L, N, PE) and every cell of cable", () => {
-    // 10 + 0 + (2 + 3 * 1) + (8 + 2 + 3) * 1
-    expect(designCost(level(), design())).toBe(28);
+  it("adds breakers, loads, boxes and every cell of cable; connectors are free and unlimited", () => {
+    // 10 + 0 + 2 + (8 + 2 + 3) * 1
+    expect(designCost(level(), design())).toBe(25);
   });
 });
 
@@ -156,14 +156,12 @@ describe("checkDesign", () => {
     bad.circuits[0]!.breakerOptionId = "b99";
     bad.cables[0]!.cableOptionId = "al-1";
     bad.loads[0]!.optionId = "heater";
-    bad.boxes[0]!.connectorOptionId = "wago-9";
     bad.cables[0]!.circuitId = "c9";
     expect(codes(checkDesign(level(), bad))).toEqual(
       expect.arrayContaining([
         "unknown-breaker-option",
         "unknown-cable-option",
         "unknown-load-option",
-        "unknown-connector-option",
         "unknown-circuit",
       ]),
     );
@@ -195,7 +193,7 @@ describe("checkDesign", () => {
     expect(codes(checkDesign(level(), midAir))).toContain("route-wrong-start");
 
     const fromLoad = design();
-    fromLoad.boxes.push({ id: "x2", cell: [1, 5], connectorOptionId: "wago-3" });
+    fromLoad.boxes.push({ id: "x2", cell: [1, 5], connectors: [] });
     fromLoad.cables.push({ id: "k4", cableOptionId: "cu-1.5", route: [[1, 3], [1, 5]] });
     expect(codes(checkDesign(level(), fromLoad))).toContain("route-wrong-start");
   });
@@ -224,7 +222,7 @@ describe("checkDesign", () => {
 
   it("rejects boxes that feed each other in a loop", () => {
     const loop = design();
-    loop.boxes.push({ id: "x2", cell: [3, 6], connectorOptionId: "wago-3" });
+    loop.boxes.push({ id: "x2", cell: [3, 6], connectors: [] });
     loop.cables = [
       { id: "k5", cableOptionId: "cu-1.5", route: [[3, 3], [3, 6]] },
       { id: "k6", cableOptionId: "cu-1.5", route: [[3, 6], [4, 6], [4, 3], [3, 3]] },
@@ -235,7 +233,7 @@ describe("checkDesign", () => {
   it("rejects parts off the grid, on the board or on top of each other", () => {
     const stacked = design();
     stacked.loads[0]!.cell = [3, 3];
-    stacked.boxes.push({ id: "x2", cell: [3, 11] });
+    stacked.boxes.push({ id: "x2", cell: [3, 11], connectors: [] });
     stacked.loads[1]!.cell = [9, 3];
     const found = codes(checkDesign(level(), stacked));
     expect(found).toContain("cell-off-grid");
@@ -254,18 +252,26 @@ describe("checkDesign", () => {
     expect(codes(checkDesign(level(), crowded))).toContain("board-full");
   });
 
-  it("a junction box needs connectors with a port for every cable in it", () => {
+  it("a box may be left unwired: the consequence shows at power-on, not as a design issue", () => {
     const empty = design();
-    delete empty.boxes[0]!.connectorOptionId;
-    expect(codes(checkDesign(level(), empty))).toContain("box-no-connector");
+    empty.boxes[0]!.connectors = [];
+    expect(checkDesign(level(), empty)).toEqual([]);
+  });
 
+  it("a connector takes any number of wires, but only wires of cables in its box, each once", () => {
     const busy = design();
-    busy.boxes.push({ id: "x2", cell: [3, 1] });
+    busy.boxes.push({ id: "x2", cell: [3, 1], connectors: [] });
     busy.cables.push({ id: "k4", cableOptionId: "cu-1.5", route: [[3, 3], [3, 1]] });
-    // 4 cables in x1, but a 3-port connector
-    expect(codes(checkDesign(level(), busy))).toContain("box-ports");
-    busy.boxes[0]!.connectorOptionId = "wago-5";
-    expect(codes(checkDesign(level(), busy))).not.toContain("box-ports");
+    busy.boxes[0]!.connectors = straightThrough(["k1", "k2", "k3", "k4"]);
+    expect(checkDesign(level(), busy)).toEqual([]);
+
+    const foreign = design();
+    foreign.boxes[0]!.connectors[0]!.wires.push({ cableId: "k9", conductor: "L" });
+    expect(checkDesign(level(), foreign)).toEqual([{ code: "wire-invalid", id: "x1" }]);
+
+    const twice = design();
+    twice.boxes[0]!.connectors[1]!.wires.push({ cableId: "k1", conductor: "L" });
+    expect(checkDesign(level(), twice)).toEqual([{ code: "wire-invalid", id: "x1" }]);
   });
 
   it("keeps loads and boxes off the store, walls, fences and crates; cables may cross them", () => {
@@ -431,7 +437,22 @@ describe("checkLevel", () => {
 
     const unlit = level();
     unlit.referenceDesign.cables = unlit.referenceDesign.cables.filter((cable) => cable.id !== "k3");
+    unlit.referenceDesign.boxes[0]!.connectors = straightThrough(["k1", "k2"]);
     expect(codes(checkLevel(unlit))).toContain("reference-design-fails");
+  });
+
+  it("the reference design is wired correctly: no fault, every load lit, nothing to report", () => {
+    const swapped = level();
+    swapped.referenceDesign.boxes[0]!.connectors = [
+      { wires: [{ cableId: "k1", conductor: "L" }, { cableId: "k2", conductor: "N" }, { cableId: "k3", conductor: "L" }] },
+      { wires: [{ cableId: "k1", conductor: "N" }, { cableId: "k2", conductor: "L" }, { cableId: "k3", conductor: "N" }] },
+      { wires: [{ cableId: "k1", conductor: "PE" }, { cableId: "k2", conductor: "PE" }, { cableId: "k3", conductor: "PE" }] },
+    ];
+    expect(checkLevel(swapped)).toContainEqual({ code: "reference-design-fails", detail: "wiring: l1 polarity" });
+
+    const unwired = level();
+    unwired.referenceDesign.boxes[0]!.connectors = [];
+    expect(checkLevel(unwired)).toContainEqual({ code: "reference-design-fails", detail: "wiring: l1 no-line, no-pe" });
   });
 });
 

@@ -5,7 +5,7 @@ See the plan's Decisions (Q27); the buildable plan is §7.
 
 > **Standalone, not part of the roadmap** (decided 2026-12-03). This document is
 > self-contained: the game's milestones (PD-M1, PD-M2), tasks and open questions
-> (Q28–Q37) are tracked here only, not in `ROADMAP.md` or the plan's §4/§5. The
+> (Q28–Q39) are tracked here only, not in `ROADMAP.md` or the plan's §4/§5. The
 > game does not block and does not wait for the roadmap milestones; only PD8
 > (dawn) needs the measurement simulator. All app-wide rules (`CLAUDE.md`:
 > electrical correctness, reference-data process, i18n, touch-only, roles) still
@@ -305,17 +305,31 @@ Decided with the user on 2026-12-04 (Q33), after playing the slice:
 - **Parts library.** A tray above the map with every part the level offers:
   loads (with how many are left), cables (per cross-section), breakers (placed
   into the board, which has a fixed number of slots: one slot per circuit),
-  junction boxes and connectors (WAGO-type, 3- or 5-port; port counts and
-  prices are level data), and a delete tool. Pick a part, then tap the map.
+  junction boxes and a delete tool. Pick a part, then tap the map. Connectors
+  are not in the library: they are free and unlimited (Q39).
 - **Realistic wiring rule.** A cable starts at the board (on a circuit) or at a
   junction box, and ends at a junction box or a load. Branches are made only
-  in junction boxes. A box needs connectors for L, N and PE (3 pieces of the
-  chosen type), and each connector needs at least as many ports as there are
-  cables in the box. Connectors are modelled as ideal (no resistance, no rated
+  in junction boxes.
+- **Boxes are wired wire by wire (Q39).** Tapping a box (no tool, or the box
+  tool) opens its wiring: every cable in the box with its L, N and PE wires.
+  The player picks wires, then puts them into an existing connector or a new
+  one; a tap takes a wire out again. A new box is empty, so nothing passes on
+  until it is wired. Connectors (WAGO-type) are free, unlimited and take any
+  number of wires; they are modelled as ideal (no resistance, no rated
   current) until a verified source for their data exists.
+- **Wrong wiring is not refused or flagged while building (Q39).** Its
+  consequence shows at power-on (`wiring.ts`, results screen): L and N in one
+  connector is a short circuit, L and PE a fault through the protective
+  conductor, both at the far end of the feeding cable, with the fault current
+  and the breakers it trips instantly from the solver (or "not cleared"); N
+  and PE joined, swapped L and N, current returning through PE, a missing or
+  live PE, and a load with L but no way back are reported per load; loads the
+  wiring does not feed stay dark and draw nothing. The prediction is still
+  checked on the design as planned. The reference design of a level must be
+  wired without any of these.
 - **Modals** (full-screen on phones) for every extra step, user input,
   validation and question: the settings after laying a cable (circuit,
-  cross-section), the connector choice when placing a box, the prediction
+  cross-section), the box wiring, the prediction
   question, and a notice when a tap is not allowed. Live design problems stay
   in the readout.
 - **Prediction target** for a load quantity names a load *option* that the
@@ -374,8 +388,8 @@ they do on a real job.**
 **Wiring rules the game enforces.** A forbidden step is refused; a design that
 breaks a rule is flagged as a design error.
 - Branching is allowed only in junction boxes (§7.4a).
-- Each conductor (L, N, PE) has its own connector, with enough ports for the
-  cables in the box.
+- A connector joins only wires of the same role (L with L, N with N, PE with
+  PE); a wrong join is the player's to make and shows at power-on (Q39).
 - A switch is placed in L. A switch wired into N is refused, because the lamp
   would go dark but stay live.
 - PE is never switched or interrupted, by a switch or an MCB.
@@ -516,3 +530,4 @@ data and the simulator.
 | Q36 | Turret and zombie roster, and the order parts unlock by level | **Open:** proposal in §7.4b, implemented as such in `parts.ts` (PD3c) so the library can show locked parts; to confirm before PD6 level content |
 | Q37 | Who checks the real-world statements in part descriptions, event-log texts and design-error messages? | **Open:** default proposal: the same `verify` process as job-spec values (Q32); a teacher checks each statement before students see it. Applied in PD3c: `t1-first-light` lists the part-card and design-error statements in its `verify` array, so the level stays unreviewed until a teacher checks them |
 | Q38 | Map size, store position and required zones | **Decided 2026-12-05:** the store stands in the centre of a bigger, 12 × 12 yard (zombies come from every side); `t1-first-light` was laid out again for it. **Zones are removed** (level format, readiness, map): the player decides where lamps and turrets go, as in a base-defence game; power-on only needs the order placed and connected. The PD3b/PD3c notes below that mention zones describe the state before this decision |
+| Q39 | Connectors and junction-box wiring | **Decided 2026-12-05:** no 3-/5-port connector parts and no connectors in the library: connectors are free, unlimited and of any size. Tapping a junction box opens its wiring, where the player joins the cables' L, N and PE wires by hand (pick wires, then a connector or a new one). Wrong joins are allowed and not flagged while building; the consequence shows at power-on (short circuit and trips, faults through PE, N–PE joined, swapped L/N, missing or live PE, dark loads). The statements behind those messages are in the level's `verify` list (Q37) |

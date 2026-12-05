@@ -43,7 +43,7 @@ export function partData(level: Level, partId: string, locale: Locale, t: TFunct
     case "junction-box":
       return [t("powerDefence.partCard.data.cost", { value: level.junctionBox.cost })];
     case "connector":
-      return [t("powerDefence.partCard.data.ports", { value: list(level.connectorOptions.map((o) => String(o.ports))) })];
+      return [t("powerDefence.partCard.data.unlimited")];
     default:
       return [];
   }

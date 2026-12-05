@@ -11,7 +11,6 @@ export type Tool =
   | { kind: "cable"; cableOptionId: string }
   | { kind: "breaker"; breakerOptionId: string }
   | { kind: "box" }
-  | { kind: "connector"; connectorOptionId: string }
   | { kind: "erase" };
 
 export const toolKey = (tool: Tool): string => {
@@ -22,8 +21,6 @@ export const toolKey = (tool: Tool): string => {
       return `cable-${tool.cableOptionId}`;
     case "breaker":
       return `breaker-${tool.breakerOptionId}`;
-    case "connector":
-      return `connector-${tool.connectorOptionId}`;
     default:
       return tool.kind;
   }
@@ -40,8 +37,6 @@ export function toolPart(level: powerDefence.PlayableLevel, tool: Tool): string 
       return "mcb";
     case "box":
       return "junction-box";
-    case "connector":
-      return "connector";
     case "erase":
       return null;
   }
@@ -123,16 +118,6 @@ export function PartsLibrary(props: {
         detail: credits(level.junctionBox.cost),
         state: "available",
       },
-      ...level.connectorOptions.map(
-        (option): Tile => ({
-          key: toolKey({ kind: "connector", connectorOptionId: option.id }),
-          partId: "connector",
-          tool: { kind: "connector", connectorOptionId: option.id },
-          label: t("powerDefence.library.connector", { ports: option.ports }),
-          detail: t("powerDefence.library.connectorCost", { cost: option.cost }),
-          state: "available",
-        }),
-      ),
     ],
     lighting: [],
     turrets: [],

@@ -80,7 +80,13 @@ export default function PowerDefenceRun() {
   const target = "loadId" in result && result.loadId ? nameOf(result.loadId) : "";
   const own = user?.id === run.userId;
   const { powerOn } = result;
-  const allWell = !powerOn.mainOverloaded && powerOn.overloadedCircuitIds.length === 0 && powerOn.loadsOverLimit.length === 0;
+  const wiring = powerOn.wiring;
+  const wiringWell =
+    !wiring ||
+    (wiring.faults.length === 0 && wiring.nPeJoinedBoxIds.length === 0 && wiring.loadIssues.length === 0 && wiring.darkLoadIds.length === 0);
+  const allWell =
+    !powerOn.mainOverloaded && powerOn.overloadedCircuitIds.length === 0 && powerOn.loadsOverLimit.length === 0 && wiringWell;
+  const boxName = (boxId: string) => t("powerDefence.boxName", { n: run.design.boxes.findIndex((box) => box.id === boxId) + 1 });
 
   return (
     <GameScreen testId="pd-results">
@@ -151,6 +157,38 @@ export default function PowerDefenceRun() {
               {powerOn.loadsOverLimit.map((id) => (
                 <List.Item key={id}>{t("powerDefence.results.loadOverLimit", { load: nameOf(id) })}</List.Item>
               ))}
+              {wiring?.faults.map((fault) => {
+                const breakers = [
+                  ...(fault.mainTripped ? [t("powerDefence.results.mainBreaker")] : []),
+                  ...fault.trippedCircuitIds.map((id) => t("powerDefence.results.circuitBreaker", { n: circuitNo(id) })),
+                ];
+                return (
+                  <List.Item key={`${fault.boxId}-${fault.kind}`} data-testid="pd-wiring-fault">
+                    {t(`powerDefence.results.wiringFault.${fault.kind}`, {
+                      box: boxName(fault.boxId),
+                      current: formatQuantity(fault.shortCircuitCurrent_A, "A", locale, PRECISION),
+                    })}{" "}
+                    {breakers.length > 0
+                      ? t("powerDefence.results.tripped", { breakers: breakers.join(", ") })
+                      : t("powerDefence.results.notCleared")}
+                  </List.Item>
+                );
+              })}
+              {wiring?.nPeJoinedBoxIds.map((id) => (
+                <List.Item key={`npe-${id}`}>{t("powerDefence.results.nPeJoined", { box: boxName(id) })}</List.Item>
+              ))}
+              {wiring?.loadIssues.flatMap(({ loadId, issues }) =>
+                issues.map((issue) => (
+                  <List.Item key={`${loadId}-${issue}`} data-testid="pd-load-issue">
+                    {t(`powerDefence.results.loadIssue.${issue}`, { load: nameOf(loadId) })}
+                  </List.Item>
+                )),
+              )}
+              {wiring && wiring.darkLoadIds.length > 0 && (
+                <List.Item data-testid="pd-dark-loads">
+                  {t("powerDefence.results.dark", { loads: wiring.darkLoadIds.map(nameOf).join(", ") })}
+                </List.Item>
+              )}
             </List>
           )}
         </Stack>
