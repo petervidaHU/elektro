@@ -46,7 +46,7 @@ test("PD3c: briefing, new-part cards, then a build from the parts library by tou
   await notice.getByRole("button", { name: hu.powerDefence.notice.ok }).tap();
   await expect(notice).toBeHidden();
   await pickPart(page, "lighting", "load-lamp-115");
-  await tapCell(canvas, 7, 10);
+  await tapCell(canvas, 8, 5);
   await expect(notice).toContainText(hu.powerDefence.notice["cell-blocked"]);
   await notice.getByRole("button", { name: hu.powerDefence.notice.ok }).tap();
   await page.getByTestId("pd-part-load-lamp-115").tap();
@@ -61,12 +61,12 @@ test("PD3c: briefing, new-part cards, then a build from the parts library by tou
   // 115 W at 230 V is 0,5 A; the total stays hidden: it is the level's prediction.
   await expect(readout.getByTestId("pd-load-l1")).toContainText("0,5");
   await expect(readout).toContainText(hu.powerDefence.readout.total.replace("{{current}}", "?"));
-  // breaker 10 + boxes (3 + 3 * 2) + (3 + 3 * 1) + 20 cells of 1,5 mm²
-  await expect(page.getByTestId("pd-budget")).toContainText("45 / 80");
+  // breaker 10 + boxes (3 + 3 * 2) + (3 + 3 * 1) + 29 cells of 1,5 mm²
+  await expect(page.getByTestId("pd-budget")).toContainText("54 / 80");
   await expect(page.getByTestId("pd-inspector")).toContainText(hu.powerDefence.powerOn.ready);
   await expect(page.getByTestId("pd-power-on")).toBeEnabled();
 
   // A cable can be thickened from the panel; the cost follows.
   await page.getByTestId("pd-cable-k1").getByText("2,5 mm²").tap();
-  await expect(page.getByTestId("pd-budget")).toContainText("49 / 80");
+  await expect(page.getByTestId("pd-budget")).toContainText("58 / 80");
 });

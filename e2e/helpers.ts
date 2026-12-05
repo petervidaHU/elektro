@@ -80,10 +80,22 @@ export async function solveTask(page: Page) {
   }
 }
 
-/** Taps the centre of a grid cell of the power-defence canvas. */
+/**
+ * Taps the centre of a grid cell of the power-defence canvas. The map can be
+ * wider than a phone (it scrolls sideways), so the cell's column is scrolled into view first.
+ */
 export async function tapCell(canvas: Locator, x: number, y: number) {
   const size = Number(await canvas.getAttribute("data-cell-size"));
-  await canvas.tap({ position: { x: x * size + size / 2, y: y * size + size / 2 } });
+  const position = { x: x * size + size / 2, y: y * size + size / 2 };
+  await canvas.evaluate((element, left) => {
+    for (let node = element.parentElement; node; node = node.parentElement) {
+      if (node.scrollWidth > node.clientWidth) {
+        node.scrollLeft = left - node.clientWidth / 2;
+        break;
+      }
+    }
+  }, position.x);
+  await canvas.tap({ position });
 }
 
 /** Picks a part in the power-defence library: its category chip, then its tile (tapping it again puts it back). */
@@ -132,23 +144,23 @@ export async function placeBox(page: Page, canvas: Locator, cell: [number, numbe
 export async function buildFirstLight(page: Page, canvas: Locator) {
   await pickPart(page, "lighting", "load-lamp-115");
   await tapCell(canvas, 1, 2);
-  await tapCell(canvas, 6, 2);
-  await tapCell(canvas, 0, 7);
+  await tapCell(canvas, 10, 2);
+  await tapCell(canvas, 1, 9);
   await pickPart(page, "turrets", "load-heat-tower-690");
-  await tapCell(canvas, 6, 7);
+  await tapCell(canvas, 10, 9);
 
   await pickPart(page, "distribution", "breaker-b10");
-  await tapCell(canvas, 3, 11);
+  await tapCell(canvas, 5, 6);
 
   await pickPart(page, "wiring", "box");
-  await placeBox(page, canvas, [3, 7], 5);
-  await placeBox(page, canvas, [3, 2], 3);
+  await placeBox(page, canvas, [6, 9], 5);
+  await placeBox(page, canvas, [6, 2], 3);
 
   await pickPart(page, "wiring", "cable-cu-1.5");
-  await runCable(page, canvas, [3, 11], [3, 7]);
-  await runCable(page, canvas, [3, 7], [0, 7]);
-  await runCable(page, canvas, [3, 7], [6, 7]);
-  await runCable(page, canvas, [3, 7], [3, 2]);
-  await runCable(page, canvas, [3, 2], [1, 2]);
-  await runCable(page, canvas, [3, 2], [6, 2]);
+  await runCable(page, canvas, [5, 6], [6, 9]);
+  await runCable(page, canvas, [6, 9], [1, 9]);
+  await runCable(page, canvas, [6, 9], [10, 9]);
+  await runCable(page, canvas, [6, 9], [6, 2]);
+  await runCable(page, canvas, [6, 2], [1, 2]);
+  await runCable(page, canvas, [6, 2], [10, 2]);
 }

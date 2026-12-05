@@ -345,7 +345,7 @@ export function PowerDefenceCanvas(props: PowerDefenceCanvasProps) {
               tag(
                 zone.id,
                 zone.from,
-                zone.kind === "light" ? labels.light : labels.defend,
+                `${zone.kind === "light" ? labels.light : labels.defend}${zone.covered ? " ✓" : ""}`,
                 zone.kind === "light" ? GAME.light : GAME.live,
               ),
             )}

@@ -7,14 +7,14 @@
   ],
   "requiresTables": [],
   "grid": {
-    "width": 8,
+    "width": 12,
     "height": 12,
     "cellLength_m": 3
   },
   "board": {
     "cell": [
-      3,
-      11
+      5,
+      6
     ],
     "slots": 2
   },
@@ -92,43 +92,43 @@
       ],
       "to": [
         2,
-        3
+        2
       ]
     },
     {
       "id": "north-east",
       "kind": "light",
       "from": [
-        5,
+        9,
         0
       ],
       "to": [
-        7,
-        3
+        11,
+        2
       ]
     },
     {
-      "id": "west",
+      "id": "south-west",
       "kind": "light",
       "from": [
         0,
-        6
+        9
       ],
       "to": [
-        1,
-        8
+        2,
+        11
       ]
     },
     {
       "id": "gate",
       "kind": "defend",
       "from": [
-        5,
-        6
+        9,
+        9
       ],
       "to": [
-        7,
-        8
+        11,
+        11
       ]
     }
   ],
@@ -137,12 +137,12 @@
       "id": "store",
       "kind": "store",
       "from": [
-        2,
-        10
+        4,
+        5
       ],
       "to": [
-        5,
-        11
+        7,
+        6
       ]
     },
     {
@@ -150,62 +150,74 @@
       "kind": "wall",
       "from": [
         0,
-        9
+        5
       ],
       "to": [
-        1,
-        9
+        0,
+        6
       ]
     },
     {
       "id": "wall-east",
       "kind": "wall",
       "from": [
-        6,
-        9
+        11,
+        5
       ],
       "to": [
-        7,
-        9
+        11,
+        6
       ]
     },
     {
       "id": "fence-north",
       "kind": "fence",
       "from": [
-        3,
+        5,
         0
       ],
       "to": [
-        4,
+        6,
         0
+      ]
+    },
+    {
+      "id": "fence-south",
+      "kind": "fence",
+      "from": [
+        5,
+        11
+      ],
+      "to": [
+        6,
+        11
       ]
     }
   ],
   "crates": [
     [
-      5,
-      10
+      3,
+      5
+    ],
+    [
+      3,
+      6
+    ],
+    [
+      8,
+      5
+    ],
+    [
+      8,
+      6
     ],
     [
       4,
-      11
-    ],
-    [
-      5,
-      11
-    ],
-    [
-      6,
-      11
+      7
     ],
     [
       7,
-      11
-    ],
-    [
-      7,
-      10
+      7
     ]
   ],
   "newParts": [
@@ -255,7 +267,7 @@
         "id": "l2",
         "optionId": "lamp-115",
         "cell": [
-          6,
+          10,
           2
         ]
       },
@@ -263,16 +275,16 @@
         "id": "l3",
         "optionId": "lamp-115",
         "cell": [
-          0,
-          7
+          1,
+          9
         ]
       },
       {
         "id": "t1",
         "optionId": "heat-tower-690",
         "cell": [
-          6,
-          7
+          10,
+          9
         ]
       }
     ],
@@ -280,15 +292,15 @@
       {
         "id": "x1",
         "cell": [
-          3,
-          7
+          6,
+          9
         ],
         "connectorOptionId": "wago-5"
       },
       {
         "id": "x2",
         "cell": [
-          3,
+          6,
           2
         ],
         "connectorOptionId": "wago-3"
@@ -301,12 +313,16 @@
         "cableOptionId": "cu-1.5",
         "route": [
           [
-            3,
-            11
+            5,
+            6
           ],
           [
-            3,
-            7
+            6,
+            6
+          ],
+          [
+            6,
+            9
           ]
         ]
       },
@@ -315,12 +331,12 @@
         "cableOptionId": "cu-1.5",
         "route": [
           [
-            3,
-            7
+            6,
+            9
           ],
           [
-            0,
-            7
+            1,
+            9
           ]
         ]
       },
@@ -329,12 +345,12 @@
         "cableOptionId": "cu-1.5",
         "route": [
           [
-            3,
-            7
+            6,
+            9
           ],
           [
-            6,
-            7
+            10,
+            9
           ]
         ]
       },
@@ -343,11 +359,11 @@
         "cableOptionId": "cu-1.5",
         "route": [
           [
-            3,
-            7
+            6,
+            9
           ],
           [
-            3,
+            6,
             2
           ]
         ]
@@ -357,7 +373,7 @@
         "cableOptionId": "cu-1.5",
         "route": [
           [
-            3,
+            6,
             2
           ],
           [
@@ -371,11 +387,11 @@
         "cableOptionId": "cu-1.5",
         "route": [
           [
-            3,
+            6,
             2
           ],
           [
-            6,
+            10,
             2
           ]
         ]

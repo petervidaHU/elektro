@@ -163,6 +163,9 @@ export default function PowerDefenceBriefing() {
             <Text size="xs" c="dimmed" ff="monospace">
               {t("powerDefence.briefing.preview")}
             </Text>
+            <Text size="xs" c="dimmed">
+              {t("powerDefence.build.zones")}
+            </Text>
           </Stack>
         </SimpleGrid>
 

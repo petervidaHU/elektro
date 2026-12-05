@@ -167,7 +167,9 @@ apps/web   routes/game-run.tsx   PD5  results screen (verdict, worked calculatio
 - **Rendering stays dumb:** PixiJS draws the state `sim.ts` returns and turns taps
   into events. It is loaded with a dynamic `import()` inside the client-only
   game component, so SSR and every other route stay Pixi-free.
-- **Grid and touch:** portrait 8 × 12 grid with ≥ 44 px cells; tap a component
+- **Grid and touch:** a 12 × 12 yard with the store in the centre (Q38;
+  was a portrait 8 × 12 grid) and ≥ 44 px cells; on a phone the map scrolls
+  sideways (swipe, `touch-action: manipulation`). Tap a component
   in the Mantine tray, tap a cell to place; tap a cell, tap another to run a
   cable; cable size and device rating are chosen in a Mantine bottom sheet, not
   on the canvas. No drag, pinch or long-press is required.
@@ -512,3 +514,4 @@ data and the simulator.
 | Q35 | Which screen size does the game design target first? | **Decided 2026-12-04:** desktop first for the design work. The app-wide touch-only rule still applies: every learning interaction must also work on a phone with touch only (`CLAUDE.md`). **Also decided 2026-12-04:** the game screens (level list, briefing, build, modals, results) use a dark scheme in the board palette; the app shell and the rest of the app stay light |
 | Q36 | Turret and zombie roster, and the order parts unlock by level | **Open:** proposal in §7.4b, implemented as such in `parts.ts` (PD3c) so the library can show locked parts; to confirm before PD6 level content |
 | Q37 | Who checks the real-world statements in part descriptions, event-log texts and design-error messages? | **Open:** default proposal: the same `verify` process as job-spec values (Q32); a teacher checks each statement before students see it. Applied in PD3c: `t1-first-light` lists the part-card and design-error statements in its `verify` array, so the level stays unreviewed until a teacher checks them |
+| Q38 | Map size, store position and zone labels | **Decided 2026-12-05:** the store stands in the centre of a bigger, 12 × 12 yard (zombies come from every side); `t1-first-light` was laid out again for it. Zone labels say what the zone needs ("IDE LÁMPA KELL", "IDE TORONY KELL", ✓ once covered), and a legend under the map explains the frames, because "világítandó / védendő" was not understood |

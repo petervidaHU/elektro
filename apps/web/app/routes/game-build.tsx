@@ -323,6 +323,9 @@ export default function PowerDefenceBuild() {
         <Text size="sm" c="dimmed">
           {t("powerDefence.build.legend", { length: formatQuantity(level.grid.cellLength_m, "m", locale) })}
         </Text>
+        <Text size="sm" c="dimmed">
+          {t("powerDefence.build.zones")}
+        </Text>
         {start && !shown && (
           <Button variant="default" onClick={() => setStart(null)}>
             {t("powerDefence.build.cancelStart")}

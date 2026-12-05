@@ -1360,6 +1360,7 @@
       "cancelStart": "Kezdőpont elvetése",
       "canvasLabel": "Az udvar alaprajza: a bolt az elosztóval, falak, ládák, zónák, fogyasztók, kötődobozok és kábelek",
       "legend": "Egy rácslépés {{length}} kábel. A kábel átvezethető falon és ládán, de alkatrész nem kerülhet rájuk.",
+      "zones": "Szaggatott keret: feladat. Sárga keretbe legalább egy lámpát tegyél, türkiz keretbe egy tornyot. Ha teljesült, a keret folytonos lesz.",
       "title": "Tervezés",
       "eyebrow": "Nappal · tervezés · {{tier}}. szint",
       "budgetStock": "Keret · készlet",
@@ -1539,8 +1540,8 @@
     "eyebrow": "Gyakorló játék · villanybolt",
     "map": {
       "store": "VILLANYBOLT",
-      "light": "VILÁGÍTANDÓ",
-      "defend": "VÉDENDŐ"
+      "light": "IDE LÁMPA KELL",
+      "defend": "IDE TORONY KELL"
     },
     "inspector": {
       "title": "Tervezési hibák"
