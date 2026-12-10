@@ -505,16 +505,19 @@ export const circuitBreakerId = (circuitId: string) => `${circuitId}:mcb`;
  * Turns a design into the solver's network: every circuit's cables from the
  * board, then on through junction boxes. A load is connected at the far end of
  * the run that ends on its cell; placed loads the board does not reach are
- * listed in `unconnectedLoadIds`. Throws if `checkDesign` reports an issue;
- * with `preview`, issues that only block power-on (budget, stale wires) are
- * allowed, so the live readout keeps working.
+ * listed in `unconnectedLoadIds`. Throws if `checkDesign` reports an issue
+ * other than the budget; with `preview`, stale wires are allowed too, so the
+ * live readout keeps working.
  */
 export function buildNetwork(
   level: PlayableLevel,
   design: Design,
   options: { preview?: boolean } = {},
 ): { network: Network; unconnectedLoadIds: string[] } {
-  const issues = checkDesign(level, design).filter((issue) => !(options.preview && PREVIEW_ALLOWED.has(issue.code)));
+  // Money is not electrical: the budget (or a campaign's wallet) is checked by readiness, never here.
+  const issues = checkDesign(level, design).filter(
+    (issue) => issue.code !== "over-budget" && !(options.preview && PREVIEW_ALLOWED.has(issue.code)),
+  );
   if (issues.length > 0) throw new CalculationInputError(`design: ${issues.map((i) => i.code).join(", ")}`);
 
   const connected = new Set<string>();

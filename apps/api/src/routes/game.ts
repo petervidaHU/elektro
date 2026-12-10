@@ -2,7 +2,7 @@ import type { FastifyPluginAsync } from "fastify";
 import { z } from "zod";
 import { ERROR_CODES, hasAtLeastRole, powerDefence, randomSeed, type ListedTableState } from "@elektro/shared";
 import { HttpError, notFound, parseBody } from "../lib/http-error.js";
-import type { GameRunRepository } from "../game/repository.js";
+import type { CampaignRecord, GameRunRepository } from "../game/repository.js";
 
 export interface GameRouteOptions extends Record<string, unknown> {
   /** The valid level files (`content/games/power-defence/levels`). */
@@ -22,7 +22,26 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const runBody = z.object({
   levelId: z.string().min(1).max(60),
   design: powerDefence.designSchema,
+  /** The campaign this power-on belongs to (PD10c); without it the level's first night is played alone. */
+  campaignId: z.string().max(60).optional(),
 });
+
+const campaignBody = z.object({ levelId: z.string().min(1).max(60) });
+const campaignParams = z.object({ campaignId: z.string() });
+
+/** What the client sees of a campaign: the server owns the wallet (§7.4c). */
+function campaignView(level: powerDefence.Level | undefined, campaign: CampaignRecord) {
+  return {
+    id: campaign.id,
+    levelId: campaign.levelId,
+    status: campaign.status,
+    night: campaign.day.night,
+    nightCount: level?.nights.length ?? 0,
+    wallet: campaign.day.wallet,
+    damagedCableIds: campaign.day.damagedCableIds,
+    retries: campaign.retries,
+  };
+}
 
 /** At dawn the client sends its taps, never an outcome (PD4). */
 const nightBody = z.object({ actions: powerDefence.nightLogSchema });
@@ -75,10 +94,48 @@ export const gameRoutes: FastifyPluginAsync<GameRouteOptions> = async (app, opti
     reply.header("cache-control", "no-store");
 
     const found = await playable(levelId, staff);
+    const active = await options.runs.findActiveCampaign(user.id, found.level.id);
     return {
       level: powerDefence.playableLevel(found.level),
       locked: found.locked,
       unreviewed: powerDefence.isUnreviewedLevel(found.level),
+      /** The player's campaign on this level to continue, if any (PD10c). */
+      activeCampaignId: active?.id ?? null,
+    };
+  });
+
+  /**
+   * Starts a campaign (§7.4c, PD10c): night 1 with the start budget. The
+   * player's active campaign on the same level is abandoned (restart).
+   */
+  app.post("/game/campaigns", async (request) => {
+    const user = app.requireUser(request);
+    const staff = hasAtLeastRole(user.role, "teacher");
+    const { levelId } = parseBody(campaignBody, request.body);
+    const { level } = await playable(levelId, staff);
+    if (level.nights.length === 0) throw new HttpError(409, ERROR_CODES.GAME_NO_NIGHT);
+    const campaign = await options.runs.createCampaign({
+      userId: user.id,
+      levelId: level.id,
+      topicId: level.topics[0]!,
+      day: powerDefence.startCampaign(level, level.economy),
+    });
+    return { campaign: campaignView(level, campaign) };
+  });
+
+  /** A campaign with its morning: the player's own, or any student's for teachers. */
+  app.get("/game/campaigns/:campaignId", async (request, reply) => {
+    const user = app.requireUser(request);
+    const { campaignId } = parseBody(campaignParams, request.params);
+    reply.header("cache-control", "no-store");
+    const campaign = UUID.test(campaignId) ? await options.runs.findCampaign(campaignId) : null;
+    if (!campaign || (campaign.userId !== user.id && !hasAtLeastRole(user.role, "teacher"))) throw notFound();
+    const level = options.levels().find((item) => item.id === campaign.levelId);
+    return {
+      campaign: campaignView(level, campaign),
+      /** The design switched on last night and the crates left: the day's starting point. */
+      day: { owned: campaign.day.owned, crates: campaign.day.crates },
+      level: level ? powerDefence.playableLevel(level) : null,
     };
   });
 
@@ -92,6 +149,35 @@ export const gameRoutes: FastifyPluginAsync<GameRouteOptions> = async (app, opti
     const staff = hasAtLeastRole(user.role, "teacher");
     const body = parseBody(runBody, request.body);
     const { level } = await playable(body.levelId, staff);
+
+    if (body.campaignId !== undefined) {
+      // A campaign day (PD10c): paid from the server's wallet, not the start budget.
+      const campaign = UUID.test(body.campaignId) ? await options.runs.findCampaign(body.campaignId) : null;
+      if (!campaign || campaign.userId !== user.id || campaign.levelId !== level.id) throw notFound();
+      if (campaign.status !== "active") throw new HttpError(409, ERROR_CODES.GAME_CAMPAIGN_DONE);
+      const readiness = powerDefence.designReadiness(level, body.design);
+      const blocking = readiness.issues.filter((issue) => issue.code !== "over-budget");
+      if (blocking.length > 0 || readiness.unconnectedLoadIds.length > 0 || readiness.noLoads) {
+        throw new HttpError(400, ERROR_CODES.GAME_DESIGN_NOT_READY);
+      }
+      if (powerDefence.damagedCableIssues(campaign.day, body.design).length > 0) {
+        throw new HttpError(400, ERROR_CODES.GAME_CABLE_DAMAGED);
+      }
+      if (powerDefence.dayCost(level, level.economy, campaign.day, body.design).net > campaign.day.wallet) {
+        throw new HttpError(400, ERROR_CODES.GAME_OVER_BUDGET);
+      }
+      const run = await options.runs.saveRun({
+        userId: user.id,
+        levelId: level.id,
+        topicId: level.topics[0]!,
+        design: body.design,
+        result: { powerOn: powerDefence.powerOnSummary(level, body.design) },
+        seed: randomSeed(),
+        campaignId: campaign.id,
+        nightIndex: campaign.day.night,
+      });
+      return { runId: run.id, night: true };
+    }
 
     if (!powerDefence.designReadiness(level, body.design).ready) {
       throw new HttpError(400, ERROR_CODES.GAME_DESIGN_NOT_READY);
@@ -124,6 +210,37 @@ export const gameRoutes: FastifyPluginAsync<GameRouteOptions> = async (app, opti
     if (!level || level.nights.length === 0 || run.seed === null) throw new HttpError(409, ERROR_CODES.GAME_NO_NIGHT);
     if (run.night) throw new HttpError(409, ERROR_CODES.GAME_NIGHT_DONE);
 
+    if (run.campaignId !== null && run.nightIndex !== null) {
+      // A campaign night (PD10c): replayed with the crates left, then the campaign moves on.
+      const campaign = await options.runs.findCampaign(run.campaignId);
+      if (!campaign || campaign.status === "abandoned") throw new HttpError(409, ERROR_CODES.GAME_CAMPAIGN_DONE);
+      if (campaign.status !== "active" || campaign.day.night !== run.nightIndex) {
+        throw new HttpError(409, ERROR_CODES.GAME_CAMPAIGN_STALE);
+      }
+      const ctx = powerDefence.nightContext(level, run.design, { night: run.nightIndex, crates: campaign.day.crates });
+      const state = powerDefence.runNight(ctx, run.seed, body.actions);
+      const outcome = powerDefence.nightOutcome(ctx, state);
+      const result = powerDefence.afterNight(level, level.economy, level.nights.length, campaign.day, run.design, state);
+      const next: CampaignRecord = {
+        ...campaign,
+        status: result.status === "won" ? "won" : "active",
+        // Won: the yard as it stands at the last dawn.
+        day: result.next ?? result.dawn,
+        retries: campaign.retries + (result.status === "lost" ? 1 : 0),
+      };
+      const stored = await options.runs.saveCampaignNight({
+        runId: run.id,
+        night: { actions: body.actions, outcome },
+        campaignId: campaign.id,
+        fromNight: run.nightIndex,
+        status: next.status === "won" ? "won" : "active",
+        day: next.day,
+        lost: result.status === "lost",
+      });
+      if (!stored) throw new HttpError(409, ERROR_CODES.GAME_CAMPAIGN_STALE);
+      return { outcome, campaign: campaignView(level, next), income: result.income, cost: result.cost };
+    }
+
     const ctx = powerDefence.nightContext(level, run.design);
     const outcome = powerDefence.nightOutcome(ctx, powerDefence.runNight(ctx, run.seed, body.actions));
     if (!(await options.runs.saveNight(run.id, { actions: body.actions, outcome }))) {
@@ -152,6 +269,8 @@ export const gameRoutes: FastifyPluginAsync<GameRouteOptions> = async (app, opti
         design: run.design,
         result: run.result,
         seed: run.seed,
+        campaignId: run.campaignId,
+        nightIndex: run.nightIndex,
         hasNight: (level?.nights.length ?? 0) > 0,
         night: run.night,
         /** The level without its answer key: the night screen runs the same simulation in the browser. */

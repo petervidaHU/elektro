@@ -466,7 +466,11 @@
     "PRACTICE_NOT_COMPLETE": "Előbb fejezd be az összes feladatot.",
     "GAME_DESIGN_NOT_READY": "A terv még nem kapcsolható be: legyen minden terhelés bekötve, és maradj a kereten belül.",
     "GAME_NIGHT_DONE": "Ezt az éjszakát már lejátszottad. Indíts új kört a pályáról.",
-    "GAME_NO_NIGHT": "Ehhez a pályához nem tartozik éjszaka."
+    "GAME_NO_NIGHT": "Ehhez a pályához nem tartozik éjszaka.",
+    "GAME_OVER_BUDGET": "A mai új alkatrészek többe kerülnek, mint amennyi a pénztárcádban van.",
+    "GAME_CABLE_DAMAGED": "Egy éjjel megrongálódott kábel még a tervben van. Cseréld ki vagy bontsd el, mielőtt bekapcsolsz.",
+    "GAME_CAMPAIGN_DONE": "Ez a játék már véget ért vagy újraindult. Folytasd a pálya aktuális játékát.",
+    "GAME_CAMPAIGN_STALE": "Ezt az éjszakát egy másik bekapcsolással már lejátszottad. Folytasd a következő nappal."
   },
   "landing": {
     "title": "Gyakorold a villanyszerelő szakmát lépésről lépésre",

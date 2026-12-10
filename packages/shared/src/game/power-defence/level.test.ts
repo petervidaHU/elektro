@@ -119,9 +119,9 @@ describe("buildNetwork", () => {
     expect(buildNetwork(level(), orphan).unconnectedLoadIds).toEqual(["l1", "t1"]);
   });
 
-  it("solves a preview despite budget and wiring problems, but not a broken layout", () => {
+  it("never checks money; solves a preview despite wiring problems, but not a broken layout", () => {
     const poor = { ...level(), economy: { ...level().economy, startBudget: 5 } };
-    expect(() => buildNetwork(poor, design())).toThrow();
+    expect(buildNetwork(poor, design()).network.circuits).toHaveLength(1);
     expect(buildNetwork(poor, design(), { preview: true }).network.circuits).toHaveLength(1);
 
     const staleWire = design();

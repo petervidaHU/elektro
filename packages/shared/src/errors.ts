@@ -34,6 +34,14 @@ export const ERROR_CODES = {
   GAME_NIGHT_DONE: "GAME_NIGHT_DONE",
   /** Power-defence: this run's level has no night. */
   GAME_NO_NIGHT: "GAME_NO_NIGHT",
+  /** Power-defence campaign: the day's new parts cost more than the wallet holds. */
+  GAME_OVER_BUDGET: "GAME_OVER_BUDGET",
+  /** Power-defence campaign: a cable bitten last night is still in the design as it was. */
+  GAME_CABLE_DAMAGED: "GAME_CABLE_DAMAGED",
+  /** Power-defence campaign: the campaign is won or was restarted. */
+  GAME_CAMPAIGN_DONE: "GAME_CAMPAIGN_DONE",
+  /** Power-defence campaign: the campaign moved past this run's night (another run of it was played). */
+  GAME_CAMPAIGN_STALE: "GAME_CAMPAIGN_STALE",
   RATE_LIMITED: "RATE_LIMITED",
   INTERNAL_ERROR: "INTERNAL_ERROR",
 } as const;

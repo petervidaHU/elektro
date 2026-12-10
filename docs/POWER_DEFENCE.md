@@ -698,6 +698,26 @@ night. Its reference design lost night 1 on one seed, because one bite on the
 single lamp circuit darkened every lamp. The east lamp (l3) now has its own
 circuit (c3), routed under the store and a crate. The reference costs 77 of
 120 and holds every seed (store ≥ 116 of 150).
+PD10c done (2026-12-11): table `game_campaigns` (status `active` / `won` /
+`abandoned`, `day` = the morning as a `CampaignDay`, `retries`; at most one
+active campaign per user and level) and `game_runs.campaign_id` +
+`night_index`, migration `0016_pd10c_game_campaigns`. Routes:
+`POST /api/game/campaigns` (start; abandons the active one on that level; 409
+`GAME_NO_NIGHT` for a level without nights), `GET /api/game/campaigns/:id` (the
+player, or teachers and admins: the campaign, the owned design, the crates
+left, the playable level), `activeCampaignId` on the level detail.
+`POST /api/game/runs` with `campaignId` checks the design against the server's
+wallet (`GAME_OVER_BUDGET`, not the start budget), refuses a bitten cable kept
+as it was (`GAME_CABLE_DAMAGED`) and a won or abandoned campaign
+(`GAME_CAMPAIGN_DONE`), and seeds that campaign night. The night route replays
+it with the crates left, then stores the night and the next morning in one
+transaction, only if the campaign is still at that night
+(`GAME_CAMPAIGN_STALE` otherwise). A lost night keeps the morning and counts a
+retry; a won campaign keeps the last dawn (final wallet). It answers with the
+outcome, the income, the day's cost and the campaign. `buildNetwork` no longer
+checks the budget: money is checked by readiness or the wallet, never by the
+solver. Without `campaignId` the single-night flow works as before, until
+PD10d switches the screens over. History per campaign is left to PD10d.
 **Before PD10e:** the tier-1–2 cable guard (4 A/mm², Q43) adds up every load
 of the biggest reference day as if it were on one circuit. A reference that
 grows over five nights will soon exceed it for 1,5 mm², so Q43 needs an answer

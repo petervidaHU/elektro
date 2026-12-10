@@ -9,8 +9,10 @@ import {
   text,
   timestamp,
   unique,
+  uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
 import {
   LOCALES,
   MASTERY_LEVELS,
@@ -203,8 +205,45 @@ export const gameRuns = pgTable(
     night: jsonb("night").$type<{ actions: powerDefence.LoggedAction[]; outcome: powerDefence.NightOutcome }>(),
     nightsSurvived: integer("nights_survived"),
     penalties: integer("penalties"),
+    /** The campaign this run belongs to and the 0-based night it plays (PD10c). */
+    campaignId: uuid("campaign_id").references(() => gameCampaigns.id, { onDelete: "cascade" }),
+    nightIndex: integer("night_index"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     finishedAt: timestamp("finished_at", { withTimezone: true }),
   },
-  (table) => [index("game_runs_user_created_idx").on(table.userId, table.createdAt)],
+  (table) => [
+    index("game_runs_user_created_idx").on(table.userId, table.createdAt),
+    index("game_runs_campaign_idx").on(table.campaignId),
+  ],
+);
+
+/**
+ * Power-defence campaigns (docs/POWER_DEFENCE.md §7.4c, PD10c): several nights
+ * of one level on the same yard. `day` is the morning the player builds from
+ * (wallet, owned design, damaged cables, crates left); only the server writes
+ * it. One active campaign per user and level.
+ */
+export const gameCampaigns = pgTable(
+  "game_campaigns",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    levelId: text("level_id").notNull(),
+    /** The level's main topic, for the History filter. */
+    topicId: text("topic_id", { enum: TOPIC_IDS }).notNull(),
+    status: text("status", { enum: ["active", "won", "abandoned"] }).notNull().default("active"),
+    day: jsonb("day").$type<powerDefence.CampaignDay>().notNull(),
+    retries: integer("retries").notNull().default(0),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+    finishedAt: timestamp("finished_at", { withTimezone: true }),
+  },
+  (table) => [
+    index("game_campaigns_user_created_idx").on(table.userId, table.createdAt),
+    uniqueIndex("game_campaigns_one_active_idx")
+      .on(table.userId, table.levelId)
+      .where(sql`${table.status} = 'active'`),
+  ],
 );

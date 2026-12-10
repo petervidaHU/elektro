@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import type { FastifyInstance } from "fastify";
 import { powerDefence, type ListedTableState } from "@elektro/shared";
 import { as, buildTestApp } from "../test/test-app.js";
-import type { GameRunRecord, GameRunRepository, NewGameRun } from "../game/repository.js";
+import type { CampaignRecord, GameRunRecord, GameRunRepository, NewGameRun } from "../game/repository.js";
 import { gameRoutes } from "./game.js";
 
 /*
@@ -56,6 +56,23 @@ const nightly: powerDefence.Level = {
     turrets: { "heat-tower-690": { range_cells: 3, damagePerS: 10 } },
   },
 };
+/**
+ * A two-night campaign (PD10c). The reference costs 9 (breaker 5 + 4 cable
+ * steps) and is all the start budget; each survived night pays 10.
+ */
+const campaignLevel: powerDefence.Level = {
+  ...nightly,
+  id: "campaign",
+  nights: [nightly.nights[0]!, nightly.nights[0]!],
+  referenceCampaign: [reference, reference],
+  economy: { startBudget: 9, nightPay: 10, crateValue: 0, cleanBonus: 0, refundRate: 0.5 },
+};
+/** A campaign the store cannot survive: fast, hard-hitting walkers and no turret. */
+const doomed: powerDefence.Level = {
+  ...campaignLevel,
+  id: "doomed",
+  night: { ...nightly.night!, storeHealth: 1, zombies: { walker: { health: 5, speed_cellsPerS: 10, damagePerS: 100 } } },
+};
 const locked: powerDefence.Level = {
   ...base,
   id: "locked",
@@ -68,6 +85,8 @@ afterEach(async () => app.close());
 
 /** In-memory runs; `saved` keeps what the route asked to store (run + practice attempt). */
 let saved: NewGameRun[];
+/** In-memory campaigns, open to the tests (PD10c). */
+let campaigns: CampaignRecord[];
 
 const memoryRuns = (): GameRunRepository => {
   const runs: GameRunRecord[] = [];
@@ -80,6 +99,8 @@ const memoryRuns = (): GameRunRepository => {
         night: null,
         ...input,
         seed: input.seed ?? null,
+        campaignId: input.campaignId ?? null,
+        nightIndex: input.nightIndex ?? null,
       };
       runs.push(run);
       return run;
@@ -93,13 +114,48 @@ const memoryRuns = (): GameRunRepository => {
       run.night = night;
       return true;
     },
+    async createCampaign({ userId, levelId, day }) {
+      for (const campaign of campaigns) {
+        if (campaign.userId === userId && campaign.levelId === levelId && campaign.status === "active") campaign.status = "abandoned";
+      }
+      const campaign: CampaignRecord = {
+        id: `00000000-0000-4000-9000-${String(campaigns.length + 1).padStart(12, "0")}`,
+        userId,
+        levelId,
+        status: "active",
+        day,
+        retries: 0,
+        createdAt: new Date(),
+        finishedAt: null,
+      };
+      campaigns.push(campaign);
+      return campaign;
+    },
+    async findCampaign(id) {
+      return campaigns.find((campaign) => campaign.id === id) ?? null;
+    },
+    async findActiveCampaign(userId, levelId) {
+      return campaigns.find((c) => c.userId === userId && c.levelId === levelId && c.status === "active") ?? null;
+    },
+    async saveCampaignNight(update) {
+      const run = runs.find((item) => item.id === update.runId);
+      const campaign = campaigns.find((item) => item.id === update.campaignId);
+      if (!run || run.night || !campaign || campaign.status !== "active" || campaign.day.night !== update.fromNight) return false;
+      run.night = update.night;
+      campaign.day = update.day;
+      campaign.status = update.status;
+      if (update.lost) campaign.retries += 1;
+      if (update.status === "won") campaign.finishedAt = new Date();
+      return true;
+    },
   };
 };
 
-async function setup(draftsVisible = false, tables: ListedTableState[] = []) {
+async function setup(draftsVisible = false, tables: ListedTableState[] = [], extra: powerDefence.Level[] = []) {
   saved = [];
+  campaigns = [];
   app = await buildTestApp(gameRoutes, {
-    levels: () => [locked, unreviewed, base, nightly],
+    levels: () => [locked, unreviewed, base, nightly, ...extra],
     draftsVisible: async () => draftsVisible,
     tableStates: async () => tables,
     runs: memoryRuns(),
@@ -358,5 +414,181 @@ describe("POST /game/runs/:runId/night (PD4)", () => {
     expect((await night(id, { actions: [{ step: -1, action: { kind: "load", loadId: "l1", on: false } }] }, student)).statusCode).toBe(400);
     expect((await night(id, { actions: [{ step: 1, action: { kind: "jump" } }] }, student)).statusCode).toBe(400);
     expect((await night(id, { actions: "x" }, student)).statusCode).toBe(400);
+  });
+});
+
+describe("campaigns (PD10c)", () => {
+  type CampaignView = {
+    id: string;
+    levelId: string;
+    status: string;
+    night: number;
+    nightCount: number;
+    wallet: number;
+    damagedCableIds: string[];
+    retries: number;
+  };
+  const start = async (levelId: string, headers?: Record<string, string>) =>
+    app.inject({ method: "POST", url: "/game/campaigns", payload: { levelId }, ...(headers && { headers }) });
+  const getCampaign = async (id: string, headers?: Record<string, string>) =>
+    app.inject({ method: "GET", url: `/game/campaigns/${id}`, ...(headers && { headers }) });
+  const powerOn = async (campaignId: string, design: powerDefence.Design, headers = student) =>
+    app.inject({ method: "POST", url: "/game/runs", payload: { levelId: "campaign", design, campaignId }, headers });
+  const playNight = async (runId: string, headers = student) =>
+    app.inject({ method: "POST", url: `/game/runs/${runId}/night`, payload: { actions: [] }, headers });
+
+  async function started(levelId = "campaign") {
+    await setup(false, [], [campaignLevel, doomed]);
+    const response = await start(levelId, student);
+    expect(response.statusCode).toBe(200);
+    return (response.json() as { campaign: CampaignView }).campaign;
+  }
+
+  /** The reference plus one more circuit: 5 more than the start budget. */
+  const dearer = (): powerDefence.Design => ({ ...reference, circuits: [...reference.circuits, { id: "c2", breakerOptionId: "b1" }] });
+
+  it("requires a login", async () => {
+    await setup(false, [], [campaignLevel]);
+    expect((await start("campaign")).statusCode).toBe(401);
+    expect((await getCampaign("00000000-0000-4000-9000-000000000001")).statusCode).toBe(401);
+  });
+
+  it("starts on night 1 with the start budget", async () => {
+    const campaign = await started();
+    expect(campaign).toEqual({
+      id: expect.any(String),
+      levelId: "campaign",
+      status: "active",
+      night: 0,
+      nightCount: 2,
+      wallet: 9,
+      damagedCableIds: [],
+      retries: 0,
+    });
+  });
+
+  it("refuses a level the user cannot open, and one without nights", async () => {
+    await setup(false, [], [campaignLevel]);
+    expect((await start("locked", student)).statusCode).toBe(404);
+    expect((await start("nope", student)).statusCode).toBe(404);
+    const none = await start("open", student);
+    expect(none.statusCode).toBe(409);
+    expect(none.json()).toEqual({ code: "GAME_NO_NIGHT" });
+  });
+
+  it("starting again abandons the active campaign; the level shows the active one", async () => {
+    const first = await started();
+    const second = (await start("campaign", student)).json() as { campaign: CampaignView };
+    expect(campaigns.map((c) => c.status)).toEqual(["abandoned", "active"]);
+    const level = (await one("campaign", student)).json() as { activeCampaignId: string | null };
+    expect(level.activeCampaignId).toBe(second.campaign.id);
+    expect(level.activeCampaignId).not.toBe(first.id);
+    expect(((await one("campaign", as("bela", "student"))).json() as { activeCampaignId: string | null }).activeCampaignId).toBeNull();
+  });
+
+  it("the player and teachers read a campaign; another student does not", async () => {
+    const campaign = await started();
+    expect((await getCampaign(campaign.id, student)).statusCode).toBe(200);
+    const read = (await getCampaign(campaign.id, teacher)).json() as { campaign: CampaignView; level: { id: string } | null };
+    expect(read.campaign.id).toBe(campaign.id);
+    expect(read.level).toMatchObject({ id: "campaign" });
+    expect(read.level).not.toHaveProperty("referenceCampaign");
+    expect((await getCampaign(campaign.id, as("bela", "student"))).statusCode).toBe(404);
+    expect((await getCampaign("x", student)).statusCode).toBe(404);
+  });
+
+  it("power-on pays from the wallet: the start budget alone does not decide", async () => {
+    const campaign = await started();
+    const over = await powerOn(campaign.id, dearer());
+    expect(over.statusCode).toBe(400);
+    expect(over.json()).toEqual({ code: "GAME_OVER_BUDGET" });
+
+    const ok = await powerOn(campaign.id, reference);
+    expect(ok.statusCode).toBe(200);
+    expect(ok.json()).toEqual({ runId: expect.any(String), night: true });
+    expect(saved[0]).toMatchObject({ campaignId: campaign.id, nightIndex: 0, seed: expect.any(Number) });
+  });
+
+  it("a survived night pays its income into the wallet as the server works it out", async () => {
+    const campaign = await started();
+    const { runId } = (await powerOn(campaign.id, reference)).json() as { runId: string };
+    const response = await playNight(runId);
+    expect(response.statusCode).toBe(200);
+
+    const level = powerDefence.playableLevel(campaignLevel);
+    const state = powerDefence.runNight(powerDefence.nightContext(level, reference, { night: 0 }), saved[0]!.seed!, []);
+    const expected = powerDefence.afterNight(level, campaignLevel.economy, 2, powerDefence.startCampaign(level, campaignLevel.economy), reference, state);
+    const body = response.json() as { outcome: powerDefence.NightOutcome; campaign: CampaignView; income: powerDefence.NightIncome; cost: powerDefence.DayCost };
+    expect(body.outcome.survived).toBe(true);
+    expect(body.income).toEqual(expected.income);
+    expect(body.cost).toEqual(expected.cost);
+    expect(body.campaign).toMatchObject({ status: "active", night: 1, wallet: expected.next!.wallet });
+    expect(body.campaign.wallet).toBe(10);
+  });
+
+  it("day 2 pays only for the new parts; the last night survived wins", async () => {
+    const campaign = await started();
+    const first = (await powerOn(campaign.id, reference)).json() as { runId: string };
+    await playNight(first.runId);
+
+    // The design costs 14 in all, but only the new circuit (5) is paid from the wallet of 10.
+    const second = await powerOn(campaign.id, dearer());
+    expect(second.statusCode).toBe(200);
+    expect(saved[1]).toMatchObject({ nightIndex: 1 });
+    const body = (await playNight((second.json() as { runId: string }).runId)).json() as { campaign: CampaignView };
+    // The final wallet: 10 − 5 + 10.
+    expect(body.campaign).toMatchObject({ status: "won", night: 1, wallet: 15 });
+
+    const after = await powerOn(campaign.id, dearer());
+    expect(after.statusCode).toBe(409);
+    expect(after.json()).toEqual({ code: "GAME_CAMPAIGN_DONE" });
+  });
+
+  it("a lost night is retried from the same morning", async () => {
+    const campaign = await started("doomed");
+    const run = await app.inject({ method: "POST", url: "/game/runs", payload: { levelId: "doomed", design: reference, campaignId: campaign.id }, headers: student });
+    const body = (await playNight((run.json() as { runId: string }).runId)).json() as { outcome: powerDefence.NightOutcome; campaign: CampaignView };
+    expect(body.outcome.survived).toBe(false);
+    expect(body.campaign).toMatchObject({ status: "active", night: 0, wallet: 9, retries: 1 });
+  });
+
+  it("a cable bitten last night blocks power-on until it is relaid", async () => {
+    const campaign = await started();
+    campaigns[0]!.day = { ...campaigns[0]!.day, night: 1, owned: reference, damagedCableIds: ["k1"] };
+    const blocked = await powerOn(campaign.id, reference);
+    expect(blocked.statusCode).toBe(400);
+    expect(blocked.json()).toEqual({ code: "GAME_CABLE_DAMAGED" });
+
+    const relaid = { ...reference, cables: [{ ...reference.cables[0]!, id: "k1b" }] };
+    expect((await powerOn(campaign.id, relaid)).statusCode).toBe(200);
+  });
+
+  it("only one run per night moves the campaign on", async () => {
+    const campaign = await started();
+    const a = (await powerOn(campaign.id, reference)).json() as { runId: string };
+    const b = (await powerOn(campaign.id, reference)).json() as { runId: string };
+    expect((await playNight(a.runId)).statusCode).toBe(200);
+    const stale = await playNight(b.runId);
+    expect(stale.statusCode).toBe(409);
+    expect(stale.json()).toEqual({ code: "GAME_CAMPAIGN_STALE" });
+  });
+
+  it.each([["another student", as("bela", "student")], ["a teacher", teacher]])(
+    "nobody powers on someone else's campaign: %s",
+    async (_who, headers) => {
+      const campaign = await started();
+      expect((await powerOn(campaign.id, reference, headers)).statusCode).toBe(404);
+    },
+  );
+
+  it("refuses a campaign of another level, an abandoned one, and a malformed id", async () => {
+    const campaign = await started();
+    const other = await app.inject({ method: "POST", url: "/game/runs", payload: { levelId: "nightly", design: reference, campaignId: campaign.id }, headers: student });
+    expect(other.statusCode).toBe(404);
+    await start("campaign", student);
+    const abandoned = await powerOn(campaign.id, reference);
+    expect(abandoned.statusCode).toBe(409);
+    expect(abandoned.json()).toEqual({ code: "GAME_CAMPAIGN_DONE" });
+    expect((await powerOn("x", reference)).statusCode).toBe(404);
   });
 });

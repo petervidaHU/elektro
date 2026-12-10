@@ -1,10 +1,8 @@
 import { z } from "zod";
 import { createRng } from "../../practice/rng.js";
 import { solveCircuit, type CableRun, type Fault, type Network } from "./circuit.js";
-import { CalculationInputError } from "../../calc/voltage-drop.js";
 import {
   buildNetwork,
-  checkDesign,
   circuitBreakerId,
   inArea,
   routeCells,
@@ -175,12 +173,10 @@ export function nightContext(playable: PlayableLevel, design: Design, options: N
   const index = options.night ?? 0;
   const waves = playable.nights[index];
   if (!playable.night || !waves) throw new Error(`level ${playable.id} has no night ${index + 1}`);
-  const blocking = checkDesign(playable, design).filter((issue) => issue.code !== "over-budget");
-  if (blocking.length > 0) throw new CalculationInputError(`design: ${blocking.map((issue) => issue.code).join(", ")}`);
   const level: PlayableLevel = options.crates
     ? { ...playable, crates: options.crates.map((crate) => [crate[0], crate[1]] as Cell) }
     : playable;
-  const { network } = buildNetwork(level, design, { preview: true });
+  const { network } = buildNetwork(level, design);
   const wiring = analyseWiring(level, design);
   const loads = design.loads.flatMap((load) => {
     const option = level.loadOptions.find((item) => item.id === load.optionId);

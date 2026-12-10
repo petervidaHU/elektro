@@ -156,6 +156,12 @@ export interface NightResult {
   status: "active" | "won" | "lost";
   cost: DayCost;
   income: NightIncome;
+  /**
+   * The yard at dawn after a survived night: the new wallet, the design owned,
+   * bitten cables, crates left (still on the night just played). After a lost
+   * night, the same morning again.
+   */
+  dawn: CampaignDay;
   /** The next morning; after a lost night the same morning again (retry); null once won. */
   next: CampaignDay | null;
 }
@@ -178,18 +184,14 @@ export function afterNight(
   if (cost.net > day.wallet) throw new Error("campaign: the design costs more than the wallet");
   const income = nightIncome(economy, state);
 
-  if (state.ended !== "dawn") return { status: "lost", cost, income, next: day };
-  if (day.night + 1 >= nightCount) return { status: "won", cost, income, next: null };
-  return {
-    status: "active",
-    cost,
-    income,
-    next: {
-      night: day.night + 1,
-      wallet: day.wallet - cost.net + income.total,
-      owned: design,
-      damagedCableIds: [...new Set(state.damage.map((item) => item.cableId))],
-      crates: state.crates.map((crate) => [crate[0], crate[1]] as Cell),
-    },
+  if (state.ended !== "dawn") return { status: "lost", cost, income, dawn: day, next: day };
+  const dawn: CampaignDay = {
+    night: day.night,
+    wallet: day.wallet - cost.net + income.total,
+    owned: design,
+    damagedCableIds: [...new Set(state.damage.map((item) => item.cableId))],
+    crates: state.crates.map((crate) => [crate[0], crate[1]] as Cell),
   };
+  if (day.night + 1 >= nightCount) return { status: "won", cost, income, dawn, next: null };
+  return { status: "active", cost, income, dawn, next: { ...dawn, night: day.night + 1 } };
 }

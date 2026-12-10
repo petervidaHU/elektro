@@ -263,6 +263,8 @@ describe("after the night", () => {
     const result = afterNight(playable, economy, 5, last, day1(), nightState());
     expect(result.status).toBe("won");
     expect(result.next).toBeNull();
+    // 100 − 46 + (25 + 15 + 10), kept on the last night
+    expect(result.dawn).toEqual({ night: 4, wallet: 104, owned: day1(), damagedCableIds: [], crates: level().crates });
   });
 
   it("lost: the retry starts from the same morning", () => {
@@ -271,6 +273,7 @@ describe("after the night", () => {
     expect(result.status).toBe("lost");
     expect(result.income.total).toBe(0);
     expect(result.next).toEqual(day);
+    expect(result.dawn).toEqual(day);
   });
 
   it("refuses a design the wallet cannot pay", () => {
