@@ -162,7 +162,19 @@ export function HistoryFeed({
                       {t(`history.status.${statusKey(entry)}`)}
                     </Badge>
                   )}
-                  {entry.kind === "game" && typeof entry.survived === "boolean" && (
+                  {entry.kind === "game" && entry.campaign && (
+                    <Badge variant="light" color={entry.campaign.won ? "teal" : "gray"} data-testid="history-campaign">
+                      {entry.campaign.won
+                        ? t("history.campaignWon", { count: entry.campaign.nightsSurvived })
+                        : t("history.campaignNights", { count: entry.campaign.nightsSurvived })}
+                    </Badge>
+                  )}
+                  {entry.kind === "game" && entry.campaign && entry.campaign.retries > 0 && (
+                    <Text size="xs" c="dimmed">
+                      {t("history.campaignRetries", { count: entry.campaign.retries })}
+                    </Text>
+                  )}
+                  {entry.kind === "game" && !entry.campaign && typeof entry.survived === "boolean" && (
                     <Badge variant="light" color={entry.survived ? "teal" : "red"} data-testid="history-night">
                       {t(entry.survived ? "history.nightSurvived" : "history.nightLost")}
                     </Badge>

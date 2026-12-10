@@ -10,6 +10,7 @@ import { Eyebrow, GAME, GameScreen } from "../components/game/game-theme";
 import { localePath } from "../i18n/locale";
 import { ApiError, apiFetch } from "../lib/api";
 import { isStrongLoad, loadName, placedLoads } from "../lib/power-defence-build";
+import type { CampaignResponse } from "../lib/power-defence-campaign";
 import { requireUser } from "../lib/session";
 import { useLayoutData } from "../lib/use-layout-data";
 import type { Route } from "./+types/game-night";
@@ -25,6 +26,8 @@ interface NightRun {
   seed: number | null;
   hasNight: boolean;
   night: unknown;
+  campaignId: string | null;
+  nightIndex: number | null;
   level: powerDefence.PlayableLevel | null;
 }
 
@@ -47,7 +50,17 @@ export async function loader({ request, params }: Route.LoaderArgs) {
     throw error;
   }
   if (run.userId !== user.id || !run.hasNight || run.night || run.seed === null || !run.level?.nights.length) throw redirect(results);
-  return { run: { ...run, seed: run.seed, level: run.level } };
+  if (run.campaignId === null || run.nightIndex === null) {
+    return { run: { ...run, seed: run.seed, level: run.level }, campaign: null };
+  }
+  // A campaign night (§7.4c): played with the crates the nights before left;
+  // once the campaign has moved past this night, only the results are left.
+  const { campaign, day } = await apiFetch<CampaignResponse>(request, `/api/game/campaigns/${encodeURIComponent(run.campaignId)}`);
+  if (campaign.status !== "active" || campaign.night !== run.nightIndex) throw redirect(results);
+  return {
+    run: { ...run, seed: run.seed, level: run.level },
+    campaign: { night: run.nightIndex, nightCount: campaign.nightCount, crates: day.crates },
+  };
 }
 
 /** Dawn: the tap log goes to the API (never an outcome), then the results show the server's replay. */
@@ -95,9 +108,12 @@ const actionKey = (action: NightAction) => (action.kind === "breaker" ? `b:${act
 export default function PowerDefenceNight() {
   const { t } = useTranslation();
   const { locale } = useLayoutData();
-  const { run } = useLoaderData<typeof loader>();
+  const { run, campaign } = useLoaderData<typeof loader>();
   const { level, design } = run;
-  const ctx = useMemo(() => powerDefence.nightContext(level, design), [level, design]);
+  const ctx = useMemo(
+    () => powerDefence.nightContext(level, design, campaign ? { night: campaign.night, crates: campaign.crates } : {}),
+    [level, design, campaign],
+  );
   const loads = useMemo(() => placedLoads(level, design), [level, design]);
   const navigation = useNavigation();
 
@@ -229,7 +245,11 @@ export default function PowerDefenceNight() {
     <GameScreen testId="pd-night">
       <Stack gap="md">
         <Stack gap={4}>
-          <Eyebrow color={GAME.threat}>{t("powerDefence.night.eyebrow")}</Eyebrow>
+          <Eyebrow color={GAME.threat}>
+            {campaign
+              ? t("powerDefence.night.campaignEyebrow", { night: campaign.night + 1, count: campaign.nightCount })
+              : t("powerDefence.night.eyebrow")}
+          </Eyebrow>
           <Title order={2}>{t("powerDefence.night.title")}</Title>
           <Text c="dimmed">{t(`powerDefence.levels.${run.levelId}.title`)}</Text>
         </Stack>
@@ -295,7 +315,7 @@ export default function PowerDefenceNight() {
               {t("powerDefence.night.crates")}
             </Text>
             <Text fw={700} data-testid="pd-night-crates">
-              {state.crates.length} / {level.crates.length}
+              {state.crates.length} / {ctx.level.crates.length}
             </Text>
           </Stack>
           <Stack gap={0}>

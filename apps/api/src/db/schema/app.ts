@@ -13,6 +13,7 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
+import type { StoredNight } from "../../game/repository.js";
 import {
   LOCALES,
   MASTERY_LEVELS,
@@ -202,7 +203,7 @@ export const gameRuns = pgTable(
     /** Night simulation (PD4): seed, nights survived, penalties. */
     seed: bigint("seed", { mode: "number" }),
     /** The night's tap log and the outcome the server replayed from it (PD4). */
-    night: jsonb("night").$type<{ actions: powerDefence.LoggedAction[]; outcome: powerDefence.NightOutcome }>(),
+    night: jsonb("night").$type<StoredNight>(),
     nightsSurvived: integer("nights_survived"),
     penalties: integer("penalties"),
     /** The campaign this run belongs to and the 0-based night it plays (PD10c). */

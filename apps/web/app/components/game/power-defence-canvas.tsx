@@ -49,6 +49,8 @@ export interface CanvasCable {
   crossSection_mm2: number;
   /** On a circuit that reaches the board: current flows. */
   live: boolean;
+  /** Bitten last night and not relaid yet (campaign, §7.4c): drawn in amber. */
+  damaged?: boolean;
 }
 
 export interface PowerDefenceCanvasProps {
@@ -234,7 +236,9 @@ export function PowerDefenceCanvas(props: PowerDefenceCanvasProps) {
     for (const cable of cables) {
       const points = cable.route.flatMap((cell) => centre(cell));
       const width = 2 + cable.crossSection_mm2 * 1.4;
-      if (cable.live) {
+      if (cable.damaged) {
+        g.poly(points, false).stroke({ width, color: GAME_HEX.warning, cap: "round", join: "round" });
+      } else if (cable.live) {
         glow.poly(points, false).stroke({ width: width + 8, color: GAME_HEX.live, alpha: 0.18, cap: "round", join: "round" });
         g.poly(points, false).stroke({ width, color: GAME_HEX.live, cap: "round", join: "round" });
       } else {

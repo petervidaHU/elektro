@@ -83,6 +83,20 @@ export interface CampaignNightUpdate {
 export interface StoredNight {
   actions: powerDefence.LoggedAction[];
   outcome: powerDefence.NightOutcome;
+  /** A campaign night (PD10c/d): what it did to the campaign, as worked out then. */
+  campaign?: StoredCampaignNight;
+}
+
+export interface StoredCampaignNight {
+  /** After this night: lost means the same morning is played again. */
+  status: "active" | "won" | "lost";
+  /** 0-based night played, and the campaign's length. */
+  night: number;
+  nightCount: number;
+  income: powerDefence.NightIncome;
+  cost: powerDefence.DayCost;
+  /** The wallet the next morning (after a lost night: unchanged; once won: the final one). */
+  wallet: number;
 }
 
 export interface GameRunRepository {

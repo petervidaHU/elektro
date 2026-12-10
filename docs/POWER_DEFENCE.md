@@ -718,6 +718,23 @@ outcome, the income, the day's cost and the campaign. `buildNetwork` no longer
 checks the budget: money is checked by readiness or the wallet, never by the
 solver. Without `campaignId` the single-night flow works as before, until
 PD10d switches the screens over. History per campaign is left to PD10d.
+PD10d done (2026-12-11): a level with nights is played as a campaign. The
+briefing has "Új játék" (starts one; "Újrakezdés az 1. éjszakától" when one
+is active) and "Folytatás · n. éjszaka / N"; it shows the start wallet and the
+number of nights. The build (`/:levelId/build?campaign=<id>`) starts from the
+design owned and the crates left, and shows the wallet and today's spending
+(new parts − refunds, what is left). Over the wallet and bitten cables lock
+power-on. A bitten cable is amber on the map; its "Csere" in the inspector
+relays it with a new id that is never one of the owned design's
+(`relayCable`), paid again. The night plays the campaign night with the
+crates left; it goes to the results once the campaign has moved past it.
+Each night stores its campaign result with the run (`night.campaign`: status,
+income, the day's cost, the wallet). The results show the dawn: the income
+line by line, the day's cost, the wallet, then "Következő nap", "Újrapróbálom
+ezt az éjszakát" or the win. History shows a campaign as one entry
+(`gameHistoryEntries`: its latest run, nights survived, won, retries). A
+level without nights keeps the single build → night flow. Owned parts are not
+drawn differently yet; the refund shows in today's spending.
 **Before PD10e:** the tier-1–2 cable guard (4 A/mm², Q43) adds up every load
 of the biggest reference day as if it were on one circuit. A reference that
 grows over five nights will soon exceed it for 1,5 mm², so Q43 needs an answer

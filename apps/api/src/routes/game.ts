@@ -230,7 +230,18 @@ export const gameRoutes: FastifyPluginAsync<GameRouteOptions> = async (app, opti
       };
       const stored = await options.runs.saveCampaignNight({
         runId: run.id,
-        night: { actions: body.actions, outcome },
+        night: {
+          actions: body.actions,
+          outcome,
+          campaign: {
+            status: result.status,
+            night: run.nightIndex,
+            nightCount: level.nights.length,
+            income: result.income,
+            cost: result.cost,
+            wallet: next.day.wallet,
+          },
+        },
         campaignId: campaign.id,
         fromNight: run.nightIndex,
         status: next.status === "won" ? "won" : "active",

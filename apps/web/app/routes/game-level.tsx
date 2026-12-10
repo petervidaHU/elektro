@@ -1,13 +1,14 @@
 import type { ReactNode } from "react";
 import { Anchor, Badge, Button, Group, SimpleGrid, Stack, Text, Title } from "@mantine/core";
 import { useTranslation } from "react-i18next";
-import { Link, useLoaderData } from "react-router";
+import { Form, Link, redirect, useLoaderData, useNavigation } from "react-router";
 import { DEFAULT_LOCALE, formatPercent, formatQuantity, isLocale, powerDefence } from "@elektro/shared";
 import type { BreadcrumbHandle } from "../components/app-shell/breadcrumbs";
 import { Eyebrow, GAME, GameScreen } from "../components/game/game-theme";
 import { PowerDefenceCanvas } from "../components/game/power-defence-canvas";
 import { localePath } from "../i18n/locale";
 import { apiFetch } from "../lib/api";
+import { campaignBuildPath, type CampaignView } from "../lib/power-defence-campaign";
 import { requireUser } from "../lib/session";
 import { useLayoutData } from "../lib/use-layout-data";
 import type { Route } from "./+types/game-level";
@@ -17,15 +18,31 @@ type Level = powerDefence.PlayableLevel;
 /**
  * The level briefing (docs/POWER_DEFENCE.md §7.4b, screen 1): the customer's
  * request, the job spec (class-B values), a preview of the yard,
- * and the new parts. "Tervezés indítása" opens
- * the build.
+ * and the new parts. A level with nights is played as a campaign (§7.4c):
+ * "Új játék" starts one, "Folytatás" opens the active one's next day. A level
+ * without nights opens the build directly.
  */
 export async function loader({ request, params }: Route.LoaderArgs) {
   await requireUser(request, isLocale(params.locale) ? params.locale : DEFAULT_LOCALE);
-  return apiFetch<{ level: Level; locked: boolean; unreviewed: boolean }>(
+  const data = await apiFetch<{ level: Level; locked: boolean; unreviewed: boolean; activeCampaignId: string | null }>(
     request,
     `/api/game/power-defence/levels/${encodeURIComponent(params.levelId)}`,
   );
+  const active = data.activeCampaignId
+    ? (await apiFetch<{ campaign: CampaignView }>(request, `/api/game/campaigns/${data.activeCampaignId}`)).campaign
+    : null;
+  return { ...data, active };
+}
+
+/** "Új játék": the API starts a campaign (and abandons the active one); its first day opens. */
+export async function action({ request, params }: Route.ActionArgs) {
+  const locale = isLocale(params.locale) ? params.locale : DEFAULT_LOCALE;
+  const { campaign } = await apiFetch<{ campaign: CampaignView }>(request, "/api/game/campaigns", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ levelId: params.levelId }),
+  });
+  return redirect(localePath(locale, campaignBuildPath(params.levelId, campaign.id)));
 }
 
 export const handle: BreadcrumbHandle = {
@@ -68,7 +85,9 @@ function SpecRow(props: { label: string; value: string }) {
 export default function PowerDefenceBriefing() {
   const { t } = useTranslation();
   const { locale } = useLayoutData();
-  const { level, locked, unreviewed } = useLoaderData<typeof loader>();
+  const { level, locked, unreviewed, active } = useLoaderData<typeof loader>();
+  const navigation = useNavigation();
+  const campaign = level.nights.length > 0;
   const kindName = (kind: powerDefence.LoadKind) => t(`powerDefence.part.${kind}.name`);
 
   return (
@@ -119,7 +138,13 @@ export default function PowerDefenceBriefing() {
                 label={t("powerDefence.briefing.cellLength")}
                 value={formatQuantity(level.grid.cellLength_m, "m", locale)}
               />
-              <SpecRow label={t("powerDefence.briefing.budget")} value={String(level.economy.startBudget)} />
+              <SpecRow
+                label={t(campaign ? "powerDefence.briefing.startWallet" : "powerDefence.briefing.budget")}
+                value={String(level.economy.startBudget)}
+              />
+              {campaign && (
+                <SpecRow label={t("powerDefence.briefing.nights")} value={String(level.nights.length)} />
+              )}
               <Text size="xs" c="dimmed">
                 {t("powerDefence.briefing.specNote")}
               </Text>
@@ -179,16 +204,45 @@ export default function PowerDefenceBriefing() {
           </Section>
         )}
 
-        <Button
-          component={Link}
-          to={localePath(locale, `game/power-defence/${level.id}/build`)}
-          size="lg"
-          color={GAME.live}
-          autoContrast
-          data-testid="pd-start-build"
-        >
-          {t("powerDefence.briefing.start")}
-        </Button>
+        {active && (
+          <Button
+            component={Link}
+            to={localePath(locale, campaignBuildPath(level.id, active.id))}
+            size="lg"
+            color={GAME.live}
+            autoContrast
+            data-testid="pd-continue"
+          >
+            {t("powerDefence.briefing.continue", { night: active.night + 1, count: active.nightCount })}
+          </Button>
+        )}
+        {campaign ? (
+          <Form method="post">
+            <Button
+              type="submit"
+              fullWidth
+              size="lg"
+              variant={active ? "default" : "filled"}
+              color={GAME.live}
+              autoContrast
+              loading={navigation.state !== "idle"}
+              data-testid="pd-start-build"
+            >
+              {t(active ? "powerDefence.briefing.restart" : "powerDefence.briefing.newGame")}
+            </Button>
+          </Form>
+        ) : (
+          <Button
+            component={Link}
+            to={localePath(locale, `game/power-defence/${level.id}/build`)}
+            size="lg"
+            color={GAME.live}
+            autoContrast
+            data-testid="pd-start-build"
+          >
+            {t("powerDefence.briefing.start")}
+          </Button>
+        )}
       </Stack>
     </GameScreen>
   );

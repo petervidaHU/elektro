@@ -163,6 +163,27 @@ export function addCable(design: Design, cable: Omit<powerDefence.DesignCable, "
 }
 
 /** Removes one cable; what it fed stays in place, unconnected. */
+/**
+ * Replaces a cable bitten at night with a new one on the same route (§7.4c):
+ * a new id (never one in `reserved`, the ids of the design switched on last
+ * night), the same place in the list, and the box wires moved over. The
+ * campaign counts it as a new cable, paid again.
+ */
+export function relayCable(design: Design, cableId: string, reserved: readonly string[]): Design {
+  if (!design.cables.some((cable) => cable.id === cableId)) return design;
+  const id = nextId("k", [...reserved, ...design.cables.map((cable) => cable.id)]);
+  return {
+    ...design,
+    cables: design.cables.map((cable) => (cable.id === cableId ? { ...cable, id } : cable)),
+    boxes: design.boxes.map((box) => ({
+      ...box,
+      connectors: box.connectors.map((connector) => ({
+        wires: connector.wires.map((wire) => (wire.cableId === cableId ? { ...wire, cableId: id } : wire)),
+      })),
+    })),
+  };
+}
+
 export const removeCable = (design: Design, cableId: string): Design =>
   dropWiresOf({ ...design, cables: design.cables.filter((cable) => cable.id !== cableId) });
 

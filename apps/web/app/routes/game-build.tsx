@@ -46,6 +46,7 @@ import {
   placedLoads,
   placeLoad,
   preview,
+  relayCable,
   removeCable,
   removeCircuit,
   saveDesign,
@@ -54,6 +55,7 @@ import {
   type MapMode,
   type PlacedLoad,
 } from "../lib/power-defence-build";
+import { campaignDesignKey, type CampaignResponse } from "../lib/power-defence-campaign";
 import { requireUser } from "../lib/session";
 import { useLayoutData } from "../lib/use-layout-data";
 import type { Route } from "./+types/game-build";
@@ -69,16 +71,31 @@ type Level = powerDefence.PlayableLevel;
  * input, and refusal opens in a modal.
  */
 export async function loader({ request, params }: Route.LoaderArgs) {
-  await requireUser(request, isLocale(params.locale) ? params.locale : DEFAULT_LOCALE);
-  return apiFetch<{ level: Level; locked: boolean; unreviewed: boolean }>(
+  const locale = isLocale(params.locale) ? params.locale : DEFAULT_LOCALE;
+  await requireUser(request, locale);
+  const data = await apiFetch<{ level: Level; locked: boolean; unreviewed: boolean }>(
     request,
     `/api/game/power-defence/levels/${encodeURIComponent(params.levelId)}`,
   );
+  // A campaign day (§7.4c): the server's morning (wallet, owned design, crates left).
+  const campaignId = new URL(request.url).searchParams.get("campaign");
+  if (!campaignId) return { ...data, campaign: null };
+  const briefing = localePath(locale, `game/power-defence/${params.levelId}`);
+  let campaign: CampaignResponse;
+  try {
+    campaign = await apiFetch<CampaignResponse>(request, `/api/game/campaigns/${encodeURIComponent(campaignId)}`);
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 404) throw redirect(briefing);
+    throw error;
+  }
+  if (campaign.campaign.status !== "active" || campaign.campaign.levelId !== data.level.id) throw redirect(briefing);
+  return { ...data, campaign: { ...campaign.campaign, owned: campaign.day.owned, crates: campaign.day.crates } };
 }
 
 /**
- * Power-on: the design goes to the API, which stores the run; then the night
- * (PD4), or the results when the level has none.
+ * Power-on: the design goes to the API, which stores the run (on a campaign
+ * day: paid from the campaign's wallet); then the night (PD4), or the results
+ * when the level has none.
  */
 export async function action({ request, params }: Route.ActionArgs) {
   const locale = isLocale(params.locale) ? params.locale : DEFAULT_LOCALE;
@@ -89,11 +106,12 @@ export async function action({ request, params }: Route.ActionArgs) {
   } catch {
     return { errorCode: ERROR_CODES.VALIDATION_FAILED as ErrorCode };
   }
+  const campaignId = form.get("campaignId");
   try {
     const { runId, night } = await apiFetch<{ runId: string; night: boolean }>(request, "/api/game/runs", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ levelId: params.levelId, design }),
+      body: JSON.stringify({ levelId: params.levelId, design, ...(typeof campaignId === "string" && campaignId && { campaignId }) }),
     });
     return redirect(localePath(locale, `game/power-defence/runs/${runId}${night ? "/night" : ""}`));
   } catch (error) {
@@ -132,19 +150,23 @@ type Dialog =
 export default function PowerDefenceBuild() {
   const { t } = useTranslation();
   const { locale } = useLayoutData();
-  const { level, locked, unreviewed } = useLoaderData<typeof loader>();
+  const { level: fileLevel, locked, unreviewed, campaign } = useLoaderData<typeof loader>();
   const actionData = useActionData<typeof action>();
   const navigation = useNavigation();
+  // On a campaign day the yard has the crates the nights before left.
+  const level = useMemo(() => (campaign ? { ...fileLevel, crates: campaign.crates } : fileLevel), [fileLevel, campaign]);
 
   // Coming back from the results screen keeps the design: it is saved in this
-  // tab's sessionStorage, read only on the client (after hydration).
+  // tab's sessionStorage, read only on the client (after hydration). A
+  // campaign day starts from the design owned (switched on last night).
+  const storageKey = campaign ? campaignDesignKey(campaign) : level.id;
   const hydrated = useSyncExternalStore(noSubscription, () => true, () => false);
-  const saved = useMemo(() => (hydrated ? loadSavedDesign(window.sessionStorage, level.id) : null), [hydrated, level.id]);
-  const [edited, setEdited] = useState<{ levelId: string; design: Design } | null>(null);
-  const design = (edited?.levelId === level.id ? edited.design : saved) ?? EMPTY_DESIGN;
-  const setDesign = (next: Design) => setEdited({ levelId: level.id, design: next });
+  const saved = useMemo(() => (hydrated ? loadSavedDesign(window.sessionStorage, storageKey) : null), [hydrated, storageKey]);
+  const [edited, setEdited] = useState<{ key: string; design: Design } | null>(null);
+  const design = (edited?.key === storageKey ? edited.design : saved) ?? campaign?.owned ?? EMPTY_DESIGN;
+  const setDesign = (next: Design) => setEdited({ key: storageKey, design: next });
   useEffect(() => {
-    if (edited) saveDesign(window.sessionStorage, edited.levelId, edited.design);
+    if (edited) saveDesign(window.sessionStorage, edited.key, edited.design);
   }, [edited]);
 
   const [mode, setMode] = useState<MapMode>("investigate");
@@ -162,6 +184,25 @@ export default function PowerDefenceBuild() {
 
   const result = useMemo(() => preview(level, design), [level, design]);
   const readiness = useMemo(() => powerDefence.designReadiness(level, design), [level, design]);
+  // A campaign day is paid from the wallet, for the new parts only (§7.4c).
+  const day = useMemo(
+    () =>
+      campaign
+        ? {
+            cost: powerDefence.dayCost(level, level.economy, campaign, design),
+            damaged: powerDefence.damagedCableIssues(campaign, design).map((issue) => issue.id),
+          }
+        : null,
+    [level, campaign, design],
+  );
+  const overWallet = campaign && day ? day.cost.net > campaign.wallet : false;
+  const ready = campaign
+    ? readiness.issues.every((issue) => issue.code === "over-budget") &&
+      readiness.unconnectedLoadIds.length === 0 &&
+      !readiness.noLoads &&
+      !overWallet &&
+      day!.damaged.length === 0
+    : readiness.ready;
   const loads = useMemo(() => placedLoads(level, design), [level, design]);
   const notice = (code: string) => setDialog({ kind: "notice", code });
   const inserted = branch ? insertBox(level, design, branch.cableId, branch.cell) : null;
@@ -258,6 +299,7 @@ export default function PowerDefenceBuild() {
   const canvasCables: CanvasCable[] = draft.cables.map((cable) => ({
     id: cable.id,
     route: cable.route,
+    damaged: day?.damaged.includes(cable.id) ?? false,
     live: live && circuitOf(level, draft, cable.id) !== undefined,
     crossSection_mm2: level.cableOptions.find((o) => o.id === cable.cableOptionId)?.crossSection_mm2 ?? 1.5,
   }));
@@ -293,29 +335,49 @@ export default function PowerDefenceBuild() {
     shown?.kind === "info" || shown?.kind === "remove" || shown?.kind === "branch"
       ? contentAt(level, design, shown.cell)
       : null;
-  const problems = designProblems(level, readiness, result.cost, t);
+  const problems = designProblems(level, readiness, result.cost, t, campaign && day ? { overWallet } : null);
+  const cableNo = (cableId: string) => design.cables.findIndex((cable) => cable.id === cableId) + 1;
 
   return (
     <GameScreen testId="pd-build">
       <Stack gap="md">
         <Group justify="space-between" align="flex-start" wrap="wrap" gap="xs">
           <Stack gap={2}>
-            <Eyebrow>{t("powerDefence.build.eyebrow", { tier: level.tier })}</Eyebrow>
+            <Eyebrow>
+              {campaign
+                ? t("powerDefence.build.campaignEyebrow", { tier: level.tier, night: campaign.night + 1, count: campaign.nightCount })
+                : t("powerDefence.build.eyebrow", { tier: level.tier })}
+            </Eyebrow>
             <Title order={2}>{t(`powerDefence.levels.${level.id}.title`)}</Title>
             <Group gap="xs">
               {unreviewed && <Badge color="orange">{t("powerDefence.unreviewed")}</Badge>}
               {locked && <Badge color="gray">{t("powerDefence.comingSoon")}</Badge>}
             </Group>
           </Stack>
-          <Stack gap={2} align="flex-end">
-            <Eyebrow>{t("powerDefence.build.budgetStock")}</Eyebrow>
-            <Text ff="monospace" fw={700} data-testid="pd-budget" c={result.cost > level.economy.startBudget ? GAME.warning : undefined}>
-              {t("powerDefence.readout.budget", { cost: result.cost, budget: level.economy.startBudget })} ·{" "}
-              <Text span inherit c={GAME.stock}>
-                {t("powerDefence.build.crates", { count: level.crates.length })}
+          {campaign && day ? (
+            <Stack gap={2} align="flex-end">
+              <Eyebrow>{t("powerDefence.build.walletStock")}</Eyebrow>
+              <Text ff="monospace" fw={700} data-testid="pd-wallet" c={overWallet ? GAME.warning : undefined}>
+                {t("powerDefence.build.wallet", { wallet: campaign.wallet })} ·{" "}
+                <Text span inherit c={GAME.stock}>
+                  {t("powerDefence.build.crates", { count: level.crates.length })}
+                </Text>
               </Text>
-            </Text>
-          </Stack>
+              <Text size="sm" ff="monospace" data-testid="pd-today">
+                {t("powerDefence.build.today", { spent: day.cost.spent, refund: day.cost.refund, left: campaign.wallet - day.cost.net })}
+              </Text>
+            </Stack>
+          ) : (
+            <Stack gap={2} align="flex-end">
+              <Eyebrow>{t("powerDefence.build.budgetStock")}</Eyebrow>
+              <Text ff="monospace" fw={700} data-testid="pd-budget" c={result.cost > level.economy.startBudget ? GAME.warning : undefined}>
+                {t("powerDefence.readout.budget", { cost: result.cost, budget: level.economy.startBudget })} ·{" "}
+                <Text span inherit c={GAME.stock}>
+                  {t("powerDefence.build.crates", { count: level.crates.length })}
+                </Text>
+              </Text>
+            </Stack>
+          )}
         </Group>
 
         <ModeSwitch mode={mode} onSelect={selectMode} />
@@ -373,7 +435,13 @@ export default function PowerDefenceBuild() {
           </Button>
         )}
 
-        <Inspector problems={problems} />
+        <Inspector
+          problems={problems}
+          damaged={(day?.damaged ?? []).map((cableId) => ({ cableId, n: cableNo(cableId) }))}
+          onRelay={(cableId) =>
+            campaign && setDesign(relayCable(design, cableId, [...campaign.owned.cables.map((cable) => cable.id), ...campaign.damagedCableIds]))
+          }
+        />
         {actionData?.errorCode && (
           <Alert color="red" variant="light">
             {t(`error.${actionData.errorCode}`)}
@@ -381,22 +449,30 @@ export default function PowerDefenceBuild() {
         )}
         <Form method="post">
           <input type="hidden" name="design" value={JSON.stringify(design)} />
+          {campaign && <input type="hidden" name="campaignId" value={campaign.id} />}
           <Button
             type="submit"
             fullWidth
             size="lg"
             color={GAME.live}
             autoContrast
-            disabled={!readiness.ready}
+            disabled={!ready}
             loading={navigation.state !== "idle"}
             data-testid="pd-power-on"
           >
-            {problems.length > 0
-              ? t("powerDefence.powerOn.buttonIssues", { count: problems.length })
+            {problems.length + (day?.damaged.length ?? 0) > 0
+              ? t("powerDefence.powerOn.buttonIssues", { count: problems.length + (day?.damaged.length ?? 0) })
               : t("powerDefence.powerOn.button")}
           </Button>
         </Form>
-        <Readout level={level} design={design} loads={loads} result={result} locale={locale} />
+        <Readout
+          level={level}
+          design={design}
+          loads={loads}
+          result={result}
+          locale={locale}
+          wallet={campaign && day ? { net: day.cost.net, wallet: campaign.wallet } : null}
+        />
         <DesignPanel level={level} design={design} onChange={setDesign} locale={locale} />
 
         {shown?.kind === "cable" && (
@@ -499,7 +575,13 @@ function ModeSwitch({ mode, onSelect }: { mode: MapMode; onSelect: (mode: MapMod
 }
 
 /** Everything that keeps power-on locked, in the order the player fixes it. */
-function designProblems(level: Level, readiness: powerDefence.DesignReadiness, cost: number, t: TFunction): string[] {
+function designProblems(
+  level: Level,
+  readiness: powerDefence.DesignReadiness,
+  cost: number,
+  t: TFunction,
+  campaign: { overWallet: boolean } | null,
+): string[] {
   const issueCodes = [...new Set(readiness.issues.map((issue) => issue.code))].filter((code) => code !== "over-budget");
   return [
     ...(readiness.noLoads ? [t("powerDefence.powerOn.noLoads")] : []),
@@ -507,13 +589,25 @@ function designProblems(level: Level, readiness: powerDefence.DesignReadiness, c
       ? [t("powerDefence.powerOn.unconnected", { count: readiness.unconnectedLoadIds.length })]
       : []),
     ...issueCodes.map((code) => t(`powerDefence.issue.${code}`)),
-    ...(cost > level.economy.startBudget ? [t("powerDefence.powerOn.overBudget")] : []),
+    ...(campaign
+      ? campaign.overWallet
+        ? [t("powerDefence.powerOn.overWallet")]
+        : []
+      : cost > level.economy.startBudget
+        ? [t("powerDefence.powerOn.overBudget")]
+        : []),
   ];
 }
 
 /** The inspector (§7.4b): the design errors that keep power-on locked. */
-function Inspector({ problems }: { problems: string[] }) {
+function Inspector(props: {
+  problems: string[];
+  /** Cables bitten last night and kept as they were (campaign, §7.4c). */
+  damaged: { cableId: string; n: number }[];
+  onRelay: (cableId: string) => void;
+}) {
   const { t } = useTranslation();
+  const { problems, damaged } = props;
   return (
     <Stack
       gap={6}
@@ -521,12 +615,25 @@ function Inspector({ problems }: { problems: string[] }) {
       style={{ borderRadius: 12, background: GAME.ground, border: `1px solid ${GAME.line}` }}
       data-testid="pd-inspector"
     >
-      <Eyebrow color={problems.length > 0 ? GAME.warning : GAME.live}>{t("powerDefence.inspector.title")}</Eyebrow>
-      {problems.length === 0 ? (
+      <Eyebrow color={problems.length + damaged.length > 0 ? GAME.warning : GAME.live}>{t("powerDefence.inspector.title")}</Eyebrow>
+      {damaged.map(({ cableId, n }) => (
+        <Group key={cableId} justify="space-between" wrap="nowrap" gap="xs" data-testid="pd-damaged-cable">
+          <Text size="sm">
+            <Text span c={GAME.warning} aria-hidden="true">
+              •{" "}
+            </Text>
+            {t("powerDefence.inspector.damaged", { n })}
+          </Text>
+          <Button size="compact-sm" h={44} color={GAME.warning} autoContrast onClick={() => props.onRelay(cableId)}>
+            {t("powerDefence.inspector.relay")}
+          </Button>
+        </Group>
+      ))}
+      {problems.length === 0 && damaged.length === 0 ? (
         <Text size="sm" data-testid="pd-power-on-status">
           {t("powerDefence.powerOn.ready")}
         </Text>
-      ) : (
+      ) : problems.length === 0 ? null : (
         <Stack gap={4} component="ul" style={{ listStyle: "none", margin: 0, padding: 0 }} data-testid="pd-power-on-status">
           {problems.map((problem) => (
             <Text key={problem} component="li" size="sm">
@@ -674,13 +781,15 @@ function Readout(props: {
   loads: PlacedLoad[];
   result: ReturnType<typeof preview>;
   locale: Locale;
+  /** A campaign day: today's net cost against the wallet. */
+  wallet: { net: number; wallet: number } | null;
 }) {
   const { t } = useTranslation();
-  const { level, design, loads, result, locale } = props;
+  const { level, design, loads, result, locale, wallet } = props;
   const solution = result.solution;
   const amps = (value: number) => formatQuantity(value, "A", locale);
   const volts = (value: number) => formatQuantity(value, "V", locale);
-  const overBudget = result.cost > level.economy.startBudget;
+  const overBudget = wallet ? wallet.net > wallet.wallet : result.cost > level.economy.startBudget;
 
   return (
     <Card withBorder padding="md" radius="md" data-testid="pd-readout">
@@ -688,7 +797,9 @@ function Readout(props: {
         <Group justify="space-between">
           <Title order={4}>{t("powerDefence.readout.title")}</Title>
           <Badge color={overBudget ? "red" : "gray"} variant="light">
-            {t("powerDefence.readout.budget", { cost: result.cost, budget: level.economy.startBudget })}
+            {wallet
+              ? t("powerDefence.readout.today", { net: wallet.net, wallet: wallet.wallet })
+              : t("powerDefence.readout.budget", { cost: result.cost, budget: level.economy.startBudget })}
           </Badge>
         </Group>
 

@@ -30,8 +30,10 @@ test("PD-M1: build, power on, power-on results, History", async ({ page }) => {
   await page.goto(page.url().replace(/\/night$/, ""));
   await expect(page.getByTestId("pd-power-on-result")).toContainText(hu.powerDefence.results.allWell);
 
-  // The run is in History, and the design is kept for another try.
-  await page.getByRole("link", { name: hu.powerDefence.results.again }).tap();
+  // The run is in History, and the day's design is kept: back on the briefing,
+  // the campaign continues where it was (§7.4c).
+  await page.getByRole("link", { name: hu.powerDefence.results.toLevel }).tap();
+  await page.getByTestId("pd-continue").tap();
   await expect(page.getByTestId("pd-readout").getByText(hu.powerDefence.readout.unconnected)).toHaveCount(0);
   await expect(page.getByTestId("pd-power-on")).toBeEnabled();
 

@@ -23,6 +23,7 @@ import {
   setBreaker,
   setCableOption,
   joinWires,
+  relayCable,
   unjoinWire,
 } from "./power-defence-build";
 
@@ -351,5 +352,37 @@ describe("a junction box put into a cable (Q46)", () => {
   it("is refused where no part may stand", () => {
     // Inside the store.
     expect(insertBox(level, built(), "k1", [3, 10])).toEqual({ error: "cell-blocked" });
+  });
+});
+
+describe("relaying a damaged cable (PD10d)", () => {
+  it("gives the cable a new id on the same route, in the same place, with its box wires", () => {
+    const design = wired();
+    const relaid = relayCable(design, "k2", ["k1", "k2", "k3"]);
+    expect(relaid.cables.map((cable) => cable.id)).toEqual(["k1", "k4", "k3"]);
+    expect(relaid.cables[1]).toEqual({ ...design.cables[1], id: "k4" });
+    expect(relaid.boxes[0]!.connectors.flatMap((c) => c.wires).filter((w) => w.cableId === "k4")).toHaveLength(3);
+    expect(relaid.boxes[0]!.connectors.flatMap((c) => c.wires).some((w) => w.cableId === "k2")).toBe(false);
+  });
+
+  it("never reuses an id of the owned design, even one removed today", () => {
+    const design = wired();
+    design.cables = design.cables.filter((cable) => cable.id !== "k3");
+    expect(relayCable(design, "k2", ["k1", "k2", "k3", "k7"]).cables.map((cable) => cable.id)).toEqual(["k1", "k8"]);
+  });
+
+  it("the relaid cable no longer counts as damaged and is paid again", () => {
+    const design = wired();
+    const day = { owned: design, damagedCableIds: ["k2"] };
+    const relaid = relayCable(design, "k2", design.cables.map((cable) => cable.id));
+    expect(powerDefence.damagedCableIssues(day, design)).toHaveLength(1);
+    expect(powerDefence.damagedCableIssues(day, relaid)).toEqual([]);
+    const economy = { startBudget: 100, nightPay: 0, crateValue: 0, cleanBonus: 0, refundRate: 0.5 };
+    // 2 steps of 1,5 mm² at 1 per step, no refund for the damaged one
+    expect(powerDefence.dayCost(level, economy, day, relaid)).toMatchObject({ spent: 2, refund: 0 });
+  });
+
+  it("leaves an unknown cable alone", () => {
+    expect(relayCable(wired(), "k9", [])).toEqual(wired());
   });
 });

@@ -1,5 +1,6 @@
 import { and, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import {
+  gameHistoryEntries,
   hasPractice,
   isVisibleToStudent,
   TOPIC_IDS,
@@ -8,7 +9,7 @@ import {
   type TopicId,
 } from "@elektro/shared";
 import { db } from "../db/index.js";
-import { gameRuns, lessonReads, practiceAttempts, practiceSessions } from "../db/schema/app.js";
+import { gameCampaigns, gameRuns, lessonReads, practiceAttempts, practiceSessions } from "../db/schema/app.js";
 import { lessons, lessonTranslations, lessonVersions } from "../db/schema/content.js";
 import { allowUnapprovedDrafts } from "./settings.js";
 
@@ -62,12 +63,21 @@ export async function historyOf(userId: string, locale: Locale, limit = 200): Pr
       levelId: gameRuns.levelId,
       topicId: gameRuns.topicId,
       night: gameRuns.night,
+      campaignId: gameRuns.campaignId,
       createdAt: gameRuns.createdAt,
     })
     .from(gameRuns)
     .where(eq(gameRuns.userId, userId))
     .orderBy(desc(gameRuns.createdAt))
     .limit(limit);
+  const campaignIds = [...new Set(runs.flatMap((run) => (run.campaignId ? [run.campaignId] : [])))];
+  const campaigns =
+    campaignIds.length === 0
+      ? []
+      : await db()
+          .select({ id: gameCampaigns.id, status: gameCampaigns.status, day: gameCampaigns.day, retries: gameCampaigns.retries })
+          .from(gameCampaigns)
+          .where(inArray(gameCampaigns.id, campaignIds));
 
   const entries: HistoryEntry[] = [
     ...reads.map(
@@ -94,15 +104,17 @@ export async function historyOf(userId: string, locale: Locale, limit = 200): Pr
           status: session.status,
         }),
       ),
-    ...runs.map(
-      (run): HistoryEntry => ({
-        kind: "game",
-        at: run.createdAt.toISOString(),
-        topicId: run.topicId,
-        runId: run.id,
+    // A campaign is one entry (docs/POWER_DEFENCE.md §7.4c).
+    ...gameHistoryEntries(
+      runs.map((run) => ({
+        id: run.id,
         levelId: run.levelId,
+        topicId: run.topicId,
+        createdAt: run.createdAt.toISOString(),
         survived: run.night ? run.night.outcome.survived : null,
-      }),
+        campaignId: run.campaignId,
+      })),
+      campaigns.map((campaign) => ({ id: campaign.id, status: campaign.status, night: campaign.day.night, retries: campaign.retries })),
     ),
   ];
   return entries.sort((a, b) => Date.parse(b.at) - Date.parse(a.at)).slice(0, limit);

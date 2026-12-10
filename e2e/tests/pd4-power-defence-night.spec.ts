@@ -67,6 +67,12 @@ test("PD4: the night after power-on, played by touch, ends in the results and Hi
   const survived = (await night.getByTestId("pd-night-verdict").getAttribute("data-survived")) === "true";
   await expect(night.getByTestId("pd-night-crates-saved")).toContainText(/Megmentett ládák: \d+ \/ 6/);
 
+  // The dawn of the campaign (§7.4c): t1 has one night, so it is won or lost.
+  const dawn = page.getByTestId("pd-dawn");
+  await expect(dawn).toHaveAttribute("data-status", survived ? "won" : "lost");
+  if (survived) await expect(dawn.getByTestId("pd-dawn-income")).toContainText("+");
+  else await expect(dawn.getByTestId("pd-next-day")).toHaveText(hu.powerDefence.dawn.retry);
+
   // A night is played once.
   await page.goto(`${runUrl}/night`);
   await expect(page).toHaveURL(new RegExp(`${runUrl.replace(/[/.]/g, "\\$&")}$`));
@@ -74,7 +80,10 @@ test("PD4: the night after power-on, played by touch, ends in the results and Hi
   await page.goto("/hu/history");
   // This run's entry (other tests play in parallel as the same teacher).
   const runPath = new URL(runUrl).pathname;
-  await expect(page.locator(`[data-entry-kind="game"][href="${runPath}"]`).getByTestId("history-night")).toHaveText(
-    survived ? hu.history.nightSurvived : hu.history.nightLost,
+  // The campaign is one entry: won after its only night, or none survived yet.
+  await expect(page.locator(`[data-entry-kind="game"][href="${runPath}"]`).getByTestId("history-campaign")).toHaveText(
+    survived
+      ? hu.history.campaignWon_one.replace("{{count}}", "1")
+      : hu.history.campaignNights_other.replace("{{count}}", "0"),
   );
 });

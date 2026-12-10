@@ -524,6 +524,20 @@ describe("campaigns (PD10c)", () => {
     expect(body.cost).toEqual(expected.cost);
     expect(body.campaign).toMatchObject({ status: "active", night: 1, wallet: expected.next!.wallet });
     expect(body.campaign.wallet).toBe(10);
+
+    // Stored with the run as it was, so the results and History never recompute money.
+    const run = (await app.inject({ method: "GET", url: `/game/runs/${runId}`, headers: student })).json() as {
+      run: { campaignId: string; nightIndex: number; night: { campaign: unknown } };
+    };
+    expect(run.run).toMatchObject({ campaignId: campaign.id, nightIndex: 0 });
+    expect(run.run.night.campaign).toEqual({
+      status: "active",
+      night: 0,
+      nightCount: 2,
+      income: expected.income,
+      cost: expected.cost,
+      wallet: 10,
+    });
   });
 
   it("day 2 pays only for the new parts; the last night survived wins", async () => {

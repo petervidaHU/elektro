@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dayKey, filterHistory, groupByDay, type HistoryEntry } from "./history.js";
+import { dayKey, filterHistory, gameHistoryEntries, groupByDay, type HistoryEntry } from "./history.js";
 
 const lesson = (at: string, topicId = "voltage-drop"): HistoryEntry => ({
   kind: "lesson",
@@ -46,5 +46,55 @@ describe("filterHistory", () => {
     expect(filterHistory(entries, { kind: "practice" })).toHaveLength(1);
     expect(filterHistory(entries, { topicId: "dc-circuits" })).toHaveLength(1);
     expect(filterHistory(entries, { kind: "lesson", topicId: "voltage-drop" })).toHaveLength(1);
+  });
+});
+
+describe("gameHistoryEntries (PD10d)", () => {
+  const run = (id: string, at: string, over: Partial<Parameters<typeof gameHistoryEntries>[0][number]> = {}) => ({
+    id,
+    levelId: "t1",
+    topicId: "ohms-law" as const,
+    createdAt: at,
+    survived: null as boolean | null,
+    campaignId: null as string | null,
+    ...over,
+  });
+
+  it("a run outside a campaign is its own entry", () => {
+    expect(gameHistoryEntries([run("r1", "2026-12-10T10:00:00Z", { survived: true })], [])).toEqual([
+      { kind: "game", at: "2026-12-10T10:00:00Z", topicId: "ohms-law", runId: "r1", levelId: "t1", survived: true },
+    ]);
+  });
+
+  it("a campaign is one entry: its latest run, the nights survived, won or not, the retries", () => {
+    const runs = [
+      run("r3", "2026-12-10T12:00:00Z", { campaignId: "c1", survived: true }),
+      run("r2", "2026-12-10T11:00:00Z", { campaignId: "c1", survived: false }),
+      run("r1", "2026-12-10T10:00:00Z", { campaignId: "c1", survived: true }),
+    ];
+    const campaigns = [{ id: "c1", status: "active" as const, night: 2, retries: 1 }];
+    expect(gameHistoryEntries(runs, campaigns)).toEqual([
+      {
+        kind: "game",
+        at: "2026-12-10T12:00:00Z",
+        topicId: "ohms-law",
+        runId: "r3",
+        levelId: "t1",
+        survived: true,
+        campaign: { nightsSurvived: 2, won: false, retries: 1 },
+      },
+    ]);
+  });
+
+  it("a won campaign counts its last night too", () => {
+    const entries = gameHistoryEntries(
+      [run("r1", "2026-12-10T10:00:00Z", { campaignId: "c1", survived: true })],
+      [{ id: "c1", status: "won", night: 4, retries: 0 }],
+    );
+    expect(entries[0]).toMatchObject({ campaign: { nightsSurvived: 5, won: true } });
+  });
+
+  it("drops runs whose campaign is not listed", () => {
+    expect(gameHistoryEntries([run("r1", "2026-12-10T10:00:00Z", { campaignId: "gone" })], [])).toEqual([]);
   });
 });

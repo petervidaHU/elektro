@@ -74,7 +74,9 @@ test("PD3c: briefing, new-part cards, then a build from the parts library by tou
   await expect(readout.getByTestId("pd-load-l1")).toContainText("0,5");
   await expect(readout).toContainText(hu.powerDefence.readout.total.replace("{{current}}", "4,5 A"));
   // 3 lamps * 5 + tower 15 + breaker 10 + 2 boxes * 3 + 29 cells of 1,5 mm²; connectors are free
-  await expect(page.getByTestId("pd-budget")).toContainText("75 / 120");
+  // Day 1 of the campaign (§7.4c): everything is new, paid from the wallet of 120.
+  await expect(page.getByTestId("pd-wallet")).toContainText("120");
+  await expect(page.getByTestId("pd-today")).toContainText("Ma: 75 új");
   await expect(page.getByTestId("pd-inspector")).toContainText(hu.powerDefence.powerOn.ready);
   await expect(page.getByTestId("pd-power-on")).toBeEnabled();
 
@@ -89,21 +91,21 @@ test("PD3c: briefing, new-part cards, then a build from the parts library by tou
 
   // A cable can be thickened from the panel; the cost follows.
   await page.getByTestId("pd-cable-k1").getByText("2,5 mm²").tap();
-  await expect(page.getByTestId("pd-budget")).toContainText("79 / 120");
+  await expect(page.getByTestId("pd-today")).toContainText("Ma: 79 új");
 
   // No stock limit, only the budget: two of the strong towers are too much.
   await pickPart(page, "turrets", "load-heat-tower-1000");
   await tapCell(canvas, 3, 0);
-  await expect(page.getByTestId("pd-budget")).toContainText("104 / 120");
+  await expect(page.getByTestId("pd-today")).toContainText("Ma: 104 új");
   await tapCell(canvas, 8, 0);
-  await expect(page.getByTestId("pd-budget")).toContainText("129 / 120");
-  await expect(page.getByTestId("pd-inspector")).toContainText(hu.powerDefence.powerOn.overBudget);
+  await expect(page.getByTestId("pd-today")).toContainText("Ma: 129 új");
+  await expect(page.getByTestId("pd-inspector")).toContainText(hu.powerDefence.powerOn.overWallet);
 
   // Destroy mode takes a part away at once; the money comes back.
   await page.getByTestId("pd-mode-destroy").tap();
   await expect(page.getByTestId("pd-library")).toBeHidden();
   await tapCell(canvas, 8, 0);
-  await expect(page.getByTestId("pd-budget")).toContainText("104 / 120");
+  await expect(page.getByTestId("pd-today")).toContainText("Ma: 104 új");
   // The board asks which circuit to take out.
   await tapCell(canvas, 5, 6);
   const remove = page.getByRole("dialog", { name: hu.powerDefence.remove.board });
@@ -111,7 +113,7 @@ test("PD3c: briefing, new-part cards, then a build from the parts library by tou
   await page.getByTestId("pd-remove-c1").tap();
   await expect(remove).toBeHidden();
   // The breaker and its cable from the board are gone and paid back.
-  await expect(page.getByTestId("pd-budget")).not.toContainText("104 / 120");
+  await expect(page.getByTestId("pd-today")).not.toContainText("Ma: 104 új");
 });
 
 test("Q46: a tap on a cable puts a junction box into it", async ({ page }) => {
@@ -120,20 +122,20 @@ test("Q46: a tap on a cable puts a junction box into it", async ({ page }) => {
   await startBuild(page);
   const canvas = page.getByTestId("pd-canvas");
   await buildFirstLight(page, canvas);
-  const budget = page.getByTestId("pd-budget");
+  const budget = page.getByTestId("pd-today");
   await pickPart(page, "lighting", "load-lamp-115");
   await tapCell(canvas, 3, 3);
-  await expect(budget).toContainText("80 / 120");
+  await expect(budget).toContainText("Ma: 80 új");
 
   // Cable tool: the tapped cable becomes the start. Cancelling costs nothing.
   await pickPart(page, "wiring", "cable-cu-1.5");
   await tapCell(canvas, 6, 3);
   await expect(page.getByTestId("pd-hint")).toHaveText(hu.powerDefence.build.cableEnd);
   await page.getByRole("button", { name: hu.powerDefence.build.cancelStart }).tap();
-  await expect(budget).toContainText("80 / 120");
+  await expect(budget).toContainText("Ma: 80 új");
   // Laying the branch places the box with it: 3 for the box, 3 cells of cable.
   await runCable(page, canvas, [6, 3], [3, 3]);
-  await expect(budget).toContainText("86 / 120");
+  await expect(budget).toContainText("Ma: 86 új");
 
   // Box tool where two cables share a cell: it asks which one gets the box.
   await pickPart(page, "wiring", "box");
@@ -141,5 +143,5 @@ test("Q46: a tap on a cable puts a junction box into it", async ({ page }) => {
   const branch = page.getByRole("dialog", { name: hu.powerDefence.branch.title });
   await branch.getByTestId("pd-branch-k1").tap();
   await expect(branch).toBeHidden();
-  await expect(budget).toContainText("89 / 120");
+  await expect(budget).toContainText("Ma: 89 új");
 });

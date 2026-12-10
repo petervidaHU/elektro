@@ -1138,7 +1138,13 @@
       "abandoned": "Megszakítva"
     },
     "nightSurvived": "Kitartott hajnalig",
-    "nightLost": "Elesett a raktár"
+    "nightLost": "Elesett a raktár",
+    "campaignWon_one": "Megnyerve · {{count}} éjszaka",
+    "campaignWon_other": "Megnyerve · {{count}} éjszaka",
+    "campaignNights_one": "{{count}} éjszakát kibírt",
+    "campaignNights_other": "{{count}} éjszakát kibírt",
+    "campaignRetries_one": "{{count}} újrapróbálás",
+    "campaignRetries_other": "{{count}} újrapróbálás"
   },
   "replay": {
     "title": "Gyakorlás visszajátszása",
@@ -1368,7 +1374,11 @@
       "crates_other": "{{count}} láda",
       "aboutPart": "Mi ez?",
       "investigate": "Koppints bármire, és megmutatom, mi az.",
-      "destroy": "Koppints arra, amit elbontasz. A fogyasztó és a doboz a kábeleivel együtt törlődik."
+      "destroy": "Koppints arra, amit elbontasz. A fogyasztó és a doboz a kábeleivel együtt törlődik.",
+      "campaignEyebrow": "Tervezés · {{tier}}. szint · {{night}}. nap / {{count}}",
+      "walletStock": "Pénztárca és készlet",
+      "wallet": "{{wallet}} kredit",
+      "today": "Ma: {{spent}} új − {{refund}} visszatérítés · marad {{left}}"
     },
     "readout": {
       "title": "Mérőpanel",
@@ -1381,7 +1391,8 @@
       "limit": "megengedett: {{limit}}",
       "overLimit": "Túl nagy",
       "unconnected": "Nincs bekötve",
-      "nothingPlaced": "Még nem raktál le fogyasztót."
+      "nothingPlaced": "Még nem raktál le fogyasztót.",
+      "today": "Ma {{net}} / {{wallet}}"
     },
     "panel": {
       "title": "Áramkörök és kábelek",
@@ -1418,7 +1429,8 @@
       "unconnected_one": "Még {{count}} fogyasztó nincs bekötve.",
       "unconnected_other": "Még {{count}} fogyasztó nincs bekötve.",
       "buttonIssues_one": "Bekapcsolás ({{count}} hiba)",
-      "buttonIssues_other": "Bekapcsolás ({{count}} hiba)"
+      "buttonIssues_other": "Bekapcsolás ({{count}} hiba)",
+      "overWallet": "A mai új alkatrészek többe kerülnek, mint amennyi a pénztárcádban van."
     },
     "results": {
       "title": "Eredmény",
@@ -1461,7 +1473,8 @@
         "notPlayed": "Az éjszaka még hátravan.",
         "play": "Az éjszaka indítása"
       },
-      "cableNo": "{{n}}."
+      "cableNo": "{{n}}.",
+      "toLevel": "Vissza az eligazításra"
     },
     "history": {
       "title": "Áramvédelem: {{level}}"
@@ -1519,7 +1532,9 @@
       "store": "VILLANYBOLT"
     },
     "inspector": {
-      "title": "Tervezési hibák"
+      "title": "Tervezési hibák",
+      "damaged": "A(z) {{n}}. kábelt az éjjel megrágták. Sérült kábelt nem szabad visszakapcsolni: cseréld ki vagy bontsd el.",
+      "relay": "Csere"
     },
     "partCard": {
       "title": "Alkatrész",
@@ -1700,7 +1715,12 @@
       "preview": "Előnézet · a pálya a tervezés indításakor nyílik meg",
       "newParts": "Új ezen a szinten",
       "theory": "Elmélet",
-      "start": "Tervezés indítása"
+      "start": "Tervezés indítása",
+      "nights": "Éjszakák",
+      "newGame": "Új játék",
+      "restart": "Újrakezdés az 1. éjszakától",
+      "continue": "Folytatás · {{night}}. éjszaka / {{count}}",
+      "startWallet": "Induló pénztárca"
     },
     "boxName": "{{n}}. kötődoboz",
     "wiring": {
@@ -1773,7 +1793,8 @@
         "store-destroyed": "A raktár elesett"
       },
       "toResults": "Tovább az eredményekhez",
-      "canvasLabel": "Az udvar éjszaka. Egy fogyasztóra koppintva kikapcsolod vagy bekapcsolod."
+      "canvasLabel": "Az udvar éjszaka. Egy fogyasztóra koppintva kikapcsolod vagy bekapcsolod.",
+      "campaignEyebrow": "Éjszakai műszak · {{night}}. éjszaka / {{count}}"
     },
     "mode": {
       "label": "Mit csináljon a koppintás",
@@ -1818,6 +1839,25 @@
     },
     "branch": {
       "title": "Melyik kábelre kerüljön a kötődoboz?"
+    },
+    "dawn": {
+      "eyebrow": "Hajnal · {{night}}. éjszaka / {{count}}",
+      "title": {
+        "active": "Kibírtad a(z) {{night}}. éjszakát",
+        "won": "Megnyerted: mind a(z) {{count}} éjszakát kibírtad!",
+        "lost": "Elesett a raktár a(z) {{night}}. éjszakán"
+      },
+      "lost": "Ugyanerről a reggelről újrapróbálhatod: a pénztárcád és a terved ugyanaz, mint az éjszaka előtt.",
+      "nightPay": "Éjszakai díj",
+      "crates_one": "Megmentett láda ({{count}} db)",
+      "crates_other": "Megmentett ládák ({{count}} db)",
+      "cleanBonus": "Tiszta éjszaka: egyik kismegszakító sem oldott ki túlterhelés miatt",
+      "noCleanBonus": "Nincs tiszta éjszaka bónusz: egy kismegszakító túlterhelés miatt kioldott",
+      "income": "Bevétel összesen",
+      "dayCost": "A nap kiadása",
+      "wallet": "Pénztárca a következő reggelre",
+      "nextDay": "Következő nap ({{night}}. éjszaka előtt)",
+      "retry": "Újrapróbálom ezt az éjszakát"
     }
   }
 }
