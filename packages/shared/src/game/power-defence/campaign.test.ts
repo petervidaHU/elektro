@@ -1,16 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { designCost, playableLevel, type Design, type Level } from "./level.js";
+import { designCost, economySchema, playableLevel, type Design, type Economy, type Level } from "./level.js";
 import type { NightEvent, NightState } from "./sim.js";
 import {
   afterNight,
   dayCost,
   damagedCableIssues,
-  economySchema,
   nightIncome,
   partPrices,
   startCampaign,
   type CampaignDay,
-  type Economy,
 } from "./campaign.js";
 
 /*
@@ -50,8 +48,9 @@ const level = (): Level => ({
   ],
   newParts: [],
   junctionBox: { cost: 3 },
-  budget: 100,
-  referenceDesign: day1(),
+  economy: { startBudget: 100, nightPay: 0, crateValue: 0, cleanBonus: 0, refundRate: 0.5 },
+  referenceCampaign: [day1()],
+  nights: [],
 });
 
 const economy: Economy = { startBudget: 100, nightPay: 25, crateValue: 5, cleanBonus: 10, refundRate: 0.5 };

@@ -177,206 +177,203 @@
   "junctionBox": {
     "cost": 3
   },
-  "budget": 120,
-  "referenceDesign": {
-    "circuits": [
-      {
-        "id": "c1",
-        "breakerOptionId": "b10"
-      },
-      {
-        "id": "c2",
-        "breakerOptionId": "b10"
-      }
-    ],
-    "loads": [
-      {
-        "id": "l1",
-        "optionId": "lamp-115",
-        "cell": [
-          5,
-          3
-        ]
-      },
-      {
-        "id": "l2",
-        "optionId": "lamp-115",
-        "cell": [
-          2,
-          6
-        ]
-      },
-      {
-        "id": "l3",
-        "optionId": "lamp-115",
-        "cell": [
-          9,
-          6
-        ]
-      },
-      {
-        "id": "t1",
-        "optionId": "heat-tower-690",
-        "cell": [
-          5,
-          8
-        ]
-      }
-    ],
-    "boxes": [
-      {
-        "id": "x1",
-        "cell": [
-          5,
-          4
-        ],
-        "connectors": [
-          {
-            "wires": [
-              {
-                "cableId": "k1",
-                "conductor": "L"
-              },
-              {
-                "cableId": "k2",
-                "conductor": "L"
-              },
-              {
-                "cableId": "k3",
-                "conductor": "L"
-              },
-              {
-                "cableId": "k4",
-                "conductor": "L"
-              }
-            ]
-          },
-          {
-            "wires": [
-              {
-                "cableId": "k1",
-                "conductor": "N"
-              },
-              {
-                "cableId": "k2",
-                "conductor": "N"
-              },
-              {
-                "cableId": "k3",
-                "conductor": "N"
-              },
-              {
-                "cableId": "k4",
-                "conductor": "N"
-              }
-            ]
-          },
-          {
-            "wires": [
-              {
-                "cableId": "k1",
-                "conductor": "PE"
-              },
-              {
-                "cableId": "k2",
-                "conductor": "PE"
-              },
-              {
-                "cableId": "k3",
-                "conductor": "PE"
-              },
-              {
-                "cableId": "k4",
-                "conductor": "PE"
-              }
-            ]
-          }
-        ]
-      }
-    ],
-    "cables": [
-      {
-        "id": "k1",
-        "circuitId": "c1",
-        "cableOptionId": "cu-1.5",
-        "route": [
-          [
-            5,
-            6
-          ],
-          [
-            5,
-            4
-          ]
-        ]
-      },
-      {
-        "id": "k2",
-        "cableOptionId": "cu-1.5",
-        "route": [
-          [
-            5,
-            4
-          ],
-          [
+  "economy": {
+    "startBudget": 120,
+    "nightPay": 25,
+    "crateValue": 5,
+    "cleanBonus": 10,
+    "refundRate": 0.5
+  },
+  "referenceCampaign": [
+    {
+      "circuits": [
+        {
+          "id": "c1",
+          "breakerOptionId": "b10"
+        },
+        {
+          "id": "c2",
+          "breakerOptionId": "b10"
+        },
+        {
+          "id": "c3",
+          "breakerOptionId": "b10"
+        }
+      ],
+      "loads": [
+        {
+          "id": "l1",
+          "optionId": "lamp-115",
+          "cell": [
             5,
             3
           ]
-        ]
-      },
-      {
-        "id": "k3",
-        "cableOptionId": "cu-1.5",
-        "route": [
-          [
-            5,
-            4
-          ],
-          [
-            2,
-            4
-          ],
-          [
+        },
+        {
+          "id": "l2",
+          "optionId": "lamp-115",
+          "cell": [
             2,
             6
           ]
-        ]
-      },
-      {
-        "id": "k4",
-        "cableOptionId": "cu-1.5",
-        "route": [
-          [
-            5,
-            4
-          ],
-          [
-            9,
-            4
-          ],
-          [
+        },
+        {
+          "id": "l3",
+          "optionId": "lamp-115",
+          "cell": [
             9,
             6
           ]
-        ]
-      },
-      {
-        "id": "k5",
-        "circuitId": "c2",
-        "cableOptionId": "cu-1.5",
-        "route": [
-          [
-            5,
-            6
-          ],
-          [
+        },
+        {
+          "id": "t1",
+          "optionId": "heat-tower-690",
+          "cell": [
             5,
             8
           ]
-        ]
-      }
-    ]
-  },
+        }
+      ],
+      "boxes": [
+        {
+          "id": "x1",
+          "cell": [
+            5,
+            4
+          ],
+          "connectors": [
+            {
+              "wires": [
+                {
+                  "cableId": "k1",
+                  "conductor": "L"
+                },
+                {
+                  "cableId": "k2",
+                  "conductor": "L"
+                },
+                {
+                  "cableId": "k3",
+                  "conductor": "L"
+                }
+              ]
+            },
+            {
+              "wires": [
+                {
+                  "cableId": "k1",
+                  "conductor": "N"
+                },
+                {
+                  "cableId": "k2",
+                  "conductor": "N"
+                },
+                {
+                  "cableId": "k3",
+                  "conductor": "N"
+                }
+              ]
+            },
+            {
+              "wires": [
+                {
+                  "cableId": "k1",
+                  "conductor": "PE"
+                },
+                {
+                  "cableId": "k2",
+                  "conductor": "PE"
+                },
+                {
+                  "cableId": "k3",
+                  "conductor": "PE"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "cables": [
+        {
+          "id": "k1",
+          "circuitId": "c1",
+          "cableOptionId": "cu-1.5",
+          "route": [
+            [
+              5,
+              6
+            ],
+            [
+              5,
+              4
+            ]
+          ]
+        },
+        {
+          "id": "k2",
+          "cableOptionId": "cu-1.5",
+          "route": [
+            [
+              5,
+              4
+            ],
+            [
+              5,
+              3
+            ]
+          ]
+        },
+        {
+          "id": "k3",
+          "cableOptionId": "cu-1.5",
+          "route": [
+            [
+              5,
+              4
+            ],
+            [
+              2,
+              4
+            ],
+            [
+              2,
+              6
+            ]
+          ]
+        },
+        {
+          "id": "k4",
+          "cableOptionId": "cu-1.5",
+          "route": [
+            [
+              5,
+              6
+            ],
+            [
+              9,
+              6
+            ]
+          ],
+          "circuitId": "c3"
+        },
+        {
+          "id": "k5",
+          "circuitId": "c2",
+          "cableOptionId": "cu-1.5",
+          "route": [
+            [
+              5,
+              6
+            ],
+            [
+              5,
+              8
+            ]
+          ]
+        }
+      ]
+    }
+  ],
   "verify": [
     "Kismegszakítók (B jelleggörbe, MSZ EN 60898-1): túlterhelési kioldóáram = 1,45 · In (B10: 14,5 A; B16: 23,2 A; B25 főkapcsoló: 36,25 A) – előtöltött érték, forrás alapján ellenőrizendő",
     "Kismegszakítók pillanatkioldása (B jelleggörbe): legkésőbb 5 · In-nél (B10: 50 A; B16: 80 A; B25: 125 A) – előtöltött érték, forrás alapján ellenőrizendő",
@@ -389,7 +386,6 @@
     "Kábelharapás: a kábel azon a ponton L–N rövidzárlatot kap; a zárlati áram a feladat hurokimpedanciájából és a kábel addigi ellenállásából számolódik – tanári ellenőrzésre vár"
   ],
   "night": {
-    "duration_s": 90,
     "overloadTripDelay_s": 3,
     "storeHealth": 150,
     "zombies": {
@@ -406,33 +402,6 @@
         "biteTime_s": 3
       }
     },
-    "waves": [
-      {
-        "at_s": 8,
-        "kind": "walker",
-        "count": 3
-      },
-      {
-        "at_s": 30,
-        "kind": "walker",
-        "count": 4
-      },
-      {
-        "at_s": 32,
-        "kind": "cable-biter",
-        "count": 1
-      },
-      {
-        "at_s": 55,
-        "kind": "walker",
-        "count": 5
-      },
-      {
-        "at_s": 58,
-        "kind": "cable-biter",
-        "count": 1
-      }
-    ],
     "lamp": {
       "radius_cells": 3
     },
@@ -446,5 +415,37 @@
         "damagePerS": 9
       }
     }
-  }
+  },
+  "nights": [
+    {
+      "duration_s": 90,
+      "waves": [
+        {
+          "at_s": 8,
+          "kind": "walker",
+          "count": 3
+        },
+        {
+          "at_s": 30,
+          "kind": "walker",
+          "count": 4
+        },
+        {
+          "at_s": 32,
+          "kind": "cable-biter",
+          "count": 1
+        },
+        {
+          "at_s": 55,
+          "kind": "walker",
+          "count": 5
+        },
+        {
+          "at_s": 58,
+          "kind": "cable-biter",
+          "count": 1
+        }
+      ]
+    }
+  ]
 }

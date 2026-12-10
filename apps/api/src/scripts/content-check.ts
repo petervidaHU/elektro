@@ -1,5 +1,5 @@
 import { checkLessonFiles, loadLessonFiles } from "../content/lesson-files.js";
-import { loadLevelFiles } from "../content/game-levels.js";
+import { checkLevelBalance, loadLevelFiles } from "../content/game-levels.js";
 import { LESSONS_ROOT, POWER_DEFENCE_LEVELS_ROOT } from "./content-root.js";
 
 /**
@@ -36,7 +36,11 @@ for (const level of levels.filter((item) => (item.verify?.length ?? 0) > 0)) {
   console.log(`  To verify (teacher), games/power-defence/levels/${level.id}.json:`);
   for (const claim of level.verify!) console.log(`    - ${claim}`);
 }
-for (const issue of levelIssues) {
+const balance = checkLevelBalance(levels);
+for (const warning of balance.warnings) {
+  console.log(`  Balance warning, games/power-defence/levels/${warning.path}: ${warning.code} (${warning.detail})`);
+}
+for (const issue of [...levelIssues, ...balance.errors]) {
   issues.push({ path: `games/power-defence/levels/${issue.path}`, code: issue.code, ...(issue.detail !== undefined && { detail: issue.detail }) });
 }
 

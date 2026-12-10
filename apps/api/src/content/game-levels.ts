@@ -15,7 +15,7 @@ import { powerDefence } from "@elektro/shared";
 export interface LevelFileIssue {
   /** File name relative to the levels root. */
   path: string;
-  code: "bad-json" | "invalid-schema" | "id-mismatch" | powerDefence.LevelIssueCode;
+  code: "bad-json" | "invalid-schema" | "id-mismatch" | powerDefence.LevelIssueCode | powerDefence.BalanceIssueCode;
   detail?: string;
 }
 
@@ -49,4 +49,24 @@ export function loadLevelFiles(root: string): { levels: powerDefence.Level[]; is
     if (levelIssues.length === 0 && name === `${level.id}.json`) levels.push(level);
   }
   return { levels, issues };
+}
+
+/**
+ * The campaign balance of valid levels (docs/POWER_DEFENCE.md §7.4c, PD10b):
+ * rules 1, 2 and 4 are errors, rule 3 a warning. It plays every reference
+ * night on several seeds, so `content:check` runs it, not the server start.
+ */
+export function checkLevelBalance(levels: readonly powerDefence.Level[]): {
+  errors: LevelFileIssue[];
+  warnings: LevelFileIssue[];
+} {
+  const errors: LevelFileIssue[] = [];
+  const warnings: LevelFileIssue[] = [];
+  for (const level of levels) {
+    const result = powerDefence.checkBalance(level);
+    const path = `${level.id}.json`;
+    errors.push(...result.errors.map((issue) => ({ path, code: issue.code, detail: issue.detail })));
+    warnings.push(...result.warnings.map((issue) => ({ path, code: issue.code, detail: issue.detail })));
+  }
+  return { errors, warnings };
 }

@@ -1,8 +1,10 @@
 import { z } from "zod";
 import { createRng } from "../../practice/rng.js";
 import { solveCircuit, type CableRun, type Fault, type Network } from "./circuit.js";
+import { CalculationInputError } from "../../calc/voltage-drop.js";
 import {
   buildNetwork,
+  checkDesign,
   circuitBreakerId,
   inArea,
   routeCells,
@@ -157,9 +159,28 @@ export interface NightContext {
   cableBreakers: Record<string, string[]>;
 }
 
-export function nightContext(level: PlayableLevel, design: Design): NightContext {
-  if (!level.night) throw new Error(`level ${level.id} has no night`);
-  const { network } = buildNetwork(level, design);
+export interface NightOptions {
+  /** 0-based index into the level's nights (default: the first). */
+  night?: number;
+  /** Crates still in the yard (default: the level's); lost crates stay lost (§7.4c). */
+  crates?: readonly Cell[];
+}
+
+/**
+ * Everything a night is played with. The design may cost more than the start
+ * budget (later campaign days are paid from the wallet, campaign.ts); any other
+ * design issue throws.
+ */
+export function nightContext(playable: PlayableLevel, design: Design, options: NightOptions = {}): NightContext {
+  const index = options.night ?? 0;
+  const waves = playable.nights[index];
+  if (!playable.night || !waves) throw new Error(`level ${playable.id} has no night ${index + 1}`);
+  const blocking = checkDesign(playable, design).filter((issue) => issue.code !== "over-budget");
+  if (blocking.length > 0) throw new CalculationInputError(`design: ${blocking.map((issue) => issue.code).join(", ")}`);
+  const level: PlayableLevel = options.crates
+    ? { ...playable, crates: options.crates.map((crate) => [crate[0], crate[1]] as Cell) }
+    : playable;
+  const { network } = buildNetwork(level, design, { preview: true });
   const wiring = analyseWiring(level, design);
   const loads = design.loads.flatMap((load) => {
     const option = level.loadOptions.find((item) => item.id === load.optionId);
@@ -189,7 +210,7 @@ export function nightContext(level: PlayableLevel, design: Design): NightContext
   return {
     level,
     design,
-    night: level.night,
+    night: { ...playable.night, ...waves },
     network,
     wiredLoadIds: new Set(Object.entries(wiring.loads).filter(([, load]) => load.energised).map(([id]) => id)),
     wiringFaults: wiring.faults.map((fault) => ({ cableId: fault.cableId, kind: fault.kind })),

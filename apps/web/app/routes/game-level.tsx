@@ -119,7 +119,7 @@ export default function PowerDefenceBriefing() {
                 label={t("powerDefence.briefing.cellLength")}
                 value={formatQuantity(level.grid.cellLength_m, "m", locale)}
               />
-              <SpecRow label={t("powerDefence.briefing.budget")} value={String(level.budget)} />
+              <SpecRow label={t("powerDefence.briefing.budget")} value={String(level.economy.startBudget)} />
               <Text size="xs" c="dimmed">
                 {t("powerDefence.briefing.specNote")}
               </Text>

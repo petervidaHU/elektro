@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { POWER_DEFENCE_LEVELS_ROOT } from "../scripts/content-root.js";
-import { loadLevelFiles } from "./game-levels.js";
+import { checkLevelBalance, loadLevelFiles } from "./game-levels.js";
 
 /* Device data and limits below are made up for the test (job spec), not from a standard. */
 const level = {
@@ -25,13 +25,15 @@ const level = {
   crates: [],
   newParts: [],
   junctionBox: { cost: 2 },
-  budget: 50,
-  referenceDesign: {
-    circuits: [{ id: "c1", breakerOptionId: "b1" }],
-    loads: [{ id: "l1", optionId: "lamp-230", cell: [0, 1] }],
-    boxes: [],
-    cables: [{ id: "k1", circuitId: "c1", cableOptionId: "cu-1.5", route: [[0, 5], [0, 1]] }],
-  },
+  economy: { startBudget: 50, nightPay: 0, crateValue: 0, cleanBonus: 0, refundRate: 0.5 },
+  referenceCampaign: [
+    {
+      circuits: [{ id: "c1", breakerOptionId: "b1" }],
+      loads: [{ id: "l1", optionId: "lamp-230", cell: [0, 1] }],
+      boxes: [],
+      cables: [{ id: "k1", circuitId: "c1", cableOptionId: "cu-1.5", route: [[0, 5], [0, 1]] }],
+    },
+  ],
 };
 
 const folder = (files: Record<string, string>) => {
@@ -76,5 +78,9 @@ describe("loadLevelFiles", () => {
 describe("bundled power-defence levels", () => {
   it("pass the level check", () => {
     expect(loadLevelFiles(POWER_DEFENCE_LEVELS_ROOT).issues).toEqual([]);
+  });
+
+  it("pass the balance check (PD10b)", () => {
+    expect(checkLevelBalance(loadLevelFiles(POWER_DEFENCE_LEVELS_ROOT).levels).errors).toEqual([]);
   });
 });

@@ -103,9 +103,9 @@ export const gameRoutes: FastifyPluginAsync<GameRouteOptions> = async (app, opti
       design: body.design,
       result: { powerOn: powerDefence.powerOnSummary(level, body.design) },
       // The night is seeded here, so the client cannot pick a lucky one.
-      seed: level.night ? randomSeed() : null,
+      seed: level.nights.length > 0 ? randomSeed() : null,
     });
-    return { runId: run.id, night: Boolean(level.night) };
+    return { runId: run.id, night: level.nights.length > 0 };
   });
 
   /**
@@ -121,7 +121,7 @@ export const gameRoutes: FastifyPluginAsync<GameRouteOptions> = async (app, opti
     const body = parseBody(nightBody, request.body);
 
     const level = options.levels().find((item) => item.id === run.levelId);
-    if (!level?.night || run.seed === null) throw new HttpError(409, ERROR_CODES.GAME_NO_NIGHT);
+    if (!level || level.nights.length === 0 || run.seed === null) throw new HttpError(409, ERROR_CODES.GAME_NO_NIGHT);
     if (run.night) throw new HttpError(409, ERROR_CODES.GAME_NIGHT_DONE);
 
     const ctx = powerDefence.nightContext(level, run.design);
@@ -152,7 +152,7 @@ export const gameRoutes: FastifyPluginAsync<GameRouteOptions> = async (app, opti
         design: run.design,
         result: run.result,
         seed: run.seed,
-        hasNight: Boolean(level?.night),
+        hasNight: (level?.nights.length ?? 0) > 0,
         night: run.night,
         /** The level without its answer key: the night screen runs the same simulation in the browser. */
         level: level ? powerDefence.playableLevel(level) : null,

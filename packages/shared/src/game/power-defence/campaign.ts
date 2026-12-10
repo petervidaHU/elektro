@@ -1,5 +1,4 @@
-import { z } from "zod";
-import { routeCells, routeSteps, type Cell, type Design, type PlayableLevel } from "./level.js";
+import { routeCells, routeSteps, type Cell, type Design, type Economy, type PlayableLevel } from "./level.js";
 import type { NightState } from "./sim.js";
 
 /**
@@ -18,20 +17,6 @@ import type { NightState } from "./sim.js";
  * Every number here is game-only (§3), never an electrical quantity.
  */
 
-const money = z.number().int().min(0).max(100_000);
-export const economySchema = z.object({
-  /** Wallet on day 1. */
-  startBudget: money,
-  /** Paid after every survived night. */
-  nightPay: money,
-  /** Paid per crate still standing at dawn. */
-  crateValue: money,
-  /** Paid when no breaker tripped on overload all night. */
-  cleanBonus: money,
-  /** Share of an earlier day's part's price refunded when it is removed. */
-  refundRate: z.number().min(0).max(1),
-});
-export type Economy = z.infer<typeof economySchema>;
 
 /** The morning of a campaign day: what the player starts building from. */
 export interface CampaignDay {

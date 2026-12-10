@@ -49,17 +49,16 @@ const level = (): Level => ({
   crates: [[1, 6]],
   newParts: [],
   junctionBox: { cost: 2 },
-  budget: 100,
-  referenceDesign: design(),
+  economy: { startBudget: 100, nightPay: 0, crateValue: 0, cleanBonus: 0, refundRate: 0.5 },
+  referenceCampaign: [design()],
+  nights: [{ duration_s: 30, waves: [{ at_s: 20, kind: "walker", count: 3 }] }],
   night: {
-    duration_s: 30,
     overloadTripDelay_s: 2,
     storeHealth: 50,
     zombies: {
       walker: { health: 10, speed_cellsPerS: 1, damagePerS: 5, carryTime_s: 1 },
       "cable-biter": { health: 10, speed_cellsPerS: 1, damagePerS: 5, biteTime_s: 1 },
     },
-    waves: [{ at_s: 20, kind: "walker", count: 3 }],
     lamp: { radius_cells: 2 },
     turrets: { "heat-tower-690": { range_cells: 3, damagePerS: 10 } },
   },
@@ -96,7 +95,7 @@ function advance(ctx: NightContext, state: NightState, seconds: number, actions:
 
 /** Delivered power share of a load in the design as built, from the solver directly. */
 function share(lvl: Level, loadId: string, ratedW: number) {
-  const solved = solveCircuit(buildNetwork(lvl, lvl.referenceDesign).network);
+  const solved = solveCircuit(buildNetwork(lvl, lvl.referenceCampaign[0]!).network);
   return solved.loads[loadId]!.deliveredPower_W / ratedW;
 }
 
@@ -170,8 +169,8 @@ describe("zombies", () => {
     const two = level();
     two.loadOptions.push({ id: "heat-tower-1000", kind: "heat-tower", power_W: 1000, cost: 0 });
     two.night!.turrets["heat-tower-1000"] = { range_cells: 3, damagePerS: 20 };
-    two.referenceDesign.loads[1]!.optionId = "heat-tower-1000";
-    const ctx = nightContext(two, two.referenceDesign);
+    two.referenceCampaign[0]!.loads[1]!.optionId = "heat-tower-1000";
+    const ctx = nightContext(two, two.referenceCampaign[0]!);
     const state = advance(ctx, spawnZombie(ctx, startNight(ctx, 1), "walker", [4, 2]), 0.2);
     expect(state.zombies[0]!.health).toBeCloseTo(10 - 20 * share(two, "t1", 1000) * 0.2, 6);
   });
@@ -302,5 +301,38 @@ describe("dawn and replay", () => {
       { kind: "load", loadId: "ghost", on: false },
     ]);
     expect(state.breakers).toEqual({ main: "on", [C1]: "on", [C2]: "on" });
+  });
+});
+
+describe("campaign nights (PD10b)", () => {
+  const twoNights = (): Level => ({
+    ...level(),
+    nights: [...level().nights, { duration_s: 45, waves: [{ at_s: 5, kind: "cable-biter", count: 2 }] }],
+  });
+
+  it("plays the chosen night's waves with the level's shared rules", () => {
+    const ctx = nightContext(twoNights(), design(), { night: 1 });
+    expect(ctx.night.duration_s).toBe(45);
+    expect(ctx.night.waves).toEqual([{ at_s: 5, kind: "cable-biter", count: 2 }]);
+    expect(ctx.night.storeHealth).toBe(50);
+    expect(nightContext(twoNights(), design()).night.duration_s).toBe(30);
+  });
+
+  it("throws for a night the level does not have", () => {
+    expect(() => nightContext(twoNights(), design(), { night: 2 })).toThrow(/night 3/);
+  });
+
+  it("starts with the crates left from the night before", () => {
+    const ctx = nightContext(twoNights(), design(), { night: 1, crates: [] });
+    expect(startNight(ctx, 1).crates).toEqual([]);
+    expect(nightOutcome(ctx, startNight(ctx, 1)).cratesTotal).toBe(0);
+  });
+
+  it("runs a design above the start budget (later days are paid from the wallet), but no broken one", () => {
+    const poor: Level = { ...level(), economy: { ...level().economy, startBudget: 1 } };
+    expect(() => nightContext(poor, design())).not.toThrow();
+    const broken = design();
+    broken.cables[0]!.circuitId = "nope";
+    expect(() => nightContext(level(), broken)).toThrow(/unknown-circuit/);
   });
 });

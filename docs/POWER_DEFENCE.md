@@ -624,7 +624,8 @@ circuit, with a lamp and cable) costs about 45–55.
 - `checkLevel` adds the balance checks:
   - every reference day is affordable from the reference wallet (with the
     income from the reference nights);
-  - every reference night is survived with no taps on a fixed set of seeds;
+  - every reference night is survived on a fixed set of seeds, played by a
+    scripted "careful player" (below);
   - rule 3 above is reported as a warning.
 
 #### Persistence and trust (same rules as §7.3)
@@ -675,6 +676,32 @@ bought again. Refunds are rounded down per part. `afterNight` throws if the
 design costs more than the wallet or the night has not ended; the server
 checks both first (PD10c). The economy is passed in as an argument until
 PD10b adds it to the level format.
+
+PD10b done (2026-12-10): level format `night` (rules shared by every night:
+zombies, turrets, lamp, store health, overload delay) + `nights[]` (length and
+waves per night), `economy` (replaces `budget`; `checkDesign`'s over-budget
+compares with `startBudget` until PD10c brings the wallet), `referenceCampaign`
+(one design per night; `checkLevel` checks each day, only day 1 against the
+start budget, `reference-campaign-length`). `nightContext(level, design,
+{ night, crates })` plays any night with the crates left; it accepts a design
+above the start budget. `balance.ts`: `threatOf`, `balanceReport`,
+`checkBalance` with the limits threat ×1,1–1,5 per night and income ×1,0–1,6
+of the next day's extension (`BALANCE_LIMITS`), seeds 1–5. The reference nights
+are played by a **careful player** (`carefulPlayer`): every 2 s it switches a
+circuit with a bitten cable off, resets other tripped circuits and turns the
+main breaker back on, nothing more. A no-tap run was not a fair test, because a
+bite also trips the main breaker and the yard stays dark. A bitten cable the
+next reference day keeps is paid again. `content:check` runs the balance (not
+the server start); `npm run game:balance [-- <levelId>]` prints the report.
+`t1-first-light` now has the economy 120 / 25 / 5 / 10 / 0,5 and still one
+night. Its reference design lost night 1 on one seed, because one bite on the
+single lamp circuit darkened every lamp. The east lamp (l3) now has its own
+circuit (c3), routed under the store and a crate. The reference costs 77 of
+120 and holds every seed (store ≥ 116 of 150).
+**Before PD10e:** the tier-1–2 cable guard (4 A/mm², Q43) adds up every load
+of the biggest reference day as if it were on one circuit. A reference that
+grows over five nights will soon exceed it for 1,5 mm², so Q43 needs an answer
+first (proposal: count per circuit).
 
 **Order:** PD10a → PD10b → PD10c → PD10d → PD10e. PD10a + PD10b are already
 useful on their own: the balance report shows whether the numbers work before

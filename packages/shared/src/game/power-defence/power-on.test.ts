@@ -48,8 +48,9 @@ const level = (): Level => ({
   crates: [[4, 10]],
   newParts: [],
   junctionBox: { cost: 2 },
-  budget: 100,
-  referenceDesign: design(),
+  economy: { startBudget: 100, nightPay: 0, crateValue: 0, cleanBonus: 0, refundRate: 0.5 },
+  referenceCampaign: [design()],
+  nights: [],
 });
 
 describe("powerOnSummary", () => {

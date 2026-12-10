@@ -30,25 +30,28 @@ const base: powerDefence.Level = {
   crates: [],
   newParts: [],
   junctionBox: { cost: 2 },
-  budget: 50,
-  referenceDesign: {
-    circuits: [{ id: "c1", breakerOptionId: "b1" }],
-    loads: [{ id: "l1", optionId: "lamp-230", cell: [0, 1] }],
-    boxes: [],
-    cables: [{ id: "k1", circuitId: "c1", cableOptionId: "cu-1.5", route: [[0, 5], [0, 1]] }],
-  },
+  economy: { startBudget: 50, nightPay: 0, crateValue: 0, cleanBonus: 0, refundRate: 0.5 },
+  referenceCampaign: [
+    {
+      circuits: [{ id: "c1", breakerOptionId: "b1" }],
+      loads: [{ id: "l1", optionId: "lamp-230", cell: [0, 1] }],
+      boxes: [],
+      cables: [{ id: "k1", circuitId: "c1", cableOptionId: "cu-1.5", route: [[0, 5], [0, 1]] }],
+    },
+  ],
+  nights: [],
 };
+const reference = base.referenceCampaign[0]!;
 const unreviewed: powerDefence.Level = { ...base, id: "unreviewed", verify: ["check the breaker"] };
 /** A short night (game-only numbers made up for the test). */
 const nightly: powerDefence.Level = {
   ...base,
   id: "nightly",
+  nights: [{ duration_s: 3, waves: [{ at_s: 0.5, kind: "walker", count: 2 }] }],
   night: {
-    duration_s: 3,
     overloadTripDelay_s: 1,
     storeHealth: 20,
     zombies: { walker: { health: 5, speed_cellsPerS: 1, damagePerS: 1 } },
-    waves: [{ at_s: 0.5, kind: "walker", count: 2 }],
     lamp: { radius_cells: 2 },
     turrets: { "heat-tower-690": { range_cells: 3, damagePerS: 10 } },
   },
@@ -150,7 +153,7 @@ describe("GET /game/power-defence/levels/:levelId", () => {
     expect(response.statusCode).toBe(200);
     const body = response.json() as { level: Record<string, unknown>; unreviewed: boolean };
     expect(body.level.id).toBe("unreviewed");
-    expect(body.level).not.toHaveProperty("referenceDesign");
+    expect(body.level).not.toHaveProperty("referenceCampaign");
     expect(body.level).not.toHaveProperty("verify");
     expect(body.unreviewed).toBe(true);
   });
@@ -172,7 +175,7 @@ describe("GET /game/power-defence/levels/:levelId", () => {
 });
 
 describe("POST /game/runs (power-on)", () => {
-  const design = base.referenceDesign;
+  const design = reference;
   const post = async (body: unknown, headers?: Record<string, string>) =>
     app.inject({ method: "POST", url: "/game/runs", payload: body as object, ...(headers && { headers }) });
 
@@ -240,7 +243,7 @@ describe("GET /game/runs/:runId", () => {
     const response = await app.inject({
       method: "POST",
       url: "/game/runs",
-      payload: { levelId: "open", design: base.referenceDesign },
+      payload: { levelId: "open", design: reference },
       headers: student,
     });
     return (response.json() as { runId: string }).runId;
@@ -291,7 +294,7 @@ describe("POST /game/runs/:runId/night (PD4)", () => {
     const response = await app.inject({
       method: "POST",
       url: "/game/runs",
-      payload: { levelId, design: base.referenceDesign },
+      payload: { levelId, design: reference },
       headers: student,
     });
     return response.json() as { runId: string; night: boolean };
@@ -305,7 +308,7 @@ describe("POST /game/runs/:runId/night (PD4)", () => {
     expect(typeof saved[0]!.seed).toBe("number");
     const run = await getRun(withNight.runId, student);
     expect(run.run).toMatchObject({ hasNight: true, night: null, seed: saved[0]!.seed, level: { id: "nightly" } });
-    expect(run.run).not.toHaveProperty("level.referenceDesign");
+    expect(run.run).not.toHaveProperty("level.referenceCampaign");
 
     const without = await played("open");
     expect(without.night).toBe(false);
@@ -322,7 +325,7 @@ describe("POST /game/runs/:runId/night (PD4)", () => {
     const response = await night(runId, { actions: log, outcome: { survived: true, cratesSaved: 99 } }, student);
     expect(response.statusCode).toBe(200);
 
-    const ctx = powerDefence.nightContext(nightly, base.referenceDesign);
+    const ctx = powerDefence.nightContext(nightly, reference);
     const expected = powerDefence.nightOutcome(ctx, powerDefence.runNight(ctx, saved[0]!.seed!, log));
     expect((response.json() as { outcome: powerDefence.NightOutcome }).outcome).toEqual(expected);
     expect((await getRun(runId, student)).run.night).toEqual({ actions: log, outcome: expected });

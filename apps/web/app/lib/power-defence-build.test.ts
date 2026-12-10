@@ -55,7 +55,8 @@ const level: powerDefence.PlayableLevel = {
   crates: [[4, 10]],
   newParts: [],
   junctionBox: { cost: 2 },
-  budget: 100,
+  economy: { startBudget: 100, nightPay: 0, crateValue: 0, cleanBonus: 0, refundRate: 0.5 },
+  nights: [],
 };
 
 function ok(result: { design: powerDefence.Design } | { error: string }): powerDefence.Design {
@@ -205,7 +206,7 @@ describe("live preview", () => {
   });
 
   it("still solves an over-budget design or a box with a stale wire, and says so", () => {
-    const poor = preview({ ...level, budget: 5 }, built());
+    const poor = preview({ ...level, economy: { ...level.economy, startBudget: 5 } }, built());
     expect(poor.issues.map((issue) => issue.code)).toEqual(["over-budget"]);
     expect(poor.solution).not.toBeNull();
 

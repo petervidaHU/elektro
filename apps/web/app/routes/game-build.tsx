@@ -309,8 +309,8 @@ export default function PowerDefenceBuild() {
           </Stack>
           <Stack gap={2} align="flex-end">
             <Eyebrow>{t("powerDefence.build.budgetStock")}</Eyebrow>
-            <Text ff="monospace" fw={700} data-testid="pd-budget" c={result.cost > level.budget ? GAME.warning : undefined}>
-              {t("powerDefence.readout.budget", { cost: result.cost, budget: level.budget })} ·{" "}
+            <Text ff="monospace" fw={700} data-testid="pd-budget" c={result.cost > level.economy.startBudget ? GAME.warning : undefined}>
+              {t("powerDefence.readout.budget", { cost: result.cost, budget: level.economy.startBudget })} ·{" "}
               <Text span inherit c={GAME.stock}>
                 {t("powerDefence.build.crates", { count: level.crates.length })}
               </Text>
@@ -507,7 +507,7 @@ function designProblems(level: Level, readiness: powerDefence.DesignReadiness, c
       ? [t("powerDefence.powerOn.unconnected", { count: readiness.unconnectedLoadIds.length })]
       : []),
     ...issueCodes.map((code) => t(`powerDefence.issue.${code}`)),
-    ...(cost > level.budget ? [t("powerDefence.powerOn.overBudget")] : []),
+    ...(cost > level.economy.startBudget ? [t("powerDefence.powerOn.overBudget")] : []),
   ];
 }
 
@@ -680,7 +680,7 @@ function Readout(props: {
   const solution = result.solution;
   const amps = (value: number) => formatQuantity(value, "A", locale);
   const volts = (value: number) => formatQuantity(value, "V", locale);
-  const overBudget = result.cost > level.budget;
+  const overBudget = result.cost > level.economy.startBudget;
 
   return (
     <Card withBorder padding="md" radius="md" data-testid="pd-readout">
@@ -688,7 +688,7 @@ function Readout(props: {
         <Group justify="space-between">
           <Title order={4}>{t("powerDefence.readout.title")}</Title>
           <Badge color={overBudget ? "red" : "gray"} variant="light">
-            {t("powerDefence.readout.budget", { cost: result.cost, budget: level.budget })}
+            {t("powerDefence.readout.budget", { cost: result.cost, budget: level.economy.startBudget })}
           </Badge>
         </Group>
 

@@ -85,20 +85,31 @@ const zombieSchema = z.object({
   /** Cable biters: how long a bite through the insulation takes. */
   biteTime_s: positive.max(60).optional(),
 });
-export const nightSchema = z.object({
-  duration_s: positive.max(600),
+/** The rules every night of a level shares (PD4; one block per level since PD10b). */
+export const nightRulesSchema = z.object({
   overloadTripDelay_s: positive.max(60),
+  /** Store health at the start of every night (the store is repaired at dawn, §7.4c). */
   storeHealth: positive.max(10_000),
   zombies: z.object(Object.fromEntries(ZOMBIE_KINDS.map((kind) => [kind, zombieSchema.optional()])) as Record<ZombieKind, z.ZodOptional<typeof zombieSchema>>),
-  waves: z
-    .array(z.object({ at_s: z.number().min(0).finite(), kind: z.enum(ZOMBIE_KINDS), count: z.number().int().min(1).max(30) }))
-    .min(1)
-    .max(30),
   /** Lit radius of a lamp at its rated power, in cells; it follows delivered power. */
   lamp: z.object({ radius_cells: positive.max(12) }),
   /** Per turret load option, at rated power: reach in cells and damage per second (game-only). */
   turrets: z.record(idSchema, z.object({ range_cells: positive.max(12), damagePerS: positive.max(1000) })),
 });
+export type NightRules = z.infer<typeof nightRulesSchema>;
+
+/** One night of the campaign (§7.4c): its length and its waves. */
+export const nightWavesSchema = z.object({
+  duration_s: positive.max(600),
+  waves: z
+    .array(z.object({ at_s: z.number().min(0).finite(), kind: z.enum(ZOMBIE_KINDS), count: z.number().int().min(1).max(30) }))
+    .min(1)
+    .max(30),
+});
+export type NightWaves = z.infer<typeof nightWavesSchema>;
+
+/** Everything one night is played with: the level's rules plus that night's waves. */
+export const nightSchema = nightRulesSchema.merge(nightWavesSchema);
 export type Night = z.infer<typeof nightSchema>;
 
 /**
@@ -168,6 +179,25 @@ export type DesignCable = Design["cables"][number];
 export type DesignLoad = Design["loads"][number];
 export type DesignBox = Design["boxes"][number];
 
+/** Most nights in one campaign. */
+export const MAX_NIGHTS = 10;
+
+const money = z.number().int().min(0).max(100_000);
+/** The campaign's money (§7.4c, Q47). Every number is game-only (§3). */
+export const economySchema = z.object({
+  /** Wallet on day 1. */
+  startBudget: money,
+  /** Paid after every survived night. */
+  nightPay: money,
+  /** Paid per crate still standing at dawn. */
+  crateValue: money,
+  /** Paid when no breaker tripped on overload all night. */
+  cleanBonus: money,
+  /** Share of an earlier day's part's price refunded when it is removed. */
+  refundRate: z.number().min(0).max(1),
+});
+export type Economy = z.infer<typeof economySchema>;
+
 const requiredTableKeys = REQUIRED_TABLES.map((table) => table.key) as [RequiredTableKey, ...RequiredTableKey[]];
 
 export const levelSchema = z.object({
@@ -225,28 +255,34 @@ export const levelSchema = z.object({
   /** Catalogue parts introduced by this level: each gets a card at level start. */
   newParts: z.array(idSchema).max(MAX_PARTS),
   junctionBox: z.object({ cost }),
-  /** Game-only. */
-  budget: cost,
-  /** The author's solution: proves the level can be solved within its own rules. */
-  referenceDesign: designSchema,
+  /** The campaign's money (game-only, §7.4c). */
+  economy: economySchema,
+  /**
+   * The author's solution, one design per day (a level without nights has one):
+   * proves every day can be built and every night survived within the level's
+   * own rules. Each day's design starts from the one before.
+   */
+  referenceCampaign: z.array(designSchema).min(1).max(MAX_NIGHTS),
   /**
    * Job-spec values a teacher still has to check (Q32). While any is open the
    * level is unreviewed: students only see it when the admin allows unapproved
    * drafts. The teacher deletes each item after checking it.
    */
   verify: z.array(z.string().min(1).max(300)).optional(),
-  /** The night after the build (PD4); a level without one ends at the results screen. */
-  night: nightSchema.optional(),
+  /** Rules shared by every night (PD4); required when the level has nights. */
+  night: nightRulesSchema.optional(),
+  /** The campaign's nights in order (§7.4c); none: the level ends at the results screen. */
+  nights: z.array(nightWavesSchema).max(MAX_NIGHTS).default([]),
 });
 export type Level = z.infer<typeof levelSchema>;
 export type LoadOption = Level["loadOptions"][number];
 export type Structure = Level["structures"][number];
 
 /** What a player gets: no answer key, no review notes. */
-export type PlayableLevel = Omit<Level, "referenceDesign" | "verify">;
+export type PlayableLevel = Omit<Level, "referenceCampaign" | "verify">;
 
 export function playableLevel(level: Level): PlayableLevel {
-  const { referenceDesign: _design, verify: _verify, ...playable } = level;
+  const { referenceCampaign: _campaign, verify: _verify, ...playable } = level;
   return playable;
 }
 
@@ -457,7 +493,8 @@ export function checkDesign(level: PlayableLevel, design: Design): DesignIssue[]
     if (wires.some((wire) => !here.has(wire.cableId)) || new Set(keys).size !== keys.length) add("wire-invalid", box.id);
   }
 
-  if (designCost(level, design) > level.budget) add("over-budget");
+  // Day 1 of the campaign; later days are paid from the wallet (campaign.ts, PD10c).
+  if (designCost(level, design) > level.economy.startBudget) add("over-budget");
   return issues;
 }
 
@@ -567,6 +604,7 @@ export type LevelIssueCode =
   | "unsafe-cable-option"
   | "reference-design-invalid"
   | "reference-design-fails"
+  | "reference-campaign-length"
   | "night-invalid";
 
 export interface LevelIssue {
@@ -636,58 +674,74 @@ export function checkLevel(level: Level): LevelIssue[] {
       if (!level.requiresTables.includes(key)) add("missing-required-table", key);
     }
   } else {
-    // The loads of the reference design on one circuit, each counted as the
-    // strongest of its kind. Other loads a player buys are not covered (Q43).
-    const totalCurrent = level.referenceDesign.loads.reduce((sum, load) => {
-      const kind = level.loadOptions.find((o) => o.id === load.optionId)?.kind;
-      const power_W = Math.max(0, ...level.loadOptions.filter((o) => o.kind === kind).map((o) => o.power_W));
-      if (power_W === 0) return sum;
-      const current = powerSinglePhase({ voltage_V: level.supply.nominalVoltage_V, powerFactor: 1, activePower_W: power_W })
-        .result.current_A;
-      return sum + current;
-    }, 0);
+    // The loads of the biggest reference day on one circuit, each counted as
+    // the strongest of its kind. Other loads a player buys are not covered (Q43).
+    const totalCurrent = Math.max(
+      ...level.referenceCampaign.map((design) =>
+        design.loads.reduce((sum, load) => {
+          const kind = level.loadOptions.find((o) => o.id === load.optionId)?.kind;
+          const power_W = Math.max(0, ...level.loadOptions.filter((o) => o.kind === kind).map((o) => o.power_W));
+          if (power_W === 0) return sum;
+          const current = powerSinglePhase({ voltage_V: level.supply.nominalVoltage_V, powerFactor: 1, activePower_W: power_W })
+            .result.current_A;
+          return sum + current;
+        }, 0),
+      ),
+    );
     for (const option of level.cableOptions) {
       if (totalCurrent / option.crossSection_mm2 > SAFE_CURRENT_DENSITY_A_PER_MM2) add("unsafe-cable-option", option.id);
     }
   }
 
-
+  if (level.nights.length > 0 && !level.night) add("night-invalid", "nights need the night rules");
+  if (level.night && level.nights.length === 0) add("night-invalid", "night rules without nights");
+  if (level.referenceCampaign.length !== Math.max(1, level.nights.length)) {
+    add("reference-campaign-length", `${level.referenceCampaign.length} day(s) for ${level.nights.length} night(s)`);
+  }
   if (level.night) {
-    const { night } = level;
-    night.waves.forEach((wave, index) => {
-      if (wave.at_s >= night.duration_s) add("night-invalid", `wave ${index + 1} after dawn`);
-      if (!night.zombies[wave.kind]) add("night-invalid", `no data for ${wave.kind}`);
+    const rules = level.night;
+    level.nights.forEach((night, nightIndex) => {
+      night.waves.forEach((wave, index) => {
+        if (wave.at_s >= night.duration_s) add("night-invalid", `night ${nightIndex + 1} wave ${index + 1} after dawn`);
+        if (!rules.zombies[wave.kind]) add("night-invalid", `no data for ${wave.kind}`);
+      });
     });
     for (const option of level.loadOptions) {
-      if (TURRET_KINDS.includes(option.kind) && !night.turrets[option.id]) add("night-invalid", `no data for ${option.id}`);
+      if (TURRET_KINDS.includes(option.kind) && !rules.turrets[option.id]) add("night-invalid", `no data for ${option.id}`);
     }
-    if (night.zombies["cable-biter"] && night.zombies["cable-biter"].biteTime_s === undefined) {
+    if (rules.zombies["cable-biter"] && rules.zombies["cable-biter"].biteTime_s === undefined) {
       add("night-invalid", "cable-biter needs biteTime_s");
     }
   }
 
   if (issues.length > 0) return issues;
 
-  const readiness = designReadiness(level, level.referenceDesign);
-  if (readiness.issues.length > 0) {
-    readiness.issues.forEach((issue) => add("reference-design-invalid", issue.id ? `${issue.code}: ${issue.id}` : issue.code));
-    return issues;
-  }
-  if (readiness.noLoads) add("reference-design-fails", "no loads");
-  readiness.unconnectedLoadIds.forEach((id) => add("reference-design-fails", `unconnected: ${id}`));
-  const wiring = analyseWiring(level, level.referenceDesign);
-  wiring.faults.forEach((fault) => add("reference-design-fails", `wiring: ${fault.boxId} ${fault.kind}`));
-  wiring.nPeJoinedBoxIds.forEach((id) => add("reference-design-fails", `wiring: ${id} n-pe-joined`));
-  for (const [id, load] of Object.entries(wiring.loads)) {
-    if (load.issues.length > 0) add("reference-design-fails", `wiring: ${id} ${load.issues.join(", ")}`);
-  }
-  const solved = solveCircuit(buildNetwork(level, level.referenceDesign).network);
-  for (const [id, load] of Object.entries(solved.loads)) {
-    if (load.withinLimit === false) add("reference-design-fails", `voltage drop: ${id}`);
-  }
-  for (const [id, breaker] of Object.entries(solved.breakers)) {
-    if (breaker.overload) add("reference-design-fails", `overload: ${id}`);
-  }
+  level.referenceCampaign.forEach((design, index) => {
+    const day = level.referenceCampaign.length > 1 ? `day ${index + 1}: ` : "";
+    const fail = (detail: string) => add("reference-design-fails", day + detail);
+    const readiness = designReadiness(level, design);
+    // Later days are paid from the wallet (the balance check), not the start budget.
+    const readinessIssues = readiness.issues.filter((issue) => index === 0 || issue.code !== "over-budget");
+    if (readinessIssues.length > 0) {
+      readinessIssues.forEach((issue) => add("reference-design-invalid", day + (issue.id ? `${issue.code}: ${issue.id}` : issue.code)));
+      return;
+    }
+    if (readiness.noLoads) fail("no loads");
+    readiness.unconnectedLoadIds.forEach((id) => fail(`unconnected: ${id}`));
+    const wiring = analyseWiring(level, design);
+    wiring.faults.forEach((fault) => fail(`wiring: ${fault.boxId} ${fault.kind}`));
+    wiring.nPeJoinedBoxIds.forEach((id) => fail(`wiring: ${id} n-pe-joined`));
+    for (const [id, load] of Object.entries(wiring.loads)) {
+      if (load.issues.length > 0) fail(`wiring: ${id} ${load.issues.join(", ")}`);
+    }
+    const solved = solveCircuit(buildNetwork(level, design, { preview: true }).network);
+    for (const [id, load] of Object.entries(solved.loads)) {
+      if (load.withinLimit === false) fail(`voltage drop: ${id}`);
+    }
+    for (const [id, breaker] of Object.entries(solved.breakers)) {
+      if (breaker.overload) fail(`overload: ${id}`);
+    }
+  });
   return issues;
 }
 

@@ -69,8 +69,9 @@ const level = (): Level => ({
   crates: [[4, 10]],
   newParts: [],
   junctionBox: { cost: 2 },
-  budget: 100,
-  referenceDesign: design(),
+  economy: { startBudget: 100, nightPay: 0, crateValue: 0, cleanBonus: 0, refundRate: 0.5 },
+  referenceCampaign: [design()],
+  nights: [],
 });
 
 const codes = (issues: { code: string }[]) => issues.map((issue) => issue.code);
@@ -119,7 +120,7 @@ describe("buildNetwork", () => {
   });
 
   it("solves a preview despite budget and wiring problems, but not a broken layout", () => {
-    const poor = { ...level(), budget: 5 };
+    const poor = { ...level(), economy: { ...level().economy, startBudget: 5 } };
     expect(() => buildNetwork(poor, design())).toThrow();
     expect(buildNetwork(poor, design(), { preview: true }).network.circuits).toHaveLength(1);
 
@@ -287,7 +288,7 @@ describe("checkDesign", () => {
   });
 
   it("rejects a design over budget", () => {
-    const poor = { ...level(), budget: 20 };
+    const poor = { ...level(), economy: { ...level().economy, startBudget: 20 } };
     expect(codes(checkDesign(poor, design()))).toContain("over-budget");
   });
 });
@@ -325,7 +326,7 @@ describe("designReadiness", () => {
     partial.cables = partial.cables.filter((cable) => cable.id !== "k2");
     expect(designReadiness(level(), partial)).toMatchObject({ ready: false, unconnectedLoadIds: ["l1"] });
 
-    const poor = { ...level(), budget: 5 };
+    const poor = { ...level(), economy: { ...level().economy, startBudget: 5 } };
     expect(codes(designReadiness(poor, design()).issues)).toEqual(["over-budget"]);
     expect(designReadiness(poor, design()).ready).toBe(false);
   });
@@ -415,14 +416,14 @@ describe("checkLevel", () => {
     expect(codes(checkLevel(tripping))).toContain("reference-design-fails");
 
     const unlit = level();
-    unlit.referenceDesign.cables = unlit.referenceDesign.cables.filter((cable) => cable.id !== "k3");
-    unlit.referenceDesign.boxes[0]!.connectors = straightThrough(["k1", "k2"]);
+    unlit.referenceCampaign[0]!.cables = unlit.referenceCampaign[0]!.cables.filter((cable) => cable.id !== "k3");
+    unlit.referenceCampaign[0]!.boxes[0]!.connectors = straightThrough(["k1", "k2"]);
     expect(codes(checkLevel(unlit))).toContain("reference-design-fails");
   });
 
   it("the reference design is wired correctly: no fault, every load lit, nothing to report", () => {
     const swapped = level();
-    swapped.referenceDesign.boxes[0]!.connectors = [
+    swapped.referenceCampaign[0]!.boxes[0]!.connectors = [
       { wires: [{ cableId: "k1", conductor: "L" }, { cableId: "k2", conductor: "N" }, { cableId: "k3", conductor: "L" }] },
       { wires: [{ cableId: "k1", conductor: "N" }, { cableId: "k2", conductor: "L" }, { cableId: "k3", conductor: "N" }] },
       { wires: [{ cableId: "k1", conductor: "PE" }, { cableId: "k2", conductor: "PE" }, { cableId: "k3", conductor: "PE" }] },
@@ -430,49 +431,89 @@ describe("checkLevel", () => {
     expect(checkLevel(swapped)).toContainEqual({ code: "reference-design-fails", detail: "wiring: l1 polarity" });
 
     const unwired = level();
-    unwired.referenceDesign.boxes[0]!.connectors = [];
+    unwired.referenceCampaign[0]!.boxes[0]!.connectors = [];
     expect(checkLevel(unwired)).toContainEqual({ code: "reference-design-fails", detail: "wiring: l1 no-line, no-pe" });
   });
 });
 
-describe("the night (PD4)", () => {
-  const night = (): NonNullable<Level["night"]> => ({
-    duration_s: 60,
+describe("the nights (PD4, PD10b)", () => {
+  const rules = (): NonNullable<Level["night"]> => ({
     overloadTripDelay_s: 2,
     storeHealth: 100,
     zombies: {
       walker: { health: 10, speed_cellsPerS: 1, damagePerS: 5 },
       "cable-biter": { health: 10, speed_cellsPerS: 1, damagePerS: 5, biteTime_s: 2 },
     },
-    waves: [{ at_s: 5, kind: "walker", count: 3 }],
     lamp: { radius_cells: 2 },
     turrets: { "heat-tower-690": { range_cells: 3, damagePerS: 10 } },
   });
+  const waves = (): Level["nights"][number] => ({ duration_s: 60, waves: [{ at_s: 5, kind: "walker", count: 3 }] });
+  const nightly = (over: Partial<Level> = {}): Level => ({ ...level(), night: rules(), nights: [waves()], ...over });
 
   it("accepts a level with a night", () => {
-    expect(checkLevel({ ...level(), night: night() })).toEqual([]);
-    expect(levelSchema.parse({ ...level(), night: night() }).night).toEqual(night());
+    expect(checkLevel(nightly())).toEqual([]);
+    const parsed = levelSchema.parse(nightly());
+    expect(parsed.night).toEqual(rules());
+    expect(parsed.nights).toEqual([waves()]);
+  });
+
+  it("a level without nights parses with none", () => {
+    const { nights: _nights, ...file } = level();
+    expect(levelSchema.parse(file).nights).toEqual([]);
   });
 
   it("needs night data for every turret on offer", () => {
-    expect(checkLevel({ ...level(), night: { ...night(), turrets: {} } })).toEqual([
+    expect(checkLevel(nightly({ night: { ...rules(), turrets: {} } }))).toEqual([
       { code: "night-invalid", detail: "no data for heat-tower-690" },
     ]);
   });
 
+  it("needs the rules with nights, and nights with the rules", () => {
+    expect(checkLevel(nightly({ night: undefined }))).toEqual([{ code: "night-invalid", detail: "nights need the night rules" }]);
+    expect(checkLevel(nightly({ nights: [] }))).toEqual([{ code: "night-invalid", detail: "night rules without nights" }]);
+  });
+
   it("needs every wave before dawn and data for every zombie kind it sends", () => {
-    const late = night();
+    const late = waves();
     late.waves.push({ at_s: 60, kind: "walker", count: 1 });
-    expect(checkLevel({ ...level(), night: late })).toEqual([{ code: "night-invalid", detail: "wave 2 after dawn" }]);
+    expect(checkLevel(nightly({ nights: [late] }))).toEqual([{ code: "night-invalid", detail: "night 1 wave 2 after dawn" }]);
 
-    const unknown = night();
+    const unknown = rules();
     delete unknown.zombies["cable-biter"];
-    unknown.waves.push({ at_s: 10, kind: "cable-biter", count: 1 });
-    expect(checkLevel({ ...level(), night: unknown })).toEqual([{ code: "night-invalid", detail: "no data for cable-biter" }]);
+    const biters = waves();
+    biters.waves.push({ at_s: 10, kind: "cable-biter", count: 1 });
+    expect(checkLevel(nightly({ night: unknown, nights: [biters] }))).toEqual([
+      { code: "night-invalid", detail: "no data for cable-biter" },
+    ]);
 
-    const noBite = night();
+    const noBite = rules();
     delete noBite.zombies["cable-biter"]!.biteTime_s;
-    expect(codes(checkLevel({ ...level(), night: noBite }))).toEqual(["night-invalid"]);
+    expect(codes(checkLevel(nightly({ night: noBite })))).toEqual(["night-invalid"]);
+  });
+
+  it("needs one reference day per night", () => {
+    expect(checkLevel(nightly({ nights: [waves(), waves()] }))).toEqual([
+      { code: "reference-campaign-length", detail: "1 day(s) for 2 night(s)" },
+    ]);
+    expect(checkLevel(nightly({ nights: [waves(), waves()], referenceCampaign: [design(), design()] }))).toEqual([]);
+  });
+
+  it("checks every reference day; only day 1 must fit the start budget", () => {
+    const bigger = design();
+    bigger.boxes.push({ id: "x9", cell: [0, 0], connectors: [] });
+    const poor = nightly({
+      nights: [waves(), waves()],
+      referenceCampaign: [design(), bigger],
+      economy: { ...level().economy, startBudget: designCost(playableLevel(level()), design()) },
+    });
+    expect(checkLevel(poor)).toEqual([]);
+
+    const broken = design();
+    broken.loads.push({ id: "l9", optionId: broken.loads[0]!.optionId, cell: [0, 0] });
+    expect(checkLevel(nightly({ nights: [waves(), waves()], referenceCampaign: [design(), broken] }))).toContainEqual({
+      code: "reference-design-fails",
+      detail: "day 2: unconnected: l9",
+    });
   });
 });
 
@@ -482,7 +523,7 @@ describe("playableLevel", () => {
     expect(isUnreviewedLevel(withNotes)).toBe(true);
     expect(isUnreviewedLevel(level())).toBe(false);
     const playable = playableLevel(withNotes);
-    expect(playable).not.toHaveProperty("referenceDesign");
+    expect(playable).not.toHaveProperty("referenceCampaign");
     expect(playable).not.toHaveProperty("verify");
   });
 });

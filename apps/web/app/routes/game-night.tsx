@@ -46,7 +46,7 @@ export async function loader({ request, params }: Route.LoaderArgs) {
     if (error instanceof ApiError && error.status === 404) throw new Response(null, { status: 404 });
     throw error;
   }
-  if (run.userId !== user.id || !run.hasNight || run.night || run.seed === null || !run.level?.night) throw redirect(results);
+  if (run.userId !== user.id || !run.hasNight || run.night || run.seed === null || !run.level?.nights.length) throw redirect(results);
   return { run: { ...run, seed: run.seed, level: run.level } };
 }
 
