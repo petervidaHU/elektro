@@ -516,6 +516,170 @@ numbers in the level file).
 - No number on the canvas is a standard value: every one of them is a
   placeholder for level data or reference data.
 
+### 7.4c Campaign: several nights with a growing economy (PD10, Q47)
+
+**Problem (found 2026-12-10).** A level is one night today. After a survived
+night, "again" starts the same night from scratch with the same budget (120),
+so nothing grows: no money to spend, no stronger enemy, no reason to extend the
+installation. The crates "become tomorrow's budget" idea (§7.4b) was never
+built.
+
+**Decided (Q47, 2026-12-10).** A level becomes a
+**campaign of N nights on the same yard**. The installation stays from one day
+to the next and the player extends it; the money earned at night pays for the
+extension; each night is stronger than the one before. Enemy strength and income
+are tuned **together** in the level file, and a balance check (below) shows they
+stay in step.
+
+#### The day–night cycle
+
+```
+Day 1: build with the start budget -> power-on -> Night 1 -> Dawn: income
+Day 2: the yard as it was + wallet -> extend / repair -> power-on -> Night 2 -> Dawn
+...
+Night N survived -> campaign won     Store falls on night n -> retry night n or restart
+```
+
+- **The installation persists.** Day n+1 opens with the design that was
+  switched on for night n. Breakers are reset at dawn; the store is repaired
+  for free (a game simplification, so one bad night does not start a downward
+  spiral).
+- **Bitten cables stay damaged.** A cable bitten at night is marked damaged at
+  dawn, and power-on stays locked while it is connected. The player replaces it
+  (pays the cable again) or removes it. This is the honest stand-in for PD8:
+  a damaged circuit is never put back as it was. When PD8 arrives, measuring at
+  dawn replaces the plain replacement.
+- **Lost crates are lost** for the rest of the campaign; saved crates stay
+  and pay again every dawn.
+
+#### Economy (all game-only numbers, §3)
+
+```
+wallet(day 1)   = startBudget
+income(night n) = nightPay + cratesSaved × crateValue + (no overload trip all night ? cleanBonus : 0)
+wallet(day n+1) = wallet(day n) − spent(day n) + refunds(day n) + income(night n)
+```
+
+- **Spent** counts only parts that are new today. A part bought and removed on
+  the same day is an undo (full refund); removing a part from an earlier day
+  refunds `refundRate` (proposed 50 %) of its price.
+- **Unspent money carries over.** Saving for a big tower is a valid choice.
+- **The clean-night bonus** pays only for nights without an **overload** trip.
+  Short-circuit trips from bites do not lose it: those trips are the protection
+  working correctly, and the game must never teach that a trip is a failure of
+  the breaker. An overload trip means the design did not keep Ib ≤ In.
+- **Physics is the ceiling, not money.** Income is set so that around the last
+  night the reference design uses roughly 70–85 % of the supply (main breaker
+  25 A ≈ 5,7 kW in tier 1). From then on, the limit the player hits is
+  electrical (main breaker, circuit loading, voltage drop on long runs), not the
+  wallet. That is where the late nights teach.
+
+#### Keeping enemies and money in step
+
+Two measures, both computed by the balance tool:
+
+- **Threat of night n**, T(n) = Σ zombie health. Speed and kind are tuned in the
+  waves; T(n) is the headline number.
+- **Defence the reference design buys**, D(n) = Σ turret damage per second,
+  counting only turrets that sit in light.
+
+Design rules:
+
+1. T(n+1) / T(n) ≈ **1,2–1,3** (each night clearly harder, never a cliff).
+2. **Income ≈ 1,1–1,3 × the price of what the reference design adds for the next
+   night.** That leaves room for mistakes, but not enough money to buy
+   everything twice.
+3. **The night-n reference design must lose (or nearly lose) night n+1** when
+   left unchanged. Otherwise the night brings nothing new.
+4. **The cheapest sensible design survives night 1 with margin.** That is
+   today's reference design: 69 of the 120 budget.
+
+**First tier-1 campaign, `t1-first-light`, 5 nights.** These are starting
+values; the balance tool tunes them.
+
+| Night | Waves (walkers W / biters B) | T(n) | Growth | Length | New pressure |
+| --- | --- | --- | --- | --- | --- |
+| 1 | 3 W, 4 W, 5 W; 2 B | 132 | – | 90 s | Today's night |
+| 2 | 4 W, 5 W, 7 W; 2 B | 172 | +30 % | 90 s | A second tower is needed |
+| 3 | 5 W, 6 W, 8 W; 3 B | 208 | +21 % | 90 s | More biters: cable routing matters |
+| 4 | 6 W, 7 W, 9 W; 4 B | 244 | +17 % | 100 s | Attacks from two sides at once |
+| 5 | 6 W, 8 W, 10 W, 6 W; 5 B | 330 | +35 % | 120 s | Final night: near the main breaker's limit |
+
+Proposed economy: startBudget 120, nightPay 25, crateValue 5 (6 crates, so at
+most 30), cleanBonus 10, refundRate 0,5. A good night earns about 55–65; a weak
+one at least 25. The cheapest useful extension (a 1000 W tower on its own
+circuit, with a lamp and cable) costs about 45–55.
+
+#### Level format changes
+
+- `night` becomes `nights: Night[]`, one entry per night, so each night has its
+  own waves and length. The zombie and turret data may stay shared.
+  `nightContext` already takes the night as an argument, so `sim.ts` hardly
+  changes.
+- A new `economy` block holds `startBudget`, `nightPay`, `crateValue`,
+  `cleanBonus` and `refundRate`; it replaces `budget`.
+- `referenceDesign` becomes `referenceCampaign: Design[]`: one design per day.
+  Each day's design keeps the previous one (the parts can be added to or
+  removed).
+- `checkLevel` adds the balance checks:
+  - every reference day is affordable from the reference wallet (with the
+    income from the reference nights);
+  - every reference night is survived with no taps on a fixed set of seeds;
+  - rule 3 above is reported as a warning.
+
+#### Persistence and trust (same rules as §7.3)
+
+- A new table, `game_campaigns`, stores the user, the level, the status
+  (`active`, `won` or `lost`), the current night, the wallet, the owned design
+  and the damaged cable ids. `game_runs` gets `campaign_id` and `night_index`:
+  one run per night played, retries included.
+- **The server owns the wallet.** At power-on the client sends the day's
+  design. The server compares it with the owned design, works out what was
+  spent and refunded, and refuses with `GAME_OVER_BUDGET` above the wallet. It
+  then seeds night n with `nights[n]`. After the night it replays the tap log,
+  computes the income and stores the new wallet. The client never sends money.
+- **Losing a night:** the player can retry night n from that day's morning
+  (the same wallet and design, a new seed) or restart the campaign. Retries are
+  counted and shown to the teacher.
+- **History** shows one 🎮 entry per campaign: nights survived out of N, plus
+  the retries.
+
+#### Screens
+
+- **Build:** a wallet (*Pénztárca*) instead of the budget, and "today's
+  spending". Parts from earlier days are drawn as owned. Destroy mode shows the
+  refund. Damaged cables are amber with a "replace" action. The header shows
+  "2. éjszaka / 5".
+- **Dawn / results:** the night's outcome, then the income line by line
+  (night pay, crates × value, clean bonus) and the new wallet. The button
+  "Következő nap" opens the build for the next day. The forecast for the next
+  night (which zombies and how many waves) shows on the briefing and the dawn
+  screen.
+
+#### Tasks
+
+| ID | Task | Depends on | Size | Done when |
+| --- | --- | --- | --- | --- |
+| PD10a | `campaign.ts` (shared, test-first): day cost against the owned design, refunds, income from a `NightOutcome`, damaged cables, a power-on issue for a connected damaged cable | PD4 | M | Unit tests for the wallet arithmetic, refunds and damage carry-over |
+| PD10b | Level format: `nights[]`, `economy`, `referenceCampaign`; balance checks in `checkLevel`; the balance report script (`npm run game:balance -- <levelId>`), which prints T(n), D(n), wallet, spent, income, store health and crates per night over several seeds | PD10a | M | A level that breaks rules 1–4 fails `content:check` (rule 3 warns) |
+| PD10c | API and DB: `game_campaigns` migration, the start / power-on night n / post night / retry routes, the server-side wallet | PD10a, PD10b | M | Fastify `inject` tests: an over-wallet design is refused, income matches the replay, only the player may post |
+| PD10d | Web: wallet, owned parts, refunds, damaged cables, the dawn screen with the income, the next-day flow | PD10c | M | – |
+| PD10e | Content: the 5-night `t1-first-light`, tuned with the balance report; e2e test: survive night 1, check the wallet grew by the income, buy one part, start night 2 | PD10d | S | The balance report is within rules 1–4; the e2e test is green on a phone viewport |
+
+**Progress:** PD10a done (2026-12-10): `packages/shared/src/game/power-defence/campaign.ts`
+(`economySchema`, `startCampaign`, `partPrices`, `dayCost`, `damagedCableIssues`,
+`nightIncome`, `afterNight`). A part counts as owned when its id and everything
+that set its price or place are unchanged (a cable's route compared cell by
+cell); rewiring a box's connectors is free; a changed part is removed and
+bought again. Refunds are rounded down per part. `afterNight` throws if the
+design costs more than the wallet or the night has not ended; the server
+checks both first (PD10c). The economy is passed in as an argument until
+PD10b adds it to the level format.
+
+**Order:** PD10a → PD10b → PD10c → PD10d → PD10e. PD10a + PD10b are already
+useful on their own: the balance report shows whether the numbers work before
+any UI exists.
+
 ### 7.5 Acceptance tests
 
 - **PD-M1, slice (PD1, PD2, PD3, PD5):** a student opens the game on a phone viewport, builds a
@@ -574,3 +738,4 @@ data and the simulator.
 | Q44 | The client's order | **Decided 2026-12-07:** removed (level format, readiness, briefing). No particular loads are required; power-on only needs at least one load, with everything placed connected. The client's request stays as story text. The 4 A/mm² level check now counts the loads of the reference design. Earlier notes that mention the order describe the state before this decision |
 | Q45 | What a tap on the map does while building | **Decided 2026-12-07:** three modes. **Investigate** (the default): a tap shows what is there (board, load, cable, crate, structure) with the readout's values; a junction box opens its wiring; empty ground does nothing. **Build:** the parts library appears and a tap places the picked part. **Destroy:** a tap removes a load or box with its cables, or a cable; the board asks which circuit, and a cell with several cables asks which one. The library's delete tile is gone |
 | Q46 | Branching off a cable | **Decided 2026-12-07:** in build mode a tap on a cable puts a junction box into it, cutting the cable in two: with the box tool at once, with the cable tool as the start of the branch (the box is placed and paid when the branch is laid). Several cables on the cell: the player picks one. The new box is empty, so the player wires it as any other (Q39): until then the far half is dead |
+| Q47 | Several nights per level, and an economy in step with the enemies | **Decided 2026-12-10** (§7.4c; the user accepted every default: 5 nights, lost crates stay lost, retry from the night's morning, 50 % refund): a level is a campaign of N nights (5 in tier 1) on the same yard. The installation persists. Income per night = night pay + saved crates × value + a bonus for a night without an overload trip; unspent money carries over; removing an earlier part refunds 50 %. Bitten cables must be replaced. Threat grows 20–30 % per night, and a balance check keeps income tied to what the next night needs. A lost night can be retried from its morning |
