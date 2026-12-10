@@ -5,7 +5,7 @@ See the plan's Decisions (Q27); the buildable plan is §7.
 
 > **Standalone, not part of the roadmap** (decided 2026-12-03). This document is
 > self-contained: the game's milestones (PD-M1, PD-M2), tasks and open questions
-> (Q28–Q40) are tracked here only, not in `ROADMAP.md` or the plan's §4/§5. The
+> (Q28–Q46) are tracked here only, not in `ROADMAP.md` or the plan's §4/§5. The
 > game does not block and does not wait for the roadmap milestones; only PD8
 > (dawn) needs the measurement simulator. All app-wide rules (`CLAUDE.md`:
 > electrical correctness, reference-data process, i18n, touch-only, roles) still
@@ -37,7 +37,7 @@ breaker or missing RCD shows up as a dark zone, a stalled turret or a hazard.
 
 | Phase | Time | What the student does | Skill practised |
 | --- | --- | --- | --- |
-| **Day: build** | Untimed (pause) | Places the source, distribution board, cables (type, cross-section, length on the grid), MCBs, RCDs and loads (lamps, sensors, turrets) within a budget. Before "power on", answers **one prediction** (e.g. branch current, ΔU% to a turret); a correct prediction earns a bonus | Load demand, design current, voltage drop, cable selection, Ib ≤ In ≤ Iz |
+| **Day: build** | Untimed (pause) | Places the source, distribution board, cables (type, cross-section, length on the grid), MCBs, RCDs and loads (lamps, sensors, turrets) within a budget. Then switches it on | Load demand, design current, voltage drop, cable selection, Ib ≤ In ≤ Iz |
 | **Night: defend** | **Real time** | Waves arrive. The circuit is simulated live: loads spike, zombies damage cables. The student reacts with taps: reset a breaker, isolate a damaged circuit, switch a zone to another feed, shed load | Protection under pressure: which device tripped and why; overload vs short circuit vs earth fault |
 | **Dawn: verify** | Untimed | Damaged circuits must be measured before reuse, using the simulator's instruments (insulation resistance, PE continuity, loop impedance, RCD test). A circuit put back without a passing check carries a hidden fault into the next night | Initial verification sequence, evaluating measured values, jegyzőkönyv |
 
@@ -99,12 +99,11 @@ Each level is tagged with topic IDs, so play counts towards topic progress.
   first: source → board → circuits → loads), built on the existing calculation
   functions. Test-first, like the rest of the engine.
 - **Rendering:** PixiJS (Q29) on a canvas in one React Router route,
-  client-only. Menus, the prediction prompt and the results screen stay Mantine.
+  client-only. Menus and the results screen stay Mantine.
 - **Touch:** snap grid; tap a component, tap a target to connect; large hit areas;
   night actions are single taps on highlighted devices. No drag precision needed.
 - **i18n:** all texts via i18next keys, as everywhere else.
-- **Persistence:** level results stored like practice attempts (topic, score,
-  predictions right/wrong); the game state itself is client-side for the MVP.
+- **Persistence:** level results stored per run (power-on outcome, night); the game state itself is client-side for the MVP.
 - **Access:** login required, like practice and the simulator.
 
 ## 7. Implementation plan
@@ -132,7 +131,9 @@ Consequences for the MVP:
 - **The "undersized cable is always penalised" rule (§3) depends on Iz**, so it
   starts in tier 3. Tiers 1–2 never offer a cross-section that the level's own
   current range could overload (the level validator checks this, the same
-  "2–4 A/mm²" guard the voltage-drop templates use).
+  "2–4 A/mm²" guard the voltage-drop templates use). **Since Q42 the check only
+  covers the loads of the reference design** (Q44), not whatever else a player
+  buys (Q43, open).
 - **Trip model, kept honest:** overload trips only when the current reaches the
   device's tripping current (class B in tiers 1–2, class C from tier 3), after a
   delay stated in the level as a game simplification; instantaneous trip when
@@ -145,16 +146,16 @@ Consequences for the MVP:
 packages/shared/src/game/power-defence/
   circuit.ts      PD1  radial network model + solve() -> per-branch I, ΔU, ΔU%, delivered P, trips
   level.ts        PD2  zod schema for level files, validate() (class-B ranges, solvable, safe options only)
-  prediction.ts   PD5  which value to predict for a design; checks it with practice/tolerance.ts
+  power-on.ts     PD5  what happens when the design is switched on (overloads, drop limits, wiring faults)
   parts.ts        PD3c the parts catalogue: category and unlock tier per part (game-only, Q36 proposal)
   wiring.ts       Q39  junction-box wiring: which supply conductors each wire carries, faults, load issues
   sim.ts          PD4  deterministic night: startNight(seed), stepNight(state, taps) at a fixed 0,05 s step, runNight(seed, tap log)
 apps/api/content/games/power-defence/levels/*.json   PD6  level files (texts are i18n keys)
-apps/api   routes/game.ts   PD5  GET levels (+ lock state), POST run (design, prediction; seeds the night)
+apps/api   routes/game.ts   PD5  GET levels (+ lock state), POST run (design; seeds the night)
                             PD4  POST run's night (tap log in, server replay, outcome stored once)
 apps/web   routes/game-power-defence.tsx (levels), game-level.tsx (briefing), game-build.tsx (build)  PD3/PD3c/PD4  Mantine shell + client-only PixiJS canvas
 apps/web   routes/game-night.tsx PD4  the night: fixed-step loop, pause, speed, board panel, load list, event log
-apps/web   routes/game-run.tsx   PD5  results screen (verdict, worked calculation, power-on outcome, night outcome)
+apps/web   routes/game-run.tsx   PD5  results screen (power-on outcome, night outcome)
 ```
 
 - **One source of truth for the physics:** `circuit.ts` only composes existing
@@ -179,16 +180,10 @@ apps/web   routes/game-run.tsx   PD5  results screen (verdict, worked calculatio
 
 ### 7.3 Progress and trust
 
-- **The server checks every prediction.** The client posts the level id, seed,
-  the full design and the predicted value. The API rebuilds the circuit with the
-  shared solver and decides right or wrong with the practice tolerance rules;
-  the client's verdict is never stored (same rule as §2.5 of the plan).
-- **Predictions are stored as practice attempts** (`practice_attempts` with
-  `session_id = NULL`, `task_ref = "power-defence.<levelId>.prediction"`,
-  difficulty = tier, capped at 3). A correct prediction is `unaided`; a wrong
-  one is `solution_shown`, because the results screen then shows the worked
-  calculation. This feeds `computeMastery` unchanged and matches Q30's default.
-- **Night results are not trusted for mastery.** They go to a new `game_runs`
+- **The server works out every power-on.** The client posts the level id and the
+  full design. The API rebuilds the circuit with the shared solver; the client
+  never sends an outcome (same rule as §2.5 of the plan).
+- **Game runs do not count towards mastery** (Q41). They go to the `game_runs`
   table (user, level, seed, design JSON, nights survived, penalties, timestamps)
   for History (🎮 entries) and teacher insights only.
 - **The server replays the night (PD4).** The seed is drawn by the server at
@@ -217,6 +212,9 @@ Each task is one PR. Sizes: S ≈ 1 day, M ≈ 2–3 days, L ≈ 1 week.
 | PD7 | Later: RCD, insulation faults, hazard events (tier 4); needs a verified RCD table | PD4 | M | – |
 | PD8 | Later: dawn verification with the simulator's instruments (tier 5) | M5 simulator | M | – |
 | PD9 | Later: three-phase supply, sub-boards, selectivity (tier 6) | PD4 | L | – |
+
+**Note (Q41, 2026-12-07):** the prediction built in PD5 was removed again; the
+notes below that mention it describe the earlier state.
 
 **Order:** PD1 → PD2 → PD3 → PD5 → PD4 → PD6. The prediction (PD5) comes
 before the night (PD4), so after four PRs there is already a **vertical slice**:
@@ -336,17 +334,18 @@ applies before PD6 content.)
 
 Decided with the user on 2026-12-04 (Q33), after playing the slice:
 
-- **Inventory, not fixed sites.** A level lists the client's order (e.g. 3 ×
-  115 W lamp, 1 × 690 W turret). The player places every inventory item
-  anywhere on free cells, so placement changes the cable lengths and therefore
-  the numbers. Power-on needs every item placed and connected. **No required
+- **Free placement, no fixed sites.** The player places loads anywhere on free
+  cells, so placement changes the cable lengths and therefore the numbers. There
+  are no stock limits (Q42) and no client's order (Q44): power-on needs at least
+  one load, and every placed load connected. **No required
   areas (Q38):** the level marks no zones; where to light and where to defend
   the store is the player's decision, as in a base-defence game, and the night
   (PD4) shows whether it worked.
 - **Parts library.** A tray above the map with every part the level offers:
-  loads (with how many are left), cables (per cross-section), breakers (placed
+  loads (with their price), cables (per cross-section), breakers (placed
   into the board, which has a fixed number of slots: one slot per circuit),
-  junction boxes and a delete tool. Pick a part, then tap the map. Connectors
+  junction boxes. In build mode pick a part, then tap the map; removing is the
+  destroy mode (Q45). Connectors
   are not in the library: they are free and unlimited (Q39).
 - **Realistic wiring rule.** A cable starts at the board (on a circuit) or at a
   junction box, and ends at a junction box or a load. Branches are made only
@@ -365,17 +364,12 @@ Decided with the user on 2026-12-04 (Q33), after playing the slice:
   and the breakers it trips instantly from the solver (or "not cleared"); N
   and PE joined, swapped L and N, current returning through PE, a missing or
   live PE, and a load with L but no way back are reported per load; loads the
-  wiring does not feed stay dark and draw nothing. The prediction is still
-  checked on the design as planned. The reference design of a level must be
+  wiring does not feed stay dark and draw nothing. The reference design of a level must be
   wired without any of these.
 - **Modals** (full-screen on phones) for every extra step, user input,
   validation and question: the settings after laying a cable (circuit,
-  cross-section), the box wiring, the prediction
-  question, and a notice when a tap is not allowed. Live design problems stay
+  cross-section), the box wiring, and a notice when a tap is not allowed. Live design problems stay
   in the readout.
-- **Prediction target** for a load quantity names a load *option* that the
-  inventory holds exactly once (e.g. "the turret"), because the player decides
-  where it stands.
 - **Later (Q33 follow-up):** further electrician materials (switches, sockets,
   conduit, cable clips) once their game role is decided. Proposed roles: §7.4b.
 
@@ -489,15 +483,13 @@ numbers in the level file).
 
 **Screens (Q35).**
 1. **Briefing:** the customer's request, the job spec as class-B values, the
-   parts order, the night forecast, the new parts and today's prediction
-   question.
+   parts order, the night forecast and the new parts.
 2. **Build:** the library, the map and an inspector with design errors.
-3. **Prediction** (PD5).
-4. **Night:** board, event log and yard controls; the board close-up opens from
+3. **Night:** board, event log and yard controls; the board close-up opens from
    here.
-5. **Results:** the server verdict with the worked calculation, the crates
-   saved, topic progress and tomorrow's budget.
-6. **Dawn:** safe isolation, inspection and repair, then measurements and the
+4. **Results:** what happened at power-on, the crates saved and tomorrow's
+   budget.
+5. **Dawn:** safe isolation, inspection and repair, then measurements and the
    measurement report (PD8).
 
 **Visual language.**
@@ -509,6 +501,9 @@ numbers in the level file).
   - conductor colours are real (L brown, N blue, PE green-yellow) and shown only
     in close-ups.
 - **Pixi:**
+  - use the 2D canvas renderer (`preference: "canvas"`): with WebGL the map was
+    left unpainted after the page scrolled (fixed 2026-12-07). `ParticleContainer`
+    needs WebGL, so that has to be checked again before swarms use it;
   - draw with `Graphics` only;
   - make the glow with additive blending;
   - use a `ParticleContainer` for swarms;
@@ -524,8 +519,8 @@ numbers in the level file).
 ### 7.5 Acceptance tests
 
 - **PD-M1, slice (PD1, PD2, PD3, PD5):** a student opens the game on a phone viewport, builds a
-  circuit with a lamp and a turret by touch only, answers the prediction, sees
-  the server's verdict with the worked calculation, and the topic shows progress.
+  circuit with a lamp and a turret by touch only, switches it on, sees what
+  happened at power-on, and the run appears in History.
 - **PD-M2, MVP (PD4, PD6):** the same, then survives a night (resetting a tripped breaker by
   tap), and the run appears in History. A tier-3 level shows "Hamarosan" while
   its tables are unverified.
@@ -547,9 +542,9 @@ skills; scales from Ohm's law to selectivity; reuses the engine, the reference
 data and the simulator.
 
 **Risks and mitigations**
-- *Trial and error instead of calculation:* the prediction step before
-  "power on" plus bonuses for correct predictions; the results screen shows the
-  calculation behind each failure.
+- *Trial and error instead of calculation:* accepted since Q41; the results
+  screen names what went wrong at power-on, and calculation is practised in the
+  practice module.
 - *Teaching unsafe habits:* unsafe designs are always penalised (§3); values
   only from verified reference data.
 - *Fiddly wiring on phones:* snap grid, tap-to-connect, no free drawing.
@@ -562,7 +557,7 @@ data and the simulator.
 | - | --- | --- |
 | Q28 | Theme: warehouse vs. zombies, or something milder? | **Decided 2026-11-16:** zombies for now; may change later. **Updated 2026-12-04:** zombies attack a store ("Villanybolt") and its yard; crates of stock saved at dawn become the next day's budget (§7.4b) |
 | Q29 | Rendering library | **Decided 2026-11-16:** **PixiJS** (renderer only); the game loop and state are our own code |
-| Q30 | Does game play count towards mastery, or only towards "started/practising"? | **Open.** Default, implemented in PD5: every prediction is a practice attempt (§7.3); a correct one is `unaided`, a wrong one `solution_shown`, so only correct predictions count towards "mastered"; night results never count |
+| Q30 | Does game play count towards mastery, or only towards "started/practising"? | **Closed 2026-12-07 by Q41:** game play does not count towards topic progress |
 | Q31 | Is the game scheduled on the roadmap (after the simulator)? | **Decided 2026-12-03:** no, it is a standalone track with its own milestones (PD-M1, PD-M2); only PD8 waits for the simulator |
 | Q32 | Who checks a level's job-spec values (class B, §7.1) before students see it? | **Decided 2026-12-04:** Claude pre-fills the job-spec values (e.g. breaker trip currents from the B characteristic of MSZ EN 60898-1) and lists each one in the level file's `verify` array. A level with open `verify` items is **unreviewed**: teachers and admins always see it, students only when the admin allows unapproved drafts. A teacher removes each item after checking it against the source. Players never receive the reference design or the `verify` notes |
 | Q33 | Build-mode interaction after the slice | **Decided 2026-12-04:** parts library (lamps, turrets, cables, breakers, junction boxes, WAGO-type connectors) with an inventory per level; modals for every extra step, input, validation and question (§7.4a). Which further materials (switches, sockets, conduit…) join, and what they do in the game: **proposed 2026-12-04** in §7.4b (lighting control, conduit as cable protection, outdoor socket, structures); confirmed together with Q36 |
@@ -570,6 +565,12 @@ data and the simulator.
 | Q35 | Which screen size does the game design target first? | **Decided 2026-12-04:** desktop first for the design work. The app-wide touch-only rule still applies: every learning interaction must also work on a phone with touch only (`CLAUDE.md`). **Also decided 2026-12-04:** the game screens (level list, briefing, build, modals, results) use a dark scheme in the board palette; the app shell and the rest of the app stay light |
 | Q36 | Turret and zombie roster, and the order parts unlock by level | **Open:** proposal in §7.4b, implemented as such in `parts.ts` (PD3c) so the library can show locked parts; to confirm before PD6 level content |
 | Q37 | Who checks the real-world statements in part descriptions, event-log texts and design-error messages? | **Open:** default proposal: the same `verify` process as job-spec values (Q32); a teacher checks each statement before students see it. Applied in PD3c: `t1-first-light` lists the part-card and design-error statements in its `verify` array, so the level stays unreviewed until a teacher checks them |
-| Q38 | Map size, store position and required zones | **Decided 2026-12-05:** the store stands in the centre of a bigger, 12 × 12 yard (zombies come from every side); `t1-first-light` was laid out again for it. **Zones are removed** (level format, readiness, map): the player decides where lamps and turrets go, as in a base-defence game; power-on only needs the order placed and connected. The PD3b/PD3c notes below that mention zones describe the state before this decision |
+| Q38 | Map size, store position and required zones | **Decided 2026-12-05:** the store stands in the centre of a bigger, 12 × 12 yard (zombies come from every side); `t1-first-light` was laid out again for it. **Zones are removed** (level format, readiness, map): the player decides where lamps and turrets go, as in a base-defence game; power-on only needs the order placed and connected (the order itself was removed by Q44). The PD3b/PD3c notes below that mention zones describe the state before this decision |
 | Q39 | Connectors and junction-box wiring | **Decided 2026-12-05:** no 3-/5-port connector parts and no connectors in the library: connectors are free, unlimited and of any size. Tapping a junction box opens its wiring, where the player joins the cables' L, N and PE wires by hand (pick wires, then a connector or a new one). Wrong joins are allowed and not flagged while building; the consequence shows at power-on (short circuit and trips, faults through PE, N–PE joined, swapped L/N, missing or live PE, dark loads). The statements behind those messages are in the level's `verify` list (Q37) |
-| Q40 | Night rules (PD4) | **Decided 2026-12-05:** the order is predict → night → results (the verdict is stored at power-on, the results show it with the night). The night is timed; it is survived when the store still stands at dawn, and the crates left count (zombies carry crates off and damage the store). Zombies: walkers and cable biters (a bite is a short circuit at that point of the cable). Night actions: reset a tripped breaker, switch a circuit off, switch a load off, pause (plus a speed-up). The server replays the tap log (§7.3). The overload delay and the bite are game simplifications listed in the level's `verify` (Q37) |
+| Q40 | Night rules (PD4) | **Decided 2026-12-05:** the order is power-on → night → results (the prediction that came first was removed by Q41). The night is timed; it is survived when the store still stands at dawn, and the crates left count (zombies carry crates off and damage the store). Zombies: walkers and cable biters (a bite is a short circuit at that point of the cable). Night actions: reset a tripped breaker, switch a circuit off, switch a load off, pause (plus a speed-up). The server replays the tap log (§7.3). The overload delay and the bite are game simplifications listed in the level's `verify` (Q37) |
+| Q41 | Calculation question before power-on | **Decided 2026-12-07:** removed. Power-on goes straight to the night: no prediction, no verdict or worked calculation on the results, and the readout hides no value. Game runs therefore create no practice attempts. Attempts stored earlier stay |
+| Q42 | Stock limits and turret models | **Decided 2026-12-07:** the library has no stock limits; only the level's budget limits what a player places. A second heat tower of **1000 W** joins the 690 W one. Game-only numbers (to tune): lamp 5, heat tower 690 W 15, 1000 W 25 credits, budget 120; turret damage 6 and 9 per second, same range; 12 breaker slots |
+| Q43 | Cable loading in tiers 1–2 now that loads are unlimited | **Open.** Extra loads can put more current on a thin cable than the 4 A/mm² guard allows, and the game shows no consequence (no verified current-carrying capacity before tier 3). Proposal: state the guard as this job's requirement (class B) and block power-on for a cable above it |
+| Q44 | The client's order | **Decided 2026-12-07:** removed (level format, readiness, briefing). No particular loads are required; power-on only needs at least one load, with everything placed connected. The client's request stays as story text. The 4 A/mm² level check now counts the loads of the reference design. Earlier notes that mention the order describe the state before this decision |
+| Q45 | What a tap on the map does while building | **Decided 2026-12-07:** three modes. **Investigate** (the default): a tap shows what is there (board, load, cable, crate, structure) with the readout's values; a junction box opens its wiring; empty ground does nothing. **Build:** the parts library appears and a tap places the picked part. **Destroy:** a tap removes a load or box with its cables, or a cable; the board asks which circuit, and a cell with several cables asks which one. The library's delete tile is gone |
+| Q46 | Branching off a cable | **Decided 2026-12-07:** in build mode a tap on a cable puts a junction box into it, cutting the cable in two: with the box tool at once, with the cable tool as the start of the branch (the box is placed and paid when the branch is laid). Several cables on the cell: the player picks one. The new box is empty, so the player wires it as any other (Q39): until then the far half is dead |

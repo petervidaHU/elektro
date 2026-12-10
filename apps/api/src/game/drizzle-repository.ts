@@ -1,6 +1,6 @@
 import { and, eq, isNull } from "drizzle-orm";
 import { db } from "../db/index.js";
-import { gameRuns, practiceAttempts } from "../db/schema/app.js";
+import { gameRuns } from "../db/schema/app.js";
 import type { GameRunRecord, GameRunRepository } from "./repository.js";
 
 type RunRow = typeof gameRuns.$inferSelect;
@@ -16,39 +16,23 @@ const toRecord = (row: RunRow): GameRunRecord => ({
   createdAt: row.createdAt,
 });
 
-/** Game runs in PostgreSQL (`game_runs`, plus the prediction in `practice_attempts`). */
+/** Game runs in PostgreSQL (`game_runs`). */
 export const drizzleGameRunRepository: GameRunRepository = {
-  async saveRun({ userId, levelId, design, result, attempt, seed }) {
-    return db().transaction(async (tx) => {
-      const now = new Date();
-      const [stored] = await tx
-        .insert(practiceAttempts)
-        .values({
-          userId,
-          topicId: attempt.topicId,
-          taskRef: attempt.taskRef,
-          isCorrect: attempt.isCorrect,
-          difficulty: attempt.difficulty,
-          outcome: attempt.outcome,
-          completedAt: now,
-        })
-        .returning({ id: practiceAttempts.id });
-      const [row] = await tx
-        .insert(gameRuns)
-        .values({
-          userId,
-          levelId,
-          topicId: attempt.topicId,
-          design,
-          result,
-          practiceAttemptId: stored!.id,
-          seed: seed ?? null,
-          // A run with a night is finished at dawn.
-          finishedAt: seed == null ? now : null,
-        })
-        .returning();
-      return toRecord(row!);
-    });
+  async saveRun({ userId, levelId, topicId, design, result, seed }) {
+    const [row] = await db()
+      .insert(gameRuns)
+      .values({
+        userId,
+        levelId,
+        topicId,
+        design,
+        result,
+        seed: seed ?? null,
+        // A run with a night is finished at dawn.
+        finishedAt: seed == null ? new Date() : null,
+      })
+      .returning();
+    return toRecord(row!);
   },
 
   async findRun(id) {

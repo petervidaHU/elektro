@@ -119,7 +119,6 @@ export async function buildApp(): Promise<FastifyInstance> {
         draftsVisible: allowUnapprovedDrafts,
         tableStates: listTableStates,
         runs: drizzleGameRunRepository,
-        progress: drizzleProgress,
       });
     },
     { prefix: "/api" },

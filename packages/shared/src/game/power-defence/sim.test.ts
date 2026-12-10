@@ -45,16 +45,11 @@ const level = (): Level => ({
     { id: "lamp-230", kind: "lamp", power_W: 230, cost: 0 },
     { id: "heat-tower-690", kind: "heat-tower", power_W: 690, cost: 0 },
   ],
-  inventory: [
-    { optionId: "lamp-230", count: 1 },
-    { optionId: "heat-tower-690", count: 1 },
-  ],
   structures: [{ id: "store", kind: "store", from: [3, 3], to: [4, 4] }],
   crates: [[1, 6]],
   newParts: [],
   junctionBox: { cost: 2 },
   budget: 100,
-  prediction: { quantity: "total-current" },
   referenceDesign: design(),
   night: {
     duration_s: 30,
@@ -66,7 +61,7 @@ const level = (): Level => ({
     },
     waves: [{ at_s: 20, kind: "walker", count: 3 }],
     lamp: { radius_cells: 2 },
-    turrets: { "heat-tower": { range_cells: 3, damagePerS: 10 } },
+    turrets: { "heat-tower-690": { range_cells: 3, damagePerS: 10 } },
   },
 });
 
@@ -169,6 +164,16 @@ describe("zombies", () => {
     state = advance(ctx, state, 0.2);
     expect(state.zombies[0]!.health).toBeCloseTo(10 - 10 * share(level(), "t1", 690) * 0.2, 6);
     expect(state.firing).toEqual({ t1: state.zombies[0]!.id });
+  });
+
+  it("a stronger tower burns faster: each load option has its own damage", () => {
+    const two = level();
+    two.loadOptions.push({ id: "heat-tower-1000", kind: "heat-tower", power_W: 1000, cost: 0 });
+    two.night!.turrets["heat-tower-1000"] = { range_cells: 3, damagePerS: 20 };
+    two.referenceDesign.loads[1]!.optionId = "heat-tower-1000";
+    const ctx = nightContext(two, two.referenceDesign);
+    const state = advance(ctx, spawnZombie(ctx, startNight(ctx, 1), "walker", [4, 2]), 0.2);
+    expect(state.zombies[0]!.health).toBeCloseTo(10 - 20 * share(two, "t1", 1000) * 0.2, 6);
   });
 
   it("turrets do not see in the dark: with the lamp off, nothing is burnt", () => {

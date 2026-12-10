@@ -36,7 +36,7 @@ function nextId(prefix: string, taken: readonly string[]): string {
 
 const LOAD_PREFIX: Record<powerDefence.LoadKind, string> = { lamp: "l", "heat-tower": "t" };
 
-export type PlaceError = "cell-taken" | "cell-off-grid" | "cell-blocked" | "inventory-empty";
+export type PlaceError = "cell-taken" | "cell-off-grid" | "cell-blocked";
 export type PlaceResult = { design: Design } | { error: PlaceError };
 
 export function placeable(level: Level, design: Design, cell: Cell): PlaceError | null {
@@ -45,18 +45,9 @@ export function placeable(level: Level, design: Design, cell: Cell): PlaceError 
   return powerDefence.blockedCell(level, cell) ? "cell-blocked" : null;
 }
 
-/** What is left to place of each inventory item. */
-export function remainingInventory(level: Level, design: Design): { optionId: string; left: number }[] {
-  return level.inventory.map((entry) => ({
-    optionId: entry.optionId,
-    left: Math.max(0, entry.count - design.loads.filter((load) => load.optionId === entry.optionId).length),
-  }));
-}
-
 export function placeLoad(level: Level, design: Design, optionId: string, cell: Cell): PlaceResult {
   const option = level.loadOptions.find((item) => item.id === optionId);
-  const left = remainingInventory(level, design).find((entry) => entry.optionId === optionId)?.left ?? 0;
-  if (!option || left === 0) return { error: "inventory-empty" };
+  if (!option) return { design };
   const blocked = placeable(level, design, cell);
   if (blocked) return { error: blocked };
   const id = nextId(LOAD_PREFIX[option.kind], design.loads.map((load) => load.id));
@@ -69,6 +60,51 @@ export function placeBox(level: Level, design: Design, cell: Cell): PlaceResult 
   if (blocked) return { error: blocked };
   const id = nextId("x", design.boxes.map((box) => box.id));
   return { design: { ...design, boxes: [...design.boxes, { id, cell, connectors: [] }] } };
+}
+
+/**
+ * Puts a junction box into a cable on a cell it runs through, so a branch can
+ * start there (Q46). The half towards the supply keeps the cable's id and
+ * circuit; the far half is a new cable, and the far box's wires move to it.
+ * The new box is empty like any other: the player wires it (Q39).
+ */
+export function insertBox(level: Level, design: Design, cableId: string, cell: Cell): PlaceResult {
+  const cable = design.cables.find((item) => item.id === cableId);
+  if (!cable) return { design };
+  const placed = placeBox(level, design, cell);
+  if ("error" in placed) return placed;
+
+  const between = (value: number, a: number, b: number) => value >= Math.min(a, b) && value <= Math.max(a, b);
+  const segment = cable.route.findIndex((from, i) => {
+    const to = cable.route[i + 1];
+    return to !== undefined && between(cell[0], from[0], to[0]) && between(cell[1], from[1], to[1]);
+  });
+  if (segment < 0) return { design };
+  const once = (route: Cell[]) => route.filter((point, i) => i === 0 || !same(point, route[i - 1]!));
+  const near = once([...cable.route.slice(0, segment + 1), cell]);
+  const far = once([cell, ...cable.route.slice(segment + 1)]);
+
+  const farId = nextId("k", design.cables.map((item) => item.id));
+  const farEnd = end(cable.route);
+  return {
+    design: {
+      ...placed.design,
+      cables: [
+        ...design.cables.map((item) => (item.id === cableId ? { ...item, route: near } : item)),
+        { id: farId, cableOptionId: cable.cableOptionId, route: far },
+      ],
+      boxes: placed.design.boxes.map((box) =>
+        !same(box.cell, farEnd)
+          ? box
+          : {
+              ...box,
+              connectors: box.connectors.map((connector) => ({
+                wires: connector.wires.map((wire) => (wire.cableId === cableId ? { ...wire, cableId: farId } : wire)),
+              })),
+            },
+      ),
+    },
+  };
 }
 
 export const sameWire = (a: Wire, b: Wire) => a.cableId === b.cableId && a.conductor === b.conductor;
@@ -130,7 +166,7 @@ export function addCable(design: Design, cable: Omit<powerDefence.DesignCable, "
 export const removeCable = (design: Design, cableId: string): Design =>
   dropWiresOf({ ...design, cables: design.cables.filter((cable) => cable.id !== cableId) });
 
-/** The delete tool: removes the load or box on a cell with every cable at it; null if nothing removable is there. */
+/** Removes the load or box on a cell with every cable at it; null if nothing removable is there. */
 export function removeAt(level: Level, design: Design, cell: Cell): Design | null {
   const node = powerDefence.nodeAt(level, design, cell);
   if (node.kind !== "box" && node.kind !== "load") return null;
@@ -196,22 +232,10 @@ export function preview(level: Level, design: Design): Preview {
   return { cost, issues, unconnectedLoadIds, solution: powerDefence.solveCircuit(network), fedLoadIds };
 }
 
-export interface HiddenReadouts {
-  /** Total and per-circuit currents. */
-  totalCurrent: boolean;
-  loadCurrent: string[];
-  /** Drop, drop % and voltage at these loads. */
-  loadDrop: string[];
-}
-
-/** The readout must not give away the value the student predicts before power-on. */
-export function hiddenReadouts(level: Level, design: Design): HiddenReadouts {
-  const { prediction } = level;
-  if (prediction.quantity === "total-current") return { totalCurrent: true, loadCurrent: [], loadDrop: [] };
-  const loadId = powerDefence.predictionLoadId(level, design);
-  const ids = loadId ? [loadId] : [];
-  if (prediction.quantity === "load-current") return { totalCurrent: false, loadCurrent: ids, loadDrop: [] };
-  return { totalCurrent: false, loadCurrent: [], loadDrop: ids };
+/** The stronger models of a kind (a bigger turret): drawn bigger on the map. */
+export function isStrongLoad(level: Level, optionId: string): boolean {
+  const option = level.loadOptions.find((item) => item.id === optionId);
+  return Boolean(option) && level.loadOptions.some((item) => item.kind === option!.kind && item.power_W < option!.power_W);
 }
 
 export interface PlacedLoad {
@@ -250,4 +274,51 @@ export function loadSavedDesign(storage: Pick<Storage, "getItem">, levelId: stri
 
 export function saveDesign(storage: Pick<Storage, "setItem">, levelId: string, design: Design): void {
   storage.setItem(designKey(levelId), JSON.stringify(design));
+}
+
+/** What a tap on the map does: look, place parts, or take them away (Q45). */
+export const MAP_MODES = ["investigate", "build", "destroy"] as const;
+export type MapMode = (typeof MAP_MODES)[number];
+
+export type CellContent =
+  | { kind: "board" }
+  | { kind: "load"; loadId: string }
+  | { kind: "box"; boxId: string }
+  | { kind: "cables"; cableIds: string[] }
+  | { kind: "crate" }
+  | { kind: "structure"; structure: Level["structures"][number]["kind"] };
+
+/** What is on a cell: a part first, then the cables through it, then the yard; null on empty ground. */
+export function contentAt(level: Level, design: Design, cell: Cell): CellContent | null {
+  const node = powerDefence.nodeAt(level, design, cell);
+  if (node.kind === "board") return { kind: "board" };
+  if (node.kind === "box") return { kind: "box", boxId: node.box.id };
+  if (node.kind === "load") return { kind: "load", loadId: node.load.id };
+  const cableIds = design.cables
+    .filter((cable) => powerDefence.routeCells(cable.route).some((item) => same(item, cell)))
+    .map((cable) => cable.id);
+  if (cableIds.length > 0) return { kind: "cables", cableIds };
+  if (level.crates.some((crate) => same(crate, cell))) return { kind: "crate" };
+  const structure = level.structures.find((item) => powerDefence.inArea(item, cell));
+  return structure ? { kind: "structure", structure: structure.kind } : null;
+}
+
+/**
+ * A tap in destroy mode: the changed design when it is clear what goes,
+ * `choose` when the player has to pick (the board's circuits, several cables),
+ * null when there is nothing of the player's on the cell.
+ */
+export function destroyAt(level: Level, design: Design, cell: Cell): { design: Design } | { choose: true } | null {
+  const content = contentAt(level, design, cell);
+  switch (content?.kind) {
+    case "load":
+    case "box":
+      return { design: removeAt(level, design, cell)! };
+    case "cables":
+      return content.cableIds.length === 1 ? { design: removeCable(design, content.cableIds[0]!) } : { choose: true };
+    case "board":
+      return design.circuits.length > 0 ? { choose: true } : null;
+    default:
+      return null;
+  }
 }

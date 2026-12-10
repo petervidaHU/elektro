@@ -15,6 +15,8 @@ export interface CanvasLoad {
   cell: Cell;
   /** 0..1: delivered power share (0 = dark). */
   glow: number;
+  /** A stronger model of its kind: drawn bigger. */
+  strong?: boolean;
   /** Over the job's permitted drop. */
   warning: boolean;
   /** Night: the lamp's lit radius in cells, from the simulation (replaces the day's sketch). */
@@ -117,6 +119,9 @@ export function PowerDefenceCanvas(props: PowerDefenceCanvasProps) {
         height: 1,
         background: GAME_HEX.ground,
         antialias: true,
+        // The 2D canvas renderer, not WebGL: the WebGL map was left unpainted
+        // after scrolling, with stale copies of the page showing in its place.
+        preference: "canvas",
         resolution: window.devicePixelRatio || 1,
         autoDensity: true,
         // The board is static between taps: no 60 fps ticker, one render per change.
@@ -247,7 +252,7 @@ export function PowerDefenceCanvas(props: PowerDefenceCanvasProps) {
       });
     }
 
-    // The board: a rectangle carries power; one bar per breaker slot, lit when a breaker sits in it.
+    // The board: a rectangle carries power; a bar per breaker, lit, and one dark free slot.
     const [bx, by] = [board.cell[0] * size, board.cell[1] * size];
     const boardLive = board.used > 0;
     g.roundRect(bx + size * 0.14, by + size * 0.2, size * 0.72, size * 0.6, 4)
@@ -256,8 +261,10 @@ export function PowerDefenceCanvas(props: PowerDefenceCanvasProps) {
     if (boardLive) {
       glow.roundRect(bx + size * 0.1, by + size * 0.16, size * 0.8, size * 0.68, 6).fill({ color: GAME_HEX.live, alpha: 0.12 });
     }
-    const slotWidth = (size * 0.56) / board.slots;
-    for (let slot = 0; slot < board.slots; slot++) {
+    // The used slots and a free one: a bar for every slot would not be readable.
+    const bars = Math.min(board.slots, Math.max(2, board.used + 1));
+    const slotWidth = (size * 0.56) / bars;
+    for (let slot = 0; slot < bars; slot++) {
       g.rect(bx + size * 0.22 + slot * slotWidth, by + size * 0.3, slotWidth * 0.7, size * 0.4).fill(
         slot < board.used ? GAME_HEX.live : GAME_HEX.border,
       );
@@ -290,11 +297,15 @@ export function PowerDefenceCanvas(props: PowerDefenceCanvasProps) {
         }
       } else if (powered) {
         // A turret: a circle (defenders are circles), with a ring when powered.
-        glow.circle(cx, cy, size * 0.42).fill({ color: GAME_HEX.live, alpha: 0.16 });
-        g.circle(cx, cy, size * 0.26).fill(GAME_HEX.live);
-        g.circle(cx, cy, size * 0.36).stroke({ width: 2, color: GAME_HEX.live, alpha: 0.7 });
+        // The stronger model is bigger and has a second ring.
+        const r = load.strong ? 1.2 : 1;
+        glow.circle(cx, cy, size * 0.42 * r).fill({ color: GAME_HEX.live, alpha: 0.16 });
+        g.circle(cx, cy, size * 0.26 * r).fill(GAME_HEX.live);
+        g.circle(cx, cy, size * 0.36 * r).stroke({ width: 2, color: GAME_HEX.live, alpha: 0.7 });
+        if (load.strong) g.circle(cx, cy, size * 0.5).stroke({ width: 2, color: GAME_HEX.live, alpha: 0.5 });
         g.circle(cx, cy, size * 0.08).fill(GAME_HEX.night);
       } else {
+        if (load.strong) g.circle(cx, cy, size * 0.4).stroke({ width: 2, color: GAME_HEX.muted });
         g.circle(cx, cy, size * 0.26).fill(GAME_HEX.night).stroke({ width: 3, color: GAME_HEX.muted });
         g.circle(cx, cy, size * 0.08).fill(GAME_HEX.muted);
       }

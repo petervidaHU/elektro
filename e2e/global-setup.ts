@@ -19,9 +19,8 @@ export const E2E_TEACHER = {
 };
 
 /**
- * A second teacher who plays power-defence runs in the tests that do not count
- * progress, so PD-M1's before/after count of solved tasks is not raced by
- * runs played in parallel. A teacher, because t1-first-light is unreviewed.
+ * A second teacher for the power-defence tests that run next to the other
+ * ones. A teacher, because t1-first-light is unreviewed.
  */
 export const E2E_PLAYER = {
   email: "e2e-player@example.com",

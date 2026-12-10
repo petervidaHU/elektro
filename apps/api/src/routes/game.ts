@@ -3,7 +3,6 @@ import { z } from "zod";
 import { ERROR_CODES, hasAtLeastRole, powerDefence, randomSeed, type ListedTableState } from "@elektro/shared";
 import { HttpError, notFound, parseBody } from "../lib/http-error.js";
 import type { GameRunRepository } from "../game/repository.js";
-import type { ProgressService } from "../practice/repository.js";
 
 export interface GameRouteOptions extends Record<string, unknown> {
   /** The valid level files (`content/games/power-defence/levels`). */
@@ -13,18 +12,16 @@ export interface GameRouteOptions extends Record<string, unknown> {
   /** Reference tables and their verification state, for the tier-3+ lock. */
   tableStates: () => Promise<ListedTableState[]>;
   runs: GameRunRepository;
-  progress: ProgressService;
 }
 
 const levelParams = z.object({ levelId: z.string().min(1).max(60) });
 const runParams = z.object({ runId: z.string() });
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/** The client sends its design and a number, never a verdict. */
+/** The client sends its design, never what happens when it is switched on. */
 const runBody = z.object({
   levelId: z.string().min(1).max(60),
   design: powerDefence.designSchema,
-  prediction: z.number().finite().min(0).max(1_000_000),
 });
 
 /** At dawn the client sends its taps, never an outcome (PD4). */
@@ -86,9 +83,9 @@ export const gameRoutes: FastifyPluginAsync<GameRouteOptions> = async (app, opti
   });
 
   /**
-   * Power-on (PD5): the server rebuilds the circuit from the posted design,
-   * checks the prediction with the practice tolerance and stores the run plus
-   * a practice attempt (correct = unaided, wrong = solution shown, §7.3).
+   * Power-on: the server rebuilds the circuit from the posted design, works
+   * out what happens when it is switched on and stores the run. Game runs do
+   * not count towards topic progress (Q41).
    */
   app.post("/game/runs", async (request) => {
     const user = app.requireUser(request);
@@ -99,31 +96,22 @@ export const gameRoutes: FastifyPluginAsync<GameRouteOptions> = async (app, opti
     if (!powerDefence.designReadiness(level, body.design).ready) {
       throw new HttpError(400, ERROR_CODES.GAME_DESIGN_NOT_READY);
     }
-    const result = powerDefence.checkPrediction(level, body.design, body.prediction);
     const run = await options.runs.saveRun({
       userId: user.id,
       levelId: level.id,
+      topicId: level.topics[0]!,
       design: body.design,
-      result,
+      result: { powerOn: powerDefence.powerOnSummary(level, body.design) },
       // The night is seeded here, so the client cannot pick a lucky one.
       seed: level.night ? randomSeed() : null,
-      attempt: {
-        topicId: result.topicId,
-        taskRef: powerDefence.predictionTaskRef(level.id),
-        difficulty: powerDefence.predictionDifficulty(level.tier),
-        outcome: powerDefence.predictionOutcome(result.correct),
-        isCorrect: result.correct,
-      },
     });
-    const mastery = await options.progress.recompute(user.id, result.topicId);
-    return { runId: run.id, result, mastery, night: Boolean(level.night) };
+    return { runId: run.id, night: Boolean(level.night) };
   });
 
   /**
    * Dawn (PD4): the player posts the night's tap log; the server replays the
    * night from the run's seed and design with the shared simulation and
-   * stores that outcome. Only the player's own run, and only once. Night
-   * results go to History, not to mastery (§7.3).
+   * stores that outcome. Only the player's own run, and only once.
    */
   app.post("/game/runs/:runId/night", async (request) => {
     const user = app.requireUser(request);

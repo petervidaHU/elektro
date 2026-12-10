@@ -1,15 +1,11 @@
-import { Alert, Badge, Button, Card, Code, Group, List, Stack, Text, Title } from "@mantine/core";
-import type { TFunction } from "i18next";
+import { Button, Card, List, Stack, Text, Title } from "@mantine/core";
 import { useTranslation } from "react-i18next";
 import { Link, useLoaderData } from "react-router";
 import {
   DEFAULT_LOCALE,
-  FORMULAS,
   formatNumber,
-  formatPercent,
   formatQuantity,
   isLocale,
-  type Locale,
   type powerDefence,
 } from "@elektro/shared";
 import type { BreadcrumbHandle } from "../components/app-shell/breadcrumbs";
@@ -17,7 +13,6 @@ import { Eyebrow, GAME, GameScreen } from "../components/game/game-theme";
 import { localePath } from "../i18n/locale";
 import { ApiError, apiFetch } from "../lib/api";
 import { loadName } from "../lib/power-defence-build";
-import { formatStepValue, formatTolerance } from "../lib/practice-format";
 import { requireUser } from "../lib/session";
 import { useLayoutData } from "../lib/use-layout-data";
 import type { Route } from "./+types/game-run";
@@ -30,17 +25,16 @@ interface RunView {
   loads: { id: string; kind: powerDefence.LoadKind }[];
   createdAt: string;
   design: powerDefence.Design;
-  result: powerDefence.PredictionResult;
+  result: { powerOn: powerDefence.PowerOnSummary };
   hasNight: boolean;
   night: { outcome: powerDefence.NightOutcome } | null;
 }
 
 /**
- * The results screen of a power-defence run (docs/POWER_DEFENCE.md §7.3, PD5):
- * the server's verdict on the prediction, the worked calculation and what
- * happened at power-on, then the night's outcome as the server replayed it
- * (PD4). Also the History entry's target, for the player and (read-only) for
- * teachers.
+ * The results screen of a power-defence run (docs/POWER_DEFENCE.md §7.3):
+ * what happened at power-on, then the night's outcome as the server replayed
+ * it (PD4). Also the History entry's target, for the player and (read-only)
+ * for teachers.
  */
 export async function loader({ request, params }: Route.LoaderArgs) {
   await requireUser(request, isLocale(params.locale) ? params.locale : DEFAULT_LOCALE);
@@ -64,15 +58,11 @@ export const handle: BreadcrumbHandle = {
 };
 
 const PRECISION = { maximumSignificantDigits: 4 } as const;
-const VERDICT_COLOR = { correct: "green", close: "yellow", incorrect: "red" } as const;
 
 export default function PowerDefenceRun() {
   const { t } = useTranslation();
   const { locale, user } = useLayoutData();
   const { run } = useLoaderData<typeof loader>();
-  const { result } = run;
-  const value = (number: number) => formatStepValue(number, result.unit, locale, t);
-  const tolerance = formatTolerance(result.tolerance, locale, t, result.unit === "percent" ? "percent" : "final");
   const nameOf = (loadId: string) => {
     const name = loadName(run.loads, loadId);
     return name ? t(`powerDefence.load.${name.kind}`, name) : loadId;
@@ -80,9 +70,8 @@ export default function PowerDefenceRun() {
   /** Cables and circuits are numbered as in the build panel. */
   const cableNo = (cableId: string) => run.design.cables.findIndex((cable) => cable.id === cableId) + 1;
   const circuitNo = (circuitId: string) => run.design.circuits.findIndex((circuit) => circuit.id === circuitId) + 1;
-  const target = "loadId" in result && result.loadId ? nameOf(result.loadId) : "";
   const own = user?.id === run.userId;
-  const { powerOn } = result;
+  const { powerOn } = run.result;
   const wiring = powerOn.wiring;
   const wiringWell =
     !wiring ||
@@ -99,52 +88,6 @@ export default function PowerDefenceRun() {
         <Title order={2}>{t("powerDefence.results.title")}</Title>
         <Text c="dimmed">{t(`powerDefence.levels.${run.levelId}.title`)}</Text>
       </Stack>
-
-      <Alert
-        role="status"
-        variant="light"
-        color={VERDICT_COLOR[result.verdict]}
-        title={t(`powerDefence.results.verdict.${result.verdict}`)}
-        data-testid="pd-verdict"
-        data-verdict={result.verdict}
-      >
-        <Stack gap={4}>
-          <Text>{t(`powerDefence.predict.question.${result.quantity}`, { load: target })}</Text>
-          <Text>
-            {t("powerDefence.results.answer", { value: value(result.answer) })}
-          </Text>
-          <Text fw={600} data-testid="pd-expected">
-            {t("powerDefence.results.expected", { value: value(result.expected) })}
-          </Text>
-          {tolerance && (
-            <Text size="sm" c="dimmed">
-              {t("practice.step.tolerance", { value: tolerance })}
-            </Text>
-          )}
-        </Stack>
-      </Alert>
-
-      <Card withBorder padding="md" radius="md" data-testid="pd-worked">
-        <Stack gap="sm">
-          <Title order={4}>{t("powerDefence.results.worked")}</Title>
-          <Stack gap="sm" component="ol" style={{ listStyle: "none", padding: 0, margin: 0 }}>
-            {result.worked.map((step, index) => (
-              <Stack key={index} gap={4} component="li">
-                <Group gap="xs" wrap="nowrap" align="flex-start">
-                  <Badge circle variant="outline" color={GAME.live} style={{ flexShrink: 0 }}>
-                    {index + 1}
-                  </Badge>
-                  <Text size="sm">{stepLabel(step, nameOf, cableNo, t)}</Text>
-                </Group>
-                <Code>{FORMULAS[step.formulaId].expression}</Code>
-                <Text size="sm" fw={600}>
-                  {substitution(step, locale)}
-                </Text>
-              </Stack>
-            ))}
-          </Stack>
-        </Stack>
-      </Card>
 
       <Card withBorder padding="md" radius="md" data-testid="pd-power-on-result">
         <Stack gap="xs">
@@ -222,12 +165,6 @@ export default function PowerDefenceRun() {
         </Card>
       )}
 
-      <Text size="sm" c="dimmed" data-testid="pd-progress-note">
-        {t(result.correct ? "powerDefence.results.progressCorrect" : "powerDefence.results.progressWrong", {
-          topic: t(`topic.${result.topicId}`),
-        })}
-      </Text>
-
       <Stack gap="xs">
         {own && (
           <Button
@@ -280,48 +217,3 @@ function NightSummary(props: { outcome: powerDefence.NightOutcome; cableNo: (cab
   );
 }
 
-function stepLabel(
-  step: powerDefence.WorkedStep,
-  nameOf: (loadId: string) => string,
-  cableNo: (cableId: string) => number,
-  t: TFunction,
-): string {
-  switch (step.kind) {
-    case "load-current":
-      return t("powerDefence.worked.loadCurrent", { load: nameOf(step.loadId) });
-    case "current-sum":
-      return t("powerDefence.worked.currentSum");
-    case "run-current":
-      return t("powerDefence.worked.runCurrent", { n: cableNo(step.cableId), loads: step.loadIds.map(nameOf).join(", ") });
-    case "run-resistance":
-      return t("powerDefence.worked.runResistance", { n: cableNo(step.cableId) });
-    case "run-drop":
-      return t("powerDefence.worked.runDrop", { n: cableNo(step.cableId) });
-    case "drop-sum":
-      return t("powerDefence.worked.dropSum");
-    case "drop-percent":
-      return t("powerDefence.worked.dropPercent");
-  }
-}
-
-/** The formula with the numbers put in, e.g. "115 W / (230 V · 1) = 0,5 A". */
-function substitution(step: powerDefence.WorkedStep, locale: Locale): string {
-  const q = (value: number, unit: string) => formatQuantity(value, unit, locale, PRECISION);
-  const n = (value: number) => formatNumber(value, locale, PRECISION);
-  const amps = (values: number[]) => values.map((value) => q(value, "A")).join(" + ");
-  switch (step.kind) {
-    case "load-current":
-      return `${q(step.power_W, "W")} / (${q(step.voltage_V, "V")} · ${n(step.powerFactor)}) = ${q(step.current_A, "A")}`;
-    case "current-sum":
-    case "run-current":
-      return `${amps(step.currents)} = ${q(step.current_A, "A")}`;
-    case "run-resistance":
-      return `${n(step.resistivity_ohm_mm2_per_m)} Ω·mm²/m · ${q(step.length_m, "m")} / ${q(step.crossSection_mm2, "mm²")} = ${q(step.resistance_ohm, "Ω")}`;
-    case "run-drop":
-      return `${n(step.phaseFactor)} · ${q(step.resistance_ohm, "Ω")} · ${q(step.current_A, "A")} · ${n(step.powerFactor)} = ${q(step.drop_V, "V")}`;
-    case "drop-sum":
-      return `${step.drops.map((drop) => q(drop, "V")).join(" + ")} = ${q(step.drop_V, "V")}`;
-    case "drop-percent":
-      return `${q(step.drop_V, "V")} / ${q(step.voltage_V, "V")} · 100 = ${formatPercent(step.percent, locale, PRECISION)}`;
-  }
-}

@@ -9,12 +9,12 @@ import {
   formatPercent,
   formatQuantity,
   isLocale,
-  parseLocaleNumber,
   powerDefence,
   type ErrorCode,
   type Locale,
 } from "@elektro/shared";
 import type { BreadcrumbHandle } from "../components/app-shell/breadcrumbs";
+import { BranchModal, CellInfoModal, RemoveModal } from "../components/game/cell-modals";
 import { GameModal } from "../components/game/game-modal";
 import { Eyebrow, GAME, GameScreen } from "../components/game/game-theme";
 import { PartCardsModal } from "../components/game/part-card";
@@ -26,7 +26,6 @@ import {
   type CanvasCable,
   type CanvasLoad,
 } from "../components/game/power-defence-canvas";
-import { NumericKeypad } from "../components/numeric-keypad/numeric-keypad";
 import { localePath } from "../i18n/locale";
 import { ApiError, apiFetch } from "../lib/api";
 import {
@@ -35,23 +34,26 @@ import {
   autoRoute,
   cableStarts,
   circuitOf,
+  contentAt,
+  destroyAt,
   emptyDesign,
-  hiddenReadouts,
+  insertBox,
+  isStrongLoad,
   loadName,
   loadSavedDesign,
+  MAP_MODES,
   placeBox,
   placedLoads,
   placeLoad,
   preview,
-  removeAt,
   removeCable,
   removeCircuit,
   saveDesign,
   setBreaker,
   setCableOption,
+  type MapMode,
   type PlacedLoad,
 } from "../lib/power-defence-build";
-import { formatTolerance } from "../lib/practice-format";
 import { requireUser } from "../lib/session";
 import { useLayoutData } from "../lib/use-layout-data";
 import type { Route } from "./+types/game-build";
@@ -62,8 +64,9 @@ type Level = powerDefence.PlayableLevel;
 
 /**
  * One level of the power-defence game, build mode (docs/POWER_DEFENCE.md §7.2,
- * §7.4a): pick a part in the library, tap the map. Every extra step, input,
- * refusal and the prediction open in a modal.
+ * §7.4a). A tap on the map investigates, builds or destroys, as the mode says
+ * (Q45); in build mode the part comes from the library. Every extra step,
+ * input, and refusal opens in a modal.
  */
 export async function loader({ request, params }: Route.LoaderArgs) {
   await requireUser(request, isLocale(params.locale) ? params.locale : DEFAULT_LOCALE);
@@ -74,28 +77,24 @@ export async function loader({ request, params }: Route.LoaderArgs) {
 }
 
 /**
- * Power-on (PD5): the design and the predicted number go to the API, which
- * gives the verdict; the results screen shows it with the worked calculation,
- * after the night when the level has one (PD4).
+ * Power-on: the design goes to the API, which stores the run; then the night
+ * (PD4), or the results when the level has none.
  */
 export async function action({ request, params }: Route.ActionArgs) {
   const locale = isLocale(params.locale) ? params.locale : DEFAULT_LOCALE;
   const form = await request.formData();
-  const prediction = Number(form.get("prediction"));
   let design: unknown;
   try {
     design = JSON.parse(String(form.get("design")));
   } catch {
     return { errorCode: ERROR_CODES.VALIDATION_FAILED as ErrorCode };
   }
-  if (!Number.isFinite(prediction)) return { errorCode: ERROR_CODES.VALIDATION_FAILED as ErrorCode };
   try {
     const { runId, night } = await apiFetch<{ runId: string; night: boolean }>(request, "/api/game/runs", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ levelId: params.levelId, design, prediction }),
+      body: JSON.stringify({ levelId: params.levelId, design }),
     });
-    // Predict -> night -> results (PD4): the verdict is stored already; the results show it after the night.
     return redirect(localePath(locale, `game/power-defence/runs/${runId}${night ? "/night" : ""}`));
   } catch (error) {
     if (error instanceof ApiError) return { errorCode: error.body.code as ErrorCode };
@@ -124,14 +123,18 @@ const cardsKey = (levelId: string) => `power-defence:cards:${levelId}`;
 type Dialog =
   | { kind: "cable"; route: Cell[]; fromBoard: boolean; cableOptionId: string }
   | { kind: "wiring"; boxId: string }
+  | { kind: "info"; cell: Cell }
+  | { kind: "remove"; cell: Cell }
+  | { kind: "branch"; cell: Cell }
   | { kind: "notice"; code: string }
-  | { kind: "predict" }
   | { kind: "cards"; partIds: string[] };
 
 export default function PowerDefenceBuild() {
   const { t } = useTranslation();
   const { locale } = useLayoutData();
   const { level, locked, unreviewed } = useLoaderData<typeof loader>();
+  const actionData = useActionData<typeof action>();
+  const navigation = useNavigation();
 
   // Coming back from the results screen keeps the design: it is saved in this
   // tab's sessionStorage, read only on the client (after hydration).
@@ -144,8 +147,12 @@ export default function PowerDefenceBuild() {
     if (edited) saveDesign(window.sessionStorage, edited.levelId, edited.design);
   }, [edited]);
 
+  const [mode, setMode] = useState<MapMode>("investigate");
   const [tool, setTool] = useState<Tool | null>(null);
   const [start, setStart] = useState<Cell | null>(null);
+  // A cable being branched off another (Q46): the box shows at once, but it
+  // joins the design only when the branch is laid.
+  const [branch, setBranch] = useState<{ cableId: string; cell: Cell } | null>(null);
   const [dialog, setDialog] = useState<Dialog | null>(null);
   // The new parts' cards open once per tab at the start of the build (§7.4b).
   const [cardsSeen, setCardsSeen] = useState(false);
@@ -157,27 +164,61 @@ export default function PowerDefenceBuild() {
   const readiness = useMemo(() => powerDefence.designReadiness(level, design), [level, design]);
   const loads = useMemo(() => placedLoads(level, design), [level, design]);
   const notice = (code: string) => setDialog({ kind: "notice", code });
+  const inserted = branch ? insertBox(level, design, branch.cableId, branch.cell) : null;
+  const draft = inserted && "design" in inserted ? inserted.design : design;
+
+  function clearStart() {
+    setStart(null);
+    setBranch(null);
+  }
 
   function selectTool(next: Tool | null) {
     setTool(next);
-    setStart(null);
+    clearStart();
+  }
+
+  function selectMode(next: MapMode) {
+    setMode(next);
+    clearStart();
+  }
+
+  /** A box in the cable: placed for good with the box tool, a pending start with the cable tool. */
+  function branchOff(cableId: string, cell: Cell) {
+    const next = insertBox(level, design, cableId, cell);
+    if ("error" in next) return notice(next.error);
+    setDialog(null);
+    if (tool?.kind !== "cable") return setDesign(next.design);
+    setBranch({ cableId, cell });
+    setStart(cell);
   }
 
   function onCellTap(cell: Cell) {
     if (shown) return;
+    if (mode === "investigate") {
+      const content = contentAt(level, design, cell);
+      if (!content) return;
+      return setDialog(content.kind === "box" ? { kind: "wiring", boxId: content.boxId } : { kind: "info", cell });
+    }
+    if (mode === "destroy") {
+      const outcome = destroyAt(level, design, cell);
+      if (!outcome) return;
+      return "choose" in outcome ? setDialog({ kind: "remove", cell }) : setDesign(outcome.design);
+    }
     const node = powerDefence.nodeAt(level, design, cell);
-    // A tap on a junction box opens its wiring, unless a cable is being laid or a part erased.
+    // A tap on a junction box opens its wiring, unless a cable is being laid.
     if (node.kind === "box" && (!tool || tool.kind === "box")) return setDialog({ kind: "wiring", boxId: node.box.id });
-    if (!tool) return notice("pick-part");
+    // No part picked: the hint above the map says to pick one.
+    if (!tool) return;
+    const content = contentAt(level, design, cell);
+    if (content?.kind === "cables" && (tool.kind === "box" || (tool.kind === "cable" && !start))) {
+      const [cableId, ...others] = content.cableIds;
+      return others.length > 0 ? setDialog({ kind: "branch", cell }) : branchOff(cableId!, cell);
+    }
     switch (tool.kind) {
       case "load": {
         const placed = placeLoad(level, design, tool.optionId, cell);
         if ("error" in placed) return notice(placed.error);
-        setDesign(placed.design);
-        const count = level.inventory.find((entry) => entry.optionId === tool.optionId)?.count ?? 0;
-        // The last one of its kind is down: put the part back in the library.
-        if (placed.design.loads.filter((load) => load.optionId === tool.optionId).length >= count) setTool(null);
-        return;
+        return setDesign(placed.design);
       }
       case "box": {
         const placed = placeBox(level, design, cell);
@@ -188,27 +229,24 @@ export default function PowerDefenceBuild() {
         if (node.kind !== "board") return notice("breaker-needs-board");
         if (design.circuits.length >= level.board.slots) return notice("board-full");
         return setDesign(addCircuit(design, tool.breakerOptionId).design);
-      case "erase": {
-        const next = removeAt(level, design, cell);
-        if (!next) return notice("erase-nothing");
-        return setDesign(next);
-      }
       case "cable": {
         if (!start) {
           if (node.kind !== "board" && node.kind !== "box") return notice("cable-wrong-start");
           return setStart(cell);
         }
         const route = autoRoute(start, cell);
-        if (!route) return setStart(null);
-        if (node.kind !== "box" && node.kind !== "load") return notice("cable-wrong-end");
-        if (design.cables.some((cable) => same(cable.route[cable.route.length - 1]!, cell))) return notice("already-fed");
+        if (!route) return clearStart();
+        if (node.kind !== "box" && node.kind !== "load") {
+          return notice(content?.kind === "cables" ? "cable-onto-cable" : "cable-wrong-end");
+        }
+        if (draft.cables.some((cable) => same(cable.route[cable.route.length - 1]!, cell))) return notice("already-fed");
         return setDialog({ kind: "cable", route, fromBoard: same(start, level.board.cell), cableOptionId: tool.cableOptionId });
       }
     }
   }
 
   function closeDialog() {
-    if (shown?.kind === "cable") setStart(null);
+    if (shown?.kind === "cable") clearStart();
     if (shown?.kind === "cards" && cardsPending) {
       window.sessionStorage.setItem(cardsKey(level.id), "seen");
       setCardsSeen(true);
@@ -217,10 +255,10 @@ export default function PowerDefenceBuild() {
   }
 
   const live = result.solution !== null;
-  const canvasCables: CanvasCable[] = design.cables.map((cable) => ({
+  const canvasCables: CanvasCable[] = draft.cables.map((cable) => ({
     id: cable.id,
     route: cable.route,
-    live: live && circuitOf(level, design, cable.id) !== undefined,
+    live: live && circuitOf(level, draft, cable.id) !== undefined,
     crossSection_mm2: level.cableOptions.find((o) => o.id === cable.cableOptionId)?.crossSection_mm2 ?? 1.5,
   }));
   const liveCells = canvasCables.filter((cable) => cable.live).map((cable) => cable.route[cable.route.length - 1]!);
@@ -237,18 +275,24 @@ export default function PowerDefenceBuild() {
           ? solved.deliveredPower_W / option.power_W
           : 0,
       warning: solved?.withinLimit === false,
+      strong: isStrongLoad(level, load.optionId),
     };
   });
   const staleBoxes = new Set(result.issues.filter((issue) => issue.code === "wire-invalid").map((issue) => issue.id));
-  const canvasBoxes: CanvasBox[] = design.boxes.map((box) => ({
+  const canvasBoxes: CanvasBox[] = draft.boxes.map((box) => ({
     id: box.id,
     cell: box.cell,
     // An empty box is unfinished: it is drawn as not ready until something is wired in it.
     ok: box.connectors.length > 0 && !staleBoxes.has(box.id),
     live: liveCells.some((cell) => same(cell, box.cell)),
   }));
-  const hint = !tool ? "pickPart" : tool.kind === "cable" ? (start ? "cableEnd" : "cableStart") : tool.kind;
-  const toolPartId = tool ? toolPart(level, tool) : null;
+  const buildHint = !tool ? "pickPart" : tool.kind === "cable" ? (start ? "cableEnd" : "cableStart") : tool.kind;
+  const hint = mode === "build" ? buildHint : mode;
+  const toolPartId = mode === "build" && tool ? toolPart(level, tool) : null;
+  const tapped =
+    shown?.kind === "info" || shown?.kind === "remove" || shown?.kind === "branch"
+      ? contentAt(level, design, shown.cell)
+      : null;
   const problems = designProblems(level, readiness, result.cost, t);
 
   return (
@@ -274,7 +318,10 @@ export default function PowerDefenceBuild() {
           </Stack>
         </Group>
 
-        <PartsLibrary level={level} design={design} locale={locale} tool={tool} onSelect={selectTool} />
+        <ModeSwitch mode={mode} onSelect={selectMode} />
+        {mode === "build" && (
+          <PartsLibrary level={level} design={design} locale={locale} tool={tool} onSelect={selectTool} />
+        )}
 
         <Group
           justify="space-between"
@@ -310,7 +357,7 @@ export default function PowerDefenceBuild() {
           loads={canvasLoads}
           boxes={canvasBoxes}
           cables={canvasCables}
-          starts={tool?.kind === "cable" && !start ? cableStarts(level, design) : []}
+          starts={mode === "build" && tool?.kind === "cable" && !start ? cableStarts(level, design) : []}
           selectedStart={start}
           pendingRoute={shown?.kind === "cable" ? shown.route : null}
           onCellTap={onCellTap}
@@ -321,43 +368,90 @@ export default function PowerDefenceBuild() {
           {t("powerDefence.build.legend", { length: formatQuantity(level.grid.cellLength_m, "m", locale) })}
         </Text>
         {start && !shown && (
-          <Button variant="default" onClick={() => setStart(null)}>
+          <Button variant="default" onClick={clearStart}>
             {t("powerDefence.build.cancelStart")}
           </Button>
         )}
 
         <Inspector problems={problems} />
-        <Button
-          size="lg"
-          color={GAME.live}
-          autoContrast
-          disabled={!readiness.ready}
-          onClick={() => setDialog({ kind: "predict" })}
-          data-testid="pd-power-on"
-        >
-          {problems.length > 0
-            ? t("powerDefence.powerOn.buttonIssues", { count: problems.length })
-            : t("powerDefence.powerOn.button")}
-        </Button>
+        {actionData?.errorCode && (
+          <Alert color="red" variant="light">
+            {t(`error.${actionData.errorCode}`)}
+          </Alert>
+        )}
+        <Form method="post">
+          <input type="hidden" name="design" value={JSON.stringify(design)} />
+          <Button
+            type="submit"
+            fullWidth
+            size="lg"
+            color={GAME.live}
+            autoContrast
+            disabled={!readiness.ready}
+            loading={navigation.state !== "idle"}
+            data-testid="pd-power-on"
+          >
+            {problems.length > 0
+              ? t("powerDefence.powerOn.buttonIssues", { count: problems.length })
+              : t("powerDefence.powerOn.button")}
+          </Button>
+        </Form>
         <Readout level={level} design={design} loads={loads} result={result} locale={locale} />
         <DesignPanel level={level} design={design} onChange={setDesign} locale={locale} />
 
         {shown?.kind === "cable" && (
           <CableModal
             level={level}
-            design={design}
+            design={draft}
+            boxCost={branch ? level.junctionBox.cost : 0}
             dialog={shown}
             locale={locale}
             onCancel={closeDialog}
             onPlace={(next) => {
               setDesign(next);
-              setStart(null);
+              clearStart();
               setDialog(null);
             }}
           />
         )}
         {shown?.kind === "wiring" && (
           <WiringModal design={design} boxId={shown.boxId} loads={loads} onChange={setDesign} onClose={closeDialog} />
+        )}
+        {shown?.kind === "info" && tapped && tapped.kind !== "box" && (
+          <CellInfoModal
+            level={level}
+            design={design}
+            content={tapped}
+            loads={loads}
+            result={result}
+            locale={locale}
+            onAbout={(partId) => setDialog({ kind: "cards", partIds: [partId] })}
+            onClose={closeDialog}
+          />
+        )}
+        {shown?.kind === "remove" && (tapped?.kind === "board" || tapped?.kind === "cables") && (
+          <RemoveModal
+            level={level}
+            design={design}
+            content={tapped}
+            locale={locale}
+            onRemove={(next) => {
+              setDesign(next);
+              setDialog(null);
+            }}
+            onClose={closeDialog}
+          />
+        )}
+        {shown?.kind === "branch" && tapped?.kind === "cables" && (
+          <BranchModal
+            level={level}
+            design={design}
+            content={tapped}
+            loads={loads}
+            locale={locale}
+            onChoose={(cableId) => branchOff(cableId, shown.cell)}
+            onClose={closeDialog}
+          />
         )}
         <GameModal opened={shown?.kind === "notice"} onClose={closeDialog} title={t("powerDefence.notice.title")} testId="pd-notice">
           <Stack gap="md">
@@ -375,26 +469,41 @@ export default function PowerDefenceBuild() {
           locale={locale}
           onClose={closeDialog}
         />
-        <PredictModal
-          opened={shown?.kind === "predict"}
-          level={level}
-          design={design}
-          loads={loads}
-          locale={locale}
-          onClose={closeDialog}
-        />
       </Stack>
     </GameScreen>
+  );
+}
+
+/** Investigate, build or destroy: what a tap on the map does. */
+function ModeSwitch({ mode, onSelect }: { mode: MapMode; onSelect: (mode: MapMode) => void }) {
+  const { t } = useTranslation();
+  return (
+    <Group grow gap={6} wrap="nowrap" role="group" aria-label={t("powerDefence.mode.label")}>
+      {MAP_MODES.map((item) => (
+        <Button
+          key={item}
+          h={44}
+          px={4}
+          variant={item === mode ? "filled" : "default"}
+          color={item !== mode ? undefined : item === "destroy" ? GAME.warning : GAME.select}
+          autoContrast
+          aria-pressed={item === mode}
+          onClick={() => onSelect(item)}
+          data-testid={`pd-mode-${item}`}
+        >
+          {t(`powerDefence.mode.${item}`)}
+        </Button>
+      ))}
+    </Group>
   );
 }
 
 /** Everything that keeps power-on locked, in the order the player fixes it. */
 function designProblems(level: Level, readiness: powerDefence.DesignReadiness, cost: number, t: TFunction): string[] {
   const issueCodes = [...new Set(readiness.issues.map((issue) => issue.code))].filter((code) => code !== "over-budget");
-  const missing = readiness.missingInventory.reduce((sum, entry) => sum + entry.missing, 0);
   return [
-    ...(missing > 0 ? [t("powerDefence.powerOn.missing", { count: missing })] : []),
-    ...(readiness.unconnectedLoadIds.length > 0 && missing === 0
+    ...(readiness.noLoads ? [t("powerDefence.powerOn.noLoads")] : []),
+    ...(readiness.unconnectedLoadIds.length > 0
       ? [t("powerDefence.powerOn.unconnected", { count: readiness.unconnectedLoadIds.length })]
       : []),
     ...issueCodes.map((code) => t(`powerDefence.issue.${code}`)),
@@ -446,6 +555,8 @@ function CableModal(props: {
   level: Level;
   design: Design;
   dialog: Extract<Dialog, { kind: "cable" }>;
+  /** The junction box the branch puts into another cable, if it does. */
+  boxCost: number;
   locale: Locale;
   onCancel: () => void;
   onPlace: (design: Design) => void;
@@ -461,7 +572,7 @@ function CableModal(props: {
   const cable = level.cableOptions.find((o) => o.id === cableOptionId)!;
   const breaker = level.breakerOptions.find((o) => o.id === breakerOptionId)!;
   const newCircuit = dialog.fromBoard && circuit === NEW_CIRCUIT;
-  const cost = steps * cable.costPerCell + (newCircuit ? breaker.cost : 0);
+  const cost = steps * cable.costPerCell + (newCircuit ? breaker.cost : 0) + props.boxCost;
 
   function place() {
     let next = design;
@@ -538,6 +649,11 @@ function CableModal(props: {
           />
         </Stack>
 
+        {props.boxCost > 0 && (
+          <Text size="sm" c="dimmed">
+            {t("powerDefence.cableModal.withBox", { cost: props.boxCost })}
+          </Text>
+        )}
         <Text>{t("powerDefence.cableModal.cost", { cost })}</Text>
         <Group grow>
           <Button variant="default" onClick={props.onCancel}>
@@ -561,7 +677,6 @@ function Readout(props: {
 }) {
   const { t } = useTranslation();
   const { level, design, loads, result, locale } = props;
-  const hidden = hiddenReadouts(level, design);
   const solution = result.solution;
   const amps = (value: number) => formatQuantity(value, "A", locale);
   const volts = (value: number) => formatQuantity(value, "V", locale);
@@ -580,7 +695,7 @@ function Readout(props: {
         {solution && (
           <>
             <Text>
-              {t("powerDefence.readout.total", { current: hidden.totalCurrent ? "?" : amps(solution.totalCurrent_A) })}
+              {t("powerDefence.readout.total", { current: amps(solution.totalCurrent_A) })}
             </Text>
             {design.circuits.map((circuit, index) => {
               const option = level.breakerOptions.find((o) => o.id === circuit.breakerOptionId)!;
@@ -591,7 +706,7 @@ function Readout(props: {
                     {t("powerDefence.circuit", { n: index + 1 })} · {breakerLabel(option, locale)}
                   </Text>
                   <Group gap="xs">
-                    <Text size="sm">{hidden.totalCurrent ? "?" : amps(breaker?.current_A ?? 0)}</Text>
+                    <Text size="sm">{amps(breaker?.current_A ?? 0)}</Text>
                     {breaker?.overload && <Badge color="red">{t("powerDefence.readout.overload")}</Badge>}
                   </Group>
                 </Group>
@@ -632,7 +747,6 @@ function Readout(props: {
                     </Table.Tr>
                   );
                 }
-                const dropHidden = hidden.loadDrop.includes(load.id);
                 return (
                   <Table.Tr key={load.id} data-testid={`pd-load-${load.id}`}>
                     <Table.Td>
@@ -643,10 +757,10 @@ function Readout(props: {
                           ` · ${t("powerDefence.readout.limit", { limit: formatPercent(option.maxVoltageDropPercent, locale) })}`}
                       </Text>
                     </Table.Td>
-                    <Table.Td>{hidden.loadCurrent.includes(load.id) ? "?" : amps(solved.current_A)}</Table.Td>
+                    <Table.Td>{amps(solved.current_A)}</Table.Td>
                     <Table.Td>
-                      {dropHidden ? "?" : `${volts(solved.voltageDrop_V)} (${formatPercent(solved.voltageDropPercent, locale)})`}
-                      {!dropHidden && solved.withinLimit === false && (
+                      {`${volts(solved.voltageDrop_V)} (${formatPercent(solved.voltageDropPercent, locale)})`}
+                      {solved.withinLimit === false && (
                         <Badge color="red" ml="xs">
                           {t("powerDefence.readout.overLimit")}
                         </Badge>
@@ -657,11 +771,6 @@ function Readout(props: {
               })}
             </Table.Tbody>
           </Table>
-        )}
-        {solution && (hidden.totalCurrent || hidden.loadCurrent.length > 0 || hidden.loadDrop.length > 0) && (
-          <Text size="sm" c="dimmed">
-            {t("powerDefence.readout.hiddenHint")}
-          </Text>
         )}
       </Stack>
     </Card>
@@ -728,64 +837,3 @@ function DesignPanel(props: { level: Level; design: Design; onChange: (design: D
   );
 }
 
-/** The prediction before power-on: one number on the keypad, checked by the server. */
-function PredictModal(props: {
-  opened: boolean;
-  level: Level;
-  design: Design;
-  loads: PlacedLoad[];
-  locale: Locale;
-  onClose: () => void;
-}) {
-  const { t } = useTranslation();
-  const { opened, level, design, loads, locale } = props;
-  const actionData = useActionData<typeof action>();
-  const navigation = useNavigation();
-  const [text, setText] = useState("");
-  const value = text === "" ? null : parseLocaleNumber(text, locale);
-  const { prediction } = level;
-  const format = powerDefence.predictionFormat(prediction.quantity);
-  const tolerance = formatTolerance(format.tolerance, locale, t, format.kind);
-  const loadId = powerDefence.predictionLoadId(level, design);
-  const name = loadId ? loadName(loads, loadId) : null;
-  const load = name ? t(`powerDefence.load.${name.kind}`, name) : "";
-
-  return (
-    <GameModal opened={opened} onClose={props.onClose} title={t("powerDefence.predict.title")} testId="pd-predict-modal">
-      <Form method="post">
-        <input type="hidden" name="design" value={JSON.stringify(design)} />
-        <input type="hidden" name="prediction" value={value ?? ""} />
-        <Stack gap="md">
-          <Text>{t(`powerDefence.predict.question.${prediction.quantity}`, { load })}</Text>
-          <Text size="sm" c="dimmed">
-            {t("powerDefence.predict.intro")}
-          </Text>
-          {actionData?.errorCode && (
-            <Alert color="red" variant="light">
-              {t(`error.${actionData.errorCode}`)}
-            </Alert>
-          )}
-          <NumericKeypad
-            value={text}
-            onChange={setText}
-            locale={locale}
-            label={t("powerDefence.predict.answer")}
-            unit={t(`unit.${format.unit}`)}
-            description={tolerance ? t("practice.step.tolerance", { value: tolerance }) : undefined}
-          />
-          <Button
-            type="submit"
-            size="lg"
-            color={GAME.live}
-            autoContrast
-            disabled={value === null}
-            loading={navigation.state !== "idle"}
-            data-testid="pd-predict-submit"
-          >
-            {t("powerDefence.predict.submit")}
-          </Button>
-        </Stack>
-      </Form>
-    </GameModal>
-  );
-}

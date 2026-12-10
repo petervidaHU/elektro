@@ -1133,11 +1133,6 @@
       "active": "Folyamatban",
       "abandoned": "Megszakítva"
     },
-    "gameVerdict": {
-      "correct": "Helyes becslés",
-      "close": "Majdnem",
-      "incorrect": "Hibás becslés"
-    },
     "nightSurvived": "Kitartott hajnalig",
     "nightLost": "Elesett a raktár"
   },
@@ -1345,7 +1340,7 @@
       "t1-first-light": {
         "title": "Első fény",
         "request": "„Este újra kinyitunk, de sötétedés után zombik járnak a környéken. Kell világítás az udvarra, és egy torony a kapuhoz.”",
-        "brief": "Rakd le a három lámpát és a hőtornyot oda, ahol szerinted a legjobban védik a boltot, kösd be mindet az elosztóról, és bekapcsolás előtt számold ki a teljes áramot."
+        "brief": "Rakj le lámpákat és hőtornyokat oda, ahol szerinted a legjobban védik a boltot, és kösd be mindet az elosztóról. Annyit vehetsz, amennyi a keretbe belefér."
       }
     },
     "load": {
@@ -1355,11 +1350,10 @@
     "build": {
       "pickPart": "Válassz egy alkatrészt a listából, majd koppints a térképre.",
       "load": "Koppints egy üres mezőre, ahová a fogyasztó kerüljön. Te döntöd el, honnan véded a boltot: a torony csak a megvilágított célpontra lő.",
-      "cableStart": "Koppints az elosztóra vagy egy kötődobozra (lila pont): onnan indul a kábel.",
+      "cableStart": "Koppints az elosztóra, egy kötődobozra (lila pont) vagy egy kábelre: onnan indul az új kábel.",
       "cableEnd": "Most koppints a kábel végére: egy kötődobozra vagy egy fogyasztóra. Ha nem egy sorban vagy oszlopban van, a kábel egyszer befordul.",
       "breaker": "Koppints az elosztóra: oda kerül a kismegszakító. Minden kismegszakító egy új áramkör.",
-      "box": "Koppints egy üres mezőre a kötődoboz lerakásához, vagy egy meglévő kötődobozra a bekötéséhez. Kábelt csak kötődobozban lehet elágaztatni.",
-      "erase": "Koppints egy fogyasztóra vagy kötődobozra a törléshez; a hozzá futó kábelek is törlődnek. Áramkört és kábelt a lenti listában törölhetsz.",
+      "box": "Koppints egy üres mezőre vagy egy kábelre a kötődoboz lerakásához, vagy egy meglévő dobozra a bekötéséhez.",
       "cancelStart": "Kezdőpont elvetése",
       "canvasLabel": "Az udvar alaprajza: a bolt az elosztóval, falak, ládák, fogyasztók, kötődobozok és kábelek",
       "legend": "Egy rácslépés {{length}} kábel. A kábel átvezethető falon és ládán, de alkatrész nem kerülhet rájuk.",
@@ -1368,7 +1362,9 @@
       "budgetStock": "Keret · készlet",
       "crates_one": "{{count}} láda",
       "crates_other": "{{count}} láda",
-      "aboutPart": "Mi ez?"
+      "aboutPart": "Mi ez?",
+      "investigate": "Koppints bármire, és megmutatom, mi az.",
+      "destroy": "Koppints arra, amit elbontasz. A fogyasztó és a doboz a kábeleivel együtt törlődik."
     },
     "readout": {
       "title": "Mérőpanel",
@@ -1381,7 +1377,6 @@
       "limit": "megengedett: {{limit}}",
       "overLimit": "Túl nagy",
       "unconnected": "Nincs bekötve",
-      "hiddenHint": "A „?” értéket bekapcsolás előtt neked kell kiszámolnod.",
       "nothingPlaced": "Még nem raktál le fogyasztót."
     },
     "panel": {
@@ -1398,7 +1393,6 @@
       "unknown-load-option": "Ismeretlen fogyasztó.",
       "unknown-circuit": "A kábel nem tartozik áramkörhöz.",
       "board-full": "Több kismegszakító van, mint ahány hely az elosztóban.",
-      "inventory-exceeded": "Több fogyasztót raktál le, mint amennyit az ügyfél rendelt.",
       "cell-off-grid": "Valami kilóg az alaprajzról.",
       "cell-taken": "Két alkatrész áll ugyanazon a mezőn.",
       "route-not-straight": "A kábel csak vízszintesen és függőlegesen haladhat.",
@@ -1414,47 +1408,24 @@
     },
     "powerOn": {
       "button": "Bekapcsolás",
-      "ready": "Minden a helyén van. Bekapcsolás előtt ki kell számolnod egy értéket.",
+      "ready": "Minden a helyén van, bekapcsolhatsz.",
       "overBudget": "A terv túllépi a keretet.",
-      "missing_one": "Még {{count}} fogyasztót kell lerakni.",
-      "missing_other": "Még {{count}} fogyasztót kell lerakni.",
+      "noLoads": "Még nincs mit bekapcsolni: rakj le legalább egy fogyasztót.",
       "unconnected_one": "Még {{count}} fogyasztó nincs bekötve.",
       "unconnected_other": "Még {{count}} fogyasztó nincs bekötve.",
       "buttonIssues_one": "Bekapcsolás ({{count}} hiba)",
       "buttonIssues_other": "Bekapcsolás ({{count}} hiba)"
     },
-    "predict": {
-      "title": "Számold ki bekapcsolás előtt",
-      "intro": "Számolj a terv adataival (teljesítmények, kábelhosszak, keresztmetszetek). A választ a szerver ellenőrzi.",
-      "answer": "A becslésed",
-      "submit": "Bekapcsolás",
-      "question": {
-        "total-current": "Mekkora lesz a teljes áram (a főkapcsolón átfolyó áram) bekapcsolás után?",
-        "load-current": "Mekkora áramot vesz fel bekapcsolás után ez a fogyasztó: {{load}}?",
-        "load-voltage-drop": "Mekkora lesz a feszültségesés az elosztótól eddig a fogyasztóig: {{load}}?",
-        "load-voltage-drop-percent": "Hány százalék lesz a feszültségesés az elosztótól eddig a fogyasztóig: {{load}}?"
-      }
-    },
     "results": {
       "title": "Eredmény",
-      "verdict": {
-        "correct": "Helyes! A számításod stimmel.",
-        "close": "Majdnem: jó úton jársz, de pontosabban kell számolnod.",
-        "incorrect": "Nem stimmel. Nézd meg lent a levezetést."
-      },
-      "answer": "A becslésed: {{value}}",
-      "expected": "A helyes érték: {{value}}",
-      "worked": "Levezetés",
       "powerOn": "Bekapcsolás után",
       "allWell": "Minden fogyasztó működik és jól van bekötve, egyik kismegszakító sem old ki, és a feszültségesés mindenhol a megengedett határon belül van.",
       "mainOverloaded": "A főkapcsolón túl nagy az áram: túlterhelés miatt kioldana.",
       "circuitOverloaded": "{{circuit}}: túl nagy az áram, a kismegszakító túlterhelés miatt kioldana.",
       "loadOverLimit": "{{load}}: a feszültségesés nagyobb a megengedettnél.",
-      "progressCorrect": "A helyes becslés beszámít ebbe a témába: {{topic}}.",
-      "progressWrong": "A becslés beszámít ebbe a témába ({{topic}}), de nem önálló megoldásként, mert a levezetést is megkaptad. Próbáld újra, és számold végig a levezetés alapján.",
       "again": "Vissza a pályára",
       "levels": "Pályák",
-      "eyebrow": "A mai kérdés · a szerver ellenőrizte",
+      "eyebrow": "Bekapcsolás és éjszaka",
       "wiringFault": {
         "short-circuit": "{{box}}: az L és az N egy összekötőben van: rövidzárlat. Zárlati áram ≈ {{current}}.",
         "earth-fault": "{{box}}: az L és a PE egy összekötőben van: zárlat a védővezetőn át. Zárlati áram ≈ {{current}}."
@@ -1488,15 +1459,6 @@
       },
       "cableNo": "{{n}}."
     },
-    "worked": {
-      "loadCurrent": "{{load}} árama",
-      "currentSum": "A teljes áram a terhelések áramainak összege",
-      "runCurrent": "A(z) {{n}}. kábel árama ({{loads}})",
-      "runResistance": "A(z) {{n}}. kábel egy erének ellenállása",
-      "runDrop": "Feszültségesés a(z) {{n}}. kábelen (oda-vissza vezető)",
-      "dropSum": "Feszültségesés az elosztótól a terhelésig",
-      "dropPercent": "Feszültségesés a névleges feszültség százalékában"
-    },
     "history": {
       "title": "Áramvédelem: {{level}}"
     },
@@ -1516,16 +1478,10 @@
       "categoryLocked": "{{name}} · {{tier}}. szint",
       "new": "ÚJ",
       "selected": "kiválasztva",
-      "usedUp": "elfogyott",
       "lockedAt": "{{tier}}. szint",
-      "left_one": "×{{count}}",
-      "left_other": "×{{count}}",
       "cable": "Kábel 3×{{size}}",
       "perCell": "{{cost}} / cella",
       "breaker": "Kismegszakító {{rating}}",
-      "slots": "{{used}}/{{slots}} hely",
-      "erase": "Törlés",
-      "eraseDetail": "fogyasztó, doboz",
       "cost": "{{cost}} kredit"
     },
     "cableModal": {
@@ -1538,22 +1494,21 @@
       "fromBox": "A kábel a kötődobozból indul, így annak az áramkörén lesz.",
       "cost": "Ár: {{cost}} kredit",
       "cancel": "Mégse",
-      "place": "Lerakás"
+      "place": "Lerakás",
+      "withBox": "Az elágazáshoz kötődoboz is kerül a kábelre ({{cost}} kredit). Bekötni neked kell."
     },
     "notice": {
       "title": "Ez így nem megy",
       "ok": "Értem",
-      "pick-part": "Előbb válassz egy alkatrészt a listából.",
       "cell-taken": "Ez a mező már foglalt. Válassz üres mezőt.",
       "cell-off-grid": "Ez a mező kívül esik a térképen.",
-      "inventory-empty": "Ebből a fogyasztóból már mindet leraktad.",
       "board-full": "Az elosztóban nincs több szabad hely kismegszakítónak.",
       "breaker-needs-board": "Kismegszakítót csak az elosztóba lehet tenni: koppints az elosztóra.",
-      "cable-wrong-start": "Kábel csak az elosztóból vagy egy kötődobozból indulhat. Ha el akarsz ágaztatni, tegyél le előbb egy kötődobozt.",
+      "cable-wrong-start": "Kábel csak az elosztóból, egy kötődobozból vagy egy meglévő kábelről indulhat.",
       "cable-wrong-end": "A kábelnek egy kötődobozban vagy egy fogyasztónál kell végződnie. Kábelt nem lehet csak úgy a levegőben elvágni.",
       "already-fed": "Ide már fut egy betápláló kábel. Egy dobozba vagy fogyasztóhoz csak egy kábel érkezhet; elágazni a kötődobozból lehet.",
-      "erase-nothing": "Itt nincs törölhető fogyasztó vagy kötődoboz. Kábelt és áramkört a lenti listában törölhetsz.",
-      "cell-blocked": "Ide nem tehetsz alkatrészt: épület, fal, kerítés vagy láda áll rajta. A kábel átvezethető rajta."
+      "cell-blocked": "Ide nem tehetsz alkatrészt: épület, fal, kerítés vagy láda áll rajta. A kábel átvezethető rajta.",
+      "cable-onto-cable": "Meglévő kábelre nem köthetsz rá egy másik betápot. Elágazáshoz fordítva rakd: előbb koppints a kábelre, utána a fogyasztóra."
     },
     "eyebrow": "Gyakorló játék · villanybolt",
     "map": {
@@ -1738,13 +1693,9 @@
       "cellLength": "Egy cella hossza",
       "budget": "Keret",
       "specNote": "Ezek ennek a munkának az előírásai, nem szabványértékek.",
-      "order": "Megrendelés",
-      "orderLine": "{{count}} × {{name}}",
       "preview": "Előnézet · a pálya a tervezés indításakor nyílik meg",
       "newParts": "Új ezen a szinten",
       "theory": "Elmélet",
-      "question": "A mai kérdés",
-      "questionNote": "Bekapcsolás előtt kiszámolod; a helyes becslés beszámít ebbe a témába: {{topic}}.",
       "start": "Tervezés indítása"
     },
     "boxName": "{{n}}. kötődoboz",
@@ -1819,6 +1770,50 @@
       },
       "toResults": "Tovább az eredményekhez",
       "canvasLabel": "Az udvar éjszaka. Egy fogyasztóra koppintva kikapcsolod vagy bekapcsolod."
+    },
+    "mode": {
+      "label": "Mit csináljon a koppintás",
+      "investigate": "Vizsgálat",
+      "build": "Építés",
+      "destroy": "Bontás"
+    },
+    "info": {
+      "close": "Bezárás",
+      "board": "Elosztó",
+      "slots": "Kismegszakítók",
+      "total": "Teljes áram",
+      "power": "Teljesítmény",
+      "price": "Ár",
+      "circuit": "Áramkör",
+      "maxDrop": "Megengedett ΔU",
+      "light": "Fénykör",
+      "range": "Hatótáv",
+      "damage": "Sebzés",
+      "cells": "{{n}} cella",
+      "perSecond": "{{n}} / mp",
+      "turretNote": "Teljes teljesítményen. A torony csak a megvilágított zombira lő.",
+      "cable": "Kábel",
+      "crate": "Láda",
+      "crateText_one": "Ezt véded: a zombik megpróbálják elvinni. Most {{count}} láda van az udvaron.",
+      "crateText_other": "Ezt véded: a zombik megpróbálják elvinni. Most {{count}} láda van az udvaron.",
+      "structure": {
+        "store": "Villanybolt",
+        "wall": "Fal",
+        "fence": "Kerítés"
+      },
+      "structureText": {
+        "store": "Itt van az elosztó. Ha a zombik éjjel ledöntik a boltot, vége az éjszakának.",
+        "wall": "A zombik nem jutnak át rajta, kerülniük kell. Kábelt átvezethetsz rajta, alkatrész nem kerülhet rá.",
+        "fence": "A zombik nem jutnak át rajta, kerülniük kell. Kábelt átvezethetsz rajta, alkatrész nem kerülhet rá."
+      }
+    },
+    "remove": {
+      "board": "Melyik áramkört bontod?",
+      "cables": "Melyik kábelt bontod?",
+      "circuitNote": "A kismegszakítóval az elosztóból induló kábele is törlődik."
+    },
+    "branch": {
+      "title": "Melyik kábelre kerüljön a kötődoboz?"
     }
   }
 }

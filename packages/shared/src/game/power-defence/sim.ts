@@ -148,7 +148,7 @@ export interface NightContext {
   /** Loads the junction-box wiring feeds. */
   wiredLoadIds: ReadonlySet<string>;
   wiringFaults: { cableId: string; kind: WiringFaultKind }[];
-  loads: { id: string; kind: LoadKind; cell: Cell; power_W: number }[];
+  loads: { id: string; optionId: string; kind: LoadKind; cell: Cell; power_W: number }[];
   /** Cable cells a biter can reach: not the board, not under a structure. */
   exposed: { cableId: string; cell: Cell; position: number }[];
   /** Breaker ids: the main breaker first, then the circuits in order. */
@@ -163,7 +163,7 @@ export function nightContext(level: PlayableLevel, design: Design): NightContext
   const wiring = analyseWiring(level, design);
   const loads = design.loads.flatMap((load) => {
     const option = level.loadOptions.find((item) => item.id === load.optionId);
-    return option ? [{ id: load.id, kind: option.kind, cell: load.cell, power_W: option.power_W }] : [];
+    return option ? [{ id: load.id, optionId: option.id, kind: option.kind, cell: load.cell, power_W: option.power_W }] : [];
   });
 
   const exposed = design.cables.flatMap((cable) => {
@@ -611,7 +611,7 @@ function turrets(ctx: NightContext, state: NightState): NightState {
   for (const load of ctx.loads) {
     if (!TURRET_KINDS.includes(load.kind)) continue;
     const share = state.power[load.id] ?? 0;
-    const data = ctx.night.turrets[load.kind as "heat-tower"];
+    const data = ctx.night.turrets[load.optionId];
     if (share <= 0 || !data) continue;
     const [cx, cy] = centre(load.cell);
     let target: Zombie | null = null;

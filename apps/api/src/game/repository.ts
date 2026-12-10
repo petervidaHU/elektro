@@ -1,4 +1,4 @@
-import type { Difficulty, powerDefence, TaskOutcome, TopicId } from "@elektro/shared";
+import type { powerDefence, TopicId } from "@elektro/shared";
 
 /**
  * Storage for game runs (docs/POWER_DEFENCE.md §7.3). The routes only talk to
@@ -8,19 +8,17 @@ import type { Difficulty, powerDefence, TaskOutcome, TopicId } from "@elektro/sh
 export interface NewGameRun {
   userId: string;
   levelId: string;
+  /** The level's main topic, for the History filter. */
+  topicId: TopicId;
   design: powerDefence.Design;
-  /** The server's verdict, stored as shown: later level edits never rewrite history. */
-  result: powerDefence.PredictionResult;
+  /** The server's power-on summary, stored as shown: later level edits never rewrite history. */
+  result: GameRunResult;
   /** The night's seed (PD4), when the level has a night. */
   seed?: number | null;
-  /** The prediction as a practice attempt (no session), so it feeds topic progress. */
-  attempt: {
-    topicId: TopicId;
-    taskRef: string;
-    difficulty: Difficulty;
-    outcome: Exclude<TaskOutcome, "in_progress">;
-    isCorrect: boolean;
-  };
+}
+
+export interface GameRunResult {
+  powerOn: powerDefence.PowerOnSummary;
 }
 
 export interface GameRunRecord {
@@ -28,7 +26,7 @@ export interface GameRunRecord {
   userId: string;
   levelId: string;
   design: powerDefence.Design;
-  result: powerDefence.PredictionResult;
+  result: GameRunResult;
   seed: number | null;
   /** The night as the server replayed it; null until it is played. */
   night: StoredNight | null;
@@ -42,7 +40,6 @@ export interface StoredNight {
 }
 
 export interface GameRunRepository {
-  /** Stores the run and its practice attempt together. */
   saveRun(input: NewGameRun): Promise<GameRunRecord>;
   findRun(id: string): Promise<GameRunRecord | null>;
   /** Stores the night once; false when the run already has one (or does not exist). */

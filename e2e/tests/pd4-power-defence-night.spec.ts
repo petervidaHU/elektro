@@ -1,17 +1,17 @@
 import { expect, test } from "@playwright/test";
 import hu from "../../apps/web/app/i18n/locales/hu/common.json" with { type: "json" };
 import { E2E_PLAYER } from "../global-setup";
-import { buildFirstLight, logIn, startBuild, tapCell, typeOnKeypad } from "../helpers";
+import { buildFirstLight, logIn, startBuild, tapCell } from "../helpers";
 
 /**
- * PD4 (docs/POWER_DEFENCE.md §7.3): predict -> night -> results. The night
+ * PD4 (docs/POWER_DEFENCE.md §7.3): power-on -> night -> results. The night
  * runs in the browser from the run's seed; the player pauses, switches a
  * circuit off and on, sheds a load by tapping it on the map, and at dawn (or
  * when the store falls) the tap log goes to the server, which replays it.
  * The results show the server's night; the night is played once; History
  * shows how it went.
  */
-test("PD4: the night after the prediction, played by touch, ends in the results and History", async ({ page }) => {
+test("PD4: the night after power-on, played by touch, ends in the results and History", async ({ page }) => {
   test.setTimeout(180_000);
   await logIn(page, E2E_PLAYER.email, E2E_PLAYER.password);
   await page.goto("/hu/game/power-defence");
@@ -20,11 +20,8 @@ test("PD4: the night after the prediction, played by touch, ends in the results 
   await buildFirstLight(page, page.getByTestId("pd-canvas"));
 
   await page.getByTestId("pd-power-on").tap();
-  const sheet = page.getByRole("dialog", { name: hu.powerDefence.predict.title });
-  await typeOnKeypad(sheet, "4,5");
-  await sheet.getByTestId("pd-predict-submit").tap();
 
-  // The verdict is stored; the night comes first.
+  // Power-on goes straight to the night.
   await expect(page).toHaveURL(/\/hu\/game\/power-defence\/runs\/[0-9a-f-]{36}\/night$/);
   const runUrl = page.url().replace(/\/night$/, "");
   const toggle = page.getByTestId("pd-breaker-c1:mcb-toggle");
@@ -65,7 +62,6 @@ test("PD4: the night after the prediction, played by touch, ends in the results 
   await end.getByTestId("pd-night-results").tap();
 
   await expect(page).toHaveURL(new RegExp(`${runUrl.replace(/[/.]/g, "\\$&")}$`));
-  await expect(page.getByTestId("pd-verdict")).toHaveAttribute("data-verdict", "correct");
   const night = page.getByTestId("pd-night-result");
   await expect(night).toContainText(hu.powerDefence.results.night.title);
   const survived = (await night.getByTestId("pd-night-verdict").getAttribute("data-survived")) === "true";

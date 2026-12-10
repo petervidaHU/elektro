@@ -1,5 +1,4 @@
 import type { SessionStatus } from "../practice/view.js";
-import type { Verdict } from "../practice/tolerance.js";
 import type { TopicId } from "../syllabus/topics.js";
 
 /** One entry of the history feed (plan §3.4 J6); simulator entries join later. */
@@ -15,13 +14,12 @@ export type HistoryEntry =
       status: SessionStatus;
     }
   | {
-      /** A power-defence run (docs/POWER_DEFENCE.md §7.3): the prediction's verdict. */
+      /** A power-defence run (docs/POWER_DEFENCE.md §7.3): its level and how the night went. */
       kind: "game";
       at: string;
       topicId: TopicId;
       runId: string;
       levelId: string;
-      verdict: Verdict;
       /** The night (PD4): survived or not; null when the level has none or it is not played yet. */
       survived?: boolean | null;
     };

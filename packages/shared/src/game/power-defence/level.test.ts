@@ -65,16 +65,11 @@ const level = (): Level => ({
     { id: "lamp-230", kind: "lamp", power_W: 230, cost: 0 },
     { id: "heat-tower-690", kind: "heat-tower", power_W: 690, maxVoltageDropPercent: 3, cost: 0 },
   ],
-  inventory: [
-    { optionId: "lamp-230", count: 1 },
-    { optionId: "heat-tower-690", count: 1 },
-  ],
   structures: [{ id: "store", kind: "store", from: [2, 10], to: [4, 11] }],
   crates: [[4, 10]],
   newParts: [],
   junctionBox: { cost: 2 },
   budget: 100,
-  prediction: { quantity: "load-voltage-drop-percent", optionId: "heat-tower-690" },
   referenceDesign: design(),
 });
 
@@ -240,10 +235,14 @@ describe("checkDesign", () => {
     expect(found.filter((code) => code === "cell-taken")).toHaveLength(2);
   });
 
-  it("places no more of a load than the inventory holds", () => {
+  it("limits no load: only the budget decides", () => {
     const extra = design();
     extra.loads.push({ id: "l2", optionId: "lamp-230", cell: [0, 3] });
-    expect(codes(checkDesign(level(), extra))).toContain("inventory-exceeded");
+    expect(checkDesign(level(), extra)).toEqual([]);
+
+    const dear = level();
+    dear.loadOptions[0]!.cost = 100;
+    expect(codes(checkDesign(dear, extra))).toEqual(["over-budget"]);
   });
 
   it("fits only as many circuits as the board has slots", () => {
@@ -299,18 +298,19 @@ describe("designReadiness", () => {
       ready: true,
       issues: [],
       unconnectedLoadIds: [],
-      missingInventory: [],
+      noLoads: false,
     });
   });
 
-  it("lists what is still missing", () => {
-    const partial = design();
-    partial.loads = partial.loads.filter((load) => load.id !== "l1");
-    partial.cables = partial.cables.filter((cable) => cable.id !== "k2");
-    expect(designReadiness(level(), partial)).toMatchObject({
-      ready: false,
-      missingInventory: [{ optionId: "lamp-230", missing: 1 }],
-    });
+  it("asks for no particular loads, but needs at least one (Q44)", () => {
+    const lampOnly = design();
+    lampOnly.loads = lampOnly.loads.filter((load) => load.id === "l1");
+    lampOnly.cables = lampOnly.cables.filter((cable) => cable.id !== "k3");
+    lampOnly.boxes[0]!.connectors = straightThrough(["k1", "k2"]);
+    expect(designReadiness(level(), lampOnly)).toMatchObject({ ready: true, noLoads: false });
+
+    const empty = { circuits: [], loads: [], boxes: [], cables: [] };
+    expect(designReadiness(level(), empty)).toMatchObject({ ready: false, noLoads: true });
   });
 
   it("lets the player place loads anywhere free: there are no required areas (Q38)", () => {
@@ -358,11 +358,11 @@ describe("checkLevel", () => {
     expect(codes(checkLevel(bad)).sort()).toEqual(["out-of-range", "out-of-range", "out-of-range"]);
   });
 
-  it("tiers 1-2 never offer a cross-section the inventory could overload (4 A/mm² guard)", () => {
+  it("tiers 1-2 never offer a cross-section the reference loads could overload (4 A/mm² guard)", () => {
     const heavy = level();
-    // 4 A + 2 * 5 A = 14 A; 14 / 1.5 > 4 and 14 / 2.5 > 4
+    // Each load of the reference design counted as the strongest of its kind:
+    // 5 A + 3 A = 8 A; 8 / 1.5 > 4
     heavy.loadOptions.push({ id: "heater", kind: "lamp", power_W: 1150, cost: 0 });
-    heavy.inventory.push({ optionId: "heater", count: 2 });
     expect(codes(checkLevel(heavy))).toContain("unsafe-cable-option");
   });
 
@@ -402,27 +402,6 @@ describe("checkLevel", () => {
     expect(checkLevel({ ...level(), newParts: ["lamp", "heat-tower"] })).toEqual([]);
     expect(checkLevel({ ...level(), newParts: ["ghost"] })).toContainEqual({ code: "unknown-part", detail: "ghost" });
     expect(checkLevel({ ...level(), newParts: ["rcd"] })).toContainEqual({ code: "unknown-part", detail: "rcd" });
-  });
-
-  it("rejects an inventory of unknown parts", () => {
-    const bad = level();
-    bad.inventory.push({ optionId: "ghost", count: 1 });
-    expect(codes(checkLevel(bad))).toContain("unknown-inventory-option");
-  });
-
-  it("a load prediction names a load option the inventory holds exactly once", () => {
-    const unknown = level();
-    unknown.prediction = { quantity: "load-current", optionId: "ghost" };
-    expect(codes(checkLevel(unknown))).toContain("unknown-prediction-target");
-
-    const ambiguous = level();
-    ambiguous.inventory[1]!.count = 2;
-    expect(codes(checkLevel(ambiguous))).toContain("prediction-target-ambiguous");
-  });
-
-  it("a level must list the topic its prediction counts towards", () => {
-    const narrow = { ...level(), topics: ["ohms-law" as const] };
-    expect(codes(checkLevel(narrow))).toContain("prediction-topic-missing");
   });
 
   it("must be solvable: the reference design is ready, within limits and budget, nothing trips", () => {
@@ -467,12 +446,18 @@ describe("the night (PD4)", () => {
     },
     waves: [{ at_s: 5, kind: "walker", count: 3 }],
     lamp: { radius_cells: 2 },
-    turrets: { "heat-tower": { range_cells: 3, damagePerS: 10 } },
+    turrets: { "heat-tower-690": { range_cells: 3, damagePerS: 10 } },
   });
 
   it("accepts a level with a night", () => {
     expect(checkLevel({ ...level(), night: night() })).toEqual([]);
     expect(levelSchema.parse({ ...level(), night: night() }).night).toEqual(night());
+  });
+
+  it("needs night data for every turret on offer", () => {
+    expect(checkLevel({ ...level(), night: { ...night(), turrets: {} } })).toEqual([
+      { code: "night-invalid", detail: "no data for heat-tower-690" },
+    ]);
   });
 
   it("needs every wave before dawn and data for every zombie kind it sends", () => {

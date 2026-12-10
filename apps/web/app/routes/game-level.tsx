@@ -16,8 +16,8 @@ type Level = powerDefence.PlayableLevel;
 
 /**
  * The level briefing (docs/POWER_DEFENCE.md §7.4b, screen 1): the customer's
- * request, the job spec (class-B values), the order, a preview of the yard,
- * the new parts and today's prediction question. "Tervezés indítása" opens
+ * request, the job spec (class-B values), a preview of the yard,
+ * and the new parts. "Tervezés indítása" opens
  * the build.
  */
 export async function loader({ request, params }: Route.LoaderArgs) {
@@ -70,8 +70,6 @@ export default function PowerDefenceBriefing() {
   const { locale } = useLayoutData();
   const { level, locked, unreviewed } = useLoaderData<typeof loader>();
   const kindName = (kind: powerDefence.LoadKind) => t(`powerDefence.part.${kind}.name`);
-  const { prediction } = level;
-  const target = "optionId" in prediction ? level.loadOptions.find((option) => option.id === prediction.optionId) : undefined;
 
   return (
     <GameScreen testId="pd-briefing">
@@ -125,21 +123,6 @@ export default function PowerDefenceBriefing() {
               <Text size="xs" c="dimmed">
                 {t("powerDefence.briefing.specNote")}
               </Text>
-            </Section>
-
-            <Section title={t("powerDefence.briefing.order")} testId="pd-order">
-              {level.inventory.map((entry) => {
-                const option = level.loadOptions.find((item) => item.id === entry.optionId);
-                if (!option) return null;
-                return (
-                  <Text key={entry.optionId} ff="monospace" size="sm">
-                    {t("powerDefence.briefing.orderLine", {
-                      count: entry.count,
-                      name: `${kindName(option.kind)} ${formatQuantity(option.power_W, "W", locale)}`,
-                    })}
-                  </Text>
-                );
-              })}
             </Section>
           </Stack>
 
@@ -195,15 +178,6 @@ export default function PowerDefenceBriefing() {
             })}
           </Section>
         )}
-
-        <Section title={t("powerDefence.briefing.question")} color={GAME.select} testId="pd-question">
-          <Text>
-            {t(`powerDefence.predict.question.${prediction.quantity}`, { load: target ? kindName(target.kind) : "" })}
-          </Text>
-          <Text size="sm" c="dimmed">
-            {t("powerDefence.briefing.questionNote", { topic: t(`topic.${powerDefence.predictionTopic(prediction)}`) })}
-          </Text>
-        </Section>
 
         <Button
           component={Link}

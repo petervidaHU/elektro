@@ -2,16 +2,14 @@ import { useState, type CSSProperties } from "react";
 import { Badge, Box, Button, Group, ScrollArea, SimpleGrid, Stack, Text, UnstyledButton } from "@mantine/core";
 import { useTranslation } from "react-i18next";
 import { formatQuantity, powerDefence, type Locale } from "@elektro/shared";
-import { remainingInventory } from "../../lib/power-defence-build";
 import { Eyebrow, GAME } from "./game-theme";
 
-/** What a tap on the map does: the part picked in the library. */
+/** What a tap on the map places in build mode: the part picked in the library. */
 export type Tool =
   | { kind: "load"; optionId: string }
   | { kind: "cable"; cableOptionId: string }
   | { kind: "breaker"; breakerOptionId: string }
-  | { kind: "box" }
-  | { kind: "erase" };
+  | { kind: "box" };
 
 export const toolKey = (tool: Tool): string => {
   switch (tool.kind) {
@@ -37,8 +35,6 @@ export function toolPart(level: powerDefence.PlayableLevel, tool: Tool): string 
       return "mcb";
     case "box":
       return "junction-box";
-    case "erase":
-      return null;
   }
 }
 
@@ -63,15 +59,14 @@ function PartIcon({ partId, muted }: { partId: string; muted: boolean }) {
     cable: { width: 26, height: 4, borderRadius: 2, background: colour ?? GAME.live },
     "junction-box": { width: 18, height: 18, borderRadius: 3, border: `3px solid ${colour ?? GAME.structure}`, background: GAME.surface },
     connector: { width: 20, height: 10, borderRadius: 2, background: `repeating-linear-gradient(90deg, ${colour ?? GAME.text} 0 4px, transparent 4px 7px)` },
-    erase: { width: 16, height: 16, border: `2px solid ${GAME.dimmed}`, borderRadius: 3, background: `linear-gradient(45deg, transparent 45%, ${GAME.dimmed} 45% 55%, transparent 55%)` },
   };
   return <Box aria-hidden="true" style={shape[partId] ?? { width: 16, height: 10, borderRadius: 2, background: GAME.structureFill }} />;
 }
 
 /**
  * The parts library (§7.4b): category chips, then the parts of one category
- * as tiles. A tile is available, selected, new, used up, or locked (showing
- * the level that unlocks it). Tap a tile, then tap the map; tap it again to
+ * as tiles with their price. A tile is available, selected, new, used up (no
+ * breaker slot left), or locked (showing the level that unlocks it). Tap a tile, then tap the map; tap it again to
  * put the part down.
  */
 export function PartsLibrary(props: {
@@ -83,7 +78,6 @@ export function PartsLibrary(props: {
 }) {
   const { t } = useTranslation();
   const { level, design, locale, tool } = props;
-  const remaining = remainingInventory(level, design);
   const credits = (cost: number) => t("powerDefence.library.cost", { cost });
   const selected = tool ? toolKey(tool) : null;
   const newParts = new Set(level.newParts);
@@ -96,7 +90,7 @@ export function PartsLibrary(props: {
       partId: "mcb",
       tool: { kind: "breaker", breakerOptionId: option.id },
       label: t("powerDefence.library.breaker", { rating: formatQuantity(option.rating_A, "A", locale) }),
-      detail: t("powerDefence.library.slots", { used: design.circuits.length, slots: level.board.slots }),
+      detail: credits(option.cost),
       state: design.circuits.length >= level.board.slots ? "used-up" : "available",
     })),
     wiring: [
@@ -123,18 +117,15 @@ export function PartsLibrary(props: {
     turrets: [],
     measuring: [],
   };
-  for (const entry of level.inventory) {
-    const option = level.loadOptions.find((item) => item.id === entry.optionId);
-    if (!option) continue;
-    const left = remaining.find((item) => item.optionId === entry.optionId)?.left ?? 0;
+  for (const option of level.loadOptions) {
     const category = powerDefence.catalogPart(option.kind)?.category ?? "lighting";
     tiles[category].push({
       key: toolKey({ kind: "load", optionId: option.id }),
       partId: option.kind,
       tool: { kind: "load", optionId: option.id },
       label: `${t(`powerDefence.part.${option.kind}.name`)} ${formatQuantity(option.power_W, "W", locale)}`,
-      detail: left === 0 ? t("powerDefence.library.usedUp") : t("powerDefence.library.left", { count: left }),
-      state: left === 0 ? "used-up" : "available",
+      detail: credits(option.cost),
+      state: "available",
     });
   }
   // A look ahead: what the next level brings, locked.
@@ -251,14 +242,6 @@ export function PartsLibrary(props: {
       </ScrollArea>
       <SimpleGrid cols={{ base: 4, xs: 5, sm: 6 }} spacing={8} verticalSpacing={8}>
         {tiles[active].map(tile)}
-        {tile({
-          key: "erase",
-          partId: "erase",
-          tool: { kind: "erase" },
-          label: t("powerDefence.library.erase"),
-          detail: t("powerDefence.library.eraseDetail"),
-          state: "available",
-        })}
       </SimpleGrid>
     </Stack>
   );

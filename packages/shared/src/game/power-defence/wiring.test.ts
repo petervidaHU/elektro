@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { analyseWiring, straightThrough } from "./wiring.js";
-import { powerOnSummary } from "./prediction.js";
+import { powerOnSummary } from "./power-on.js";
 import type { Connector, Design, Level } from "./level.js";
 
 /*
@@ -43,16 +43,11 @@ const level = (): Level => ({
     { id: "lamp-230", kind: "lamp", power_W: 230, cost: 0 },
     { id: "heat-tower-690", kind: "heat-tower", power_W: 690, cost: 0 },
   ],
-  inventory: [
-    { optionId: "lamp-230", count: 1 },
-    { optionId: "heat-tower-690", count: 1 },
-  ],
   structures: [{ id: "store", kind: "store", from: [2, 10], to: [4, 11] }],
   crates: [],
   newParts: [],
   junctionBox: { cost: 2 },
   budget: 100,
-  prediction: { quantity: "total-current" },
   referenceDesign: design(),
 });
 

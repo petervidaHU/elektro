@@ -61,7 +61,6 @@ export async function historyOf(userId: string, locale: Locale, limit = 200): Pr
       id: gameRuns.id,
       levelId: gameRuns.levelId,
       topicId: gameRuns.topicId,
-      result: gameRuns.result,
       night: gameRuns.night,
       createdAt: gameRuns.createdAt,
     })
@@ -102,7 +101,6 @@ export async function historyOf(userId: string, locale: Locale, limit = 200): Pr
         topicId: run.topicId,
         runId: run.id,
         levelId: run.levelId,
-        verdict: run.result.verdict,
         survived: run.night ? run.night.outcome.survived : null,
       }),
     ),

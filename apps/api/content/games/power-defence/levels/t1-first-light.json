@@ -16,7 +16,7 @@
       5,
       6
     ],
-    "slots": 2
+    "slots": 12
   },
   "supply": {
     "nominalVoltage_V": 230,
@@ -63,23 +63,19 @@
       "id": "lamp-115",
       "kind": "lamp",
       "power_W": 115,
-      "cost": 0
+      "cost": 5
     },
     {
       "id": "heat-tower-690",
       "kind": "heat-tower",
       "power_W": 690,
-      "cost": 0
-    }
-  ],
-  "inventory": [
-    {
-      "optionId": "lamp-115",
-      "count": 3
+      "cost": 15
     },
     {
-      "optionId": "heat-tower-690",
-      "count": 1
+      "id": "heat-tower-1000",
+      "kind": "heat-tower",
+      "power_W": 1000,
+      "cost": 25
     }
   ],
   "structures": [
@@ -181,10 +177,7 @@
   "junctionBox": {
     "cost": 3
   },
-  "budget": 80,
-  "prediction": {
-    "quantity": "total-current"
-  },
+  "budget": 120,
   "referenceDesign": {
     "circuits": [
       {
@@ -444,9 +437,13 @@
       "radius_cells": 3
     },
     "turrets": {
-      "heat-tower": {
+      "heat-tower-690": {
         "range_cells": 5,
         "damagePerS": 6
+      },
+      "heat-tower-1000": {
+        "range_cells": 5,
+        "damagePerS": 9
       }
     }
   }

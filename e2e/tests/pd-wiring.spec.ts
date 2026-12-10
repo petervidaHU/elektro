@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import hu from "../../apps/web/app/i18n/locales/hu/common.json" with { type: "json" };
 import { E2E_PLAYER } from "../global-setup";
-import { buildFirstLight, logIn, startBuild, typeOnKeypad } from "../helpers";
+import { buildFirstLight, logIn, startBuild } from "../helpers";
 
 /**
  * Q39 (docs/POWER_DEFENCE.md §7.4a): junction boxes are wired wire by wire,
@@ -25,9 +25,6 @@ test("Q39: a box wired wrong by touch shows its consequence at power-on", async 
   await expect(page.getByTestId("pd-inspector")).toContainText(hu.powerDefence.powerOn.ready);
 
   await page.getByTestId("pd-power-on").tap();
-  const sheet = page.getByRole("dialog", { name: hu.powerDefence.predict.title });
-  await typeOnKeypad(sheet, "4,5");
-  await sheet.getByTestId("pd-predict-submit").tap();
 
   // The night comes first (PD4); its own test plays it, this one goes on to the results.
   await expect(page).toHaveURL(/\/hu\/game\/power-defence\/runs\/[0-9a-f-]{36}\/night$/);

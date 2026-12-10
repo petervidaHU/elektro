@@ -103,10 +103,6 @@ export const FORMULAS = {
   "maximum-true-value": { expression: "M_max = M + Δ" },
   "rc-full-charge": { expression: "t ≈ 5 · τ" },
   "needed-flux": { expression: "Φ = E · A" },
-  // Kirchhoff's current law: the current of a run is the sum of the currents it feeds.
-  "current-sum": { expression: "I = I₁ + I₂ + …" },
-  // Runs in series: the drop to a load is the sum of the drops of the runs on its path.
-  "voltage-drop-sum": { expression: "ΔU = ΔU₁ + ΔU₂ + …" },
 } as const satisfies Record<string, Formula>;
 
 export type FormulaId = keyof typeof FORMULAS;

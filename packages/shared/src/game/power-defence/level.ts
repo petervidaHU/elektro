@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { TOPIC_IDS, type TopicId } from "../../syllabus/topics.js";
+import { TOPIC_IDS } from "../../syllabus/topics.js";
 import {
   CONDUCTOR_MATERIALS,
   RESISTIVITY_AT_OPERATING_TEMPERATURE,
@@ -24,7 +24,7 @@ import { analyseWiring } from "./wiring.js";
  * §7.1-7.2, PD2).
  *
  * A level is a job: a grid with the board and the loads' sites, the supply and
- * the devices and cables on offer, a budget and one prediction. Every
+ * the devices and cables on offer, a budget. Every
  * electrical number in it is either physics (computed by the engine) or a
  * **job spec** (class B): shown to the student as this job's requirement or
  * device data, never as a standard value. Tier 3+ levels also need verified
@@ -96,41 +96,10 @@ export const nightSchema = z.object({
     .max(30),
   /** Lit radius of a lamp at its rated power, in cells; it follows delivered power. */
   lamp: z.object({ radius_cells: positive.max(12) }),
-  /** Per turret kind, at rated power: reach in cells and damage per second (game-only). */
-  turrets: z.object({ "heat-tower": z.object({ range_cells: positive.max(12), damagePerS: positive.max(1000) }) }),
+  /** Per turret load option, at rated power: reach in cells and damage per second (game-only). */
+  turrets: z.record(idSchema, z.object({ range_cells: positive.max(12), damagePerS: positive.max(1000) })),
 });
 export type Night = z.infer<typeof nightSchema>;
-
-export const PREDICTION_QUANTITIES = [
-  "total-current",
-  "load-current",
-  "load-voltage-drop",
-  "load-voltage-drop-percent",
-] as const;
-export type PredictionQuantity = (typeof PREDICTION_QUANTITIES)[number];
-
-/**
- * The topic a prediction counts towards (docs/POWER_DEFENCE.md §7.3): currents
- * are I = P / U (power), drops are the voltage-drop calculation.
- */
-export const PREDICTION_TOPIC: Record<PredictionQuantity, TopicId> = {
-  "total-current": "power-and-energy",
-  "load-current": "power-and-energy",
-  "load-voltage-drop": "voltage-drop",
-  "load-voltage-drop-percent": "voltage-drop",
-};
-
-export const predictionTopic = (prediction: Level["prediction"]): TopicId =>
-  PREDICTION_TOPIC[prediction.quantity];
-
-const predictionSchema = z.union([
-  z.object({ quantity: z.literal("total-current") }),
-  z.object({
-    quantity: z.enum(["load-current", "load-voltage-drop", "load-voltage-drop-percent"]),
-    /** A load option the inventory holds exactly once ("the heat tower"): the player decides where it stands. */
-    optionId: idSchema,
-  }),
-]);
 
 /**
  * Map pieces of the store yard (§7.4b). They have no electrical meaning: they
@@ -148,12 +117,13 @@ export type StructureKind = (typeof STRUCTURE_KINDS)[number];
 export const CONDUCTORS = ["L", "N", "PE"] as const;
 export type Conductor = (typeof CONDUCTORS)[number];
 
-const MAX_CIRCUITS = 8;
-const MAX_CABLES = 30;
-const MAX_PARTS = 16;
+// Payload caps only: what a player can place is limited by the level's budget (Q42).
+const MAX_CIRCUITS = 12;
+const MAX_CABLES = 128;
+const MAX_PARTS = 64;
 const MAX_WAYPOINTS = 20;
 /** Every wire of a busy box fits: 8 cables x 3 conductors. */
-const MAX_WIRES_PER_BOX = 24;
+const MAX_WIRES_PER_BOX = 192;
 
 /** One end of one conductor of a cable, inside the box the cable starts or ends in. */
 export const wireSchema = z.object({ cableId: idSchema, conductor: z.enum(CONDUCTORS) });
@@ -246,10 +216,6 @@ export const levelSchema = z.object({
       }),
     )
     .min(1),
-  /** The client's order: every item must be placed before power-on. */
-  inventory: z
-    .array(z.object({ optionId: idSchema, count: z.number().int().min(1).max(MAX_PARTS) }))
-    .min(1),
   /** The store yard: exactly one store (around the board), walls and fences; corners inclusive. */
   structures: z
     .array(z.object({ id: idSchema, kind: z.enum(STRUCTURE_KINDS), from: cellSchema, to: cellSchema }))
@@ -261,7 +227,6 @@ export const levelSchema = z.object({
   junctionBox: z.object({ cost }),
   /** Game-only. */
   budget: cost,
-  prediction: predictionSchema,
   /** The author's solution: proves the level can be solved within its own rules. */
   referenceDesign: designSchema,
   /**
@@ -369,7 +334,6 @@ export type DesignIssueCode =
   | "unknown-load-option"
   | "unknown-circuit"
   | "board-full"
-  | "inventory-exceeded"
   | "cell-off-grid"
   | "cell-taken"
   | "cell-blocked"
@@ -433,16 +397,6 @@ export function checkDesign(level: PlayableLevel, design: Design): DesignIssue[]
 
   for (const load of design.loads) {
     if (!level.loadOptions.some((o) => o.id === load.optionId)) add("unknown-load-option", load.id);
-  }
-  for (const entry of level.inventory) {
-    if (design.loads.filter((load) => load.optionId === entry.optionId).length > entry.count) {
-      add("inventory-exceeded", entry.optionId);
-    }
-  }
-  for (const load of design.loads) {
-    if (!level.inventory.some((entry) => entry.optionId === load.optionId) && level.loadOptions.some((o) => o.id === load.optionId)) {
-      add("inventory-exceeded", load.optionId);
-    }
   }
   const taken = new Set<string>([cellKey(level.board.cell)]);
   for (const part of [...design.boxes, ...design.loads]) {
@@ -572,30 +526,28 @@ export function buildNetwork(
 
 export interface DesignReadiness {
   /**
-   * Valid, within budget, every inventory item placed and connected: power-on
-   * is allowed. Where the loads stand is the player's choice (Q38).
+   * Valid, within budget, at least one load and everything connected: power-on
+   * is allowed. Which loads and where is the player's choice (Q38, Q44).
    */
   ready: boolean;
   issues: DesignIssue[];
   unconnectedLoadIds: string[];
-  missingInventory: { optionId: string; missing: number }[];
+  /** Nothing to switch on yet. */
+  noLoads: boolean;
 }
 
 export function designReadiness(level: PlayableLevel, design: Design): DesignReadiness {
   const issues = checkDesign(level, design);
-  const missingInventory = level.inventory.flatMap((entry) => {
-    const missing = entry.count - design.loads.filter((load) => load.optionId === entry.optionId).length;
-    return missing > 0 ? [{ optionId: entry.optionId, missing }] : [];
-  });
+  const noLoads = design.loads.length === 0;
   const solvable = issues.every((issue) => PREVIEW_ALLOWED.has(issue.code));
   const unconnectedLoadIds = solvable
     ? buildNetwork(level, design, { preview: true }).unconnectedLoadIds
     : design.loads.map((load) => load.id);
   return {
-    ready: issues.length === 0 && unconnectedLoadIds.length === 0 && missingInventory.length === 0,
+    ready: issues.length === 0 && unconnectedLoadIds.length === 0 && !noLoads,
     issues,
     unconnectedLoadIds,
-    missingInventory,
+    noLoads,
   };
 }
 
@@ -611,12 +563,8 @@ export type LevelIssueCode =
   | "store-missing"
   | "board-outside-store"
   | "unknown-part"
-  | "unknown-inventory-option"
   | "missing-required-table"
   | "unsafe-cable-option"
-  | "unknown-prediction-target"
-  | "prediction-target-ambiguous"
-  | "prediction-topic-missing"
   | "reference-design-invalid"
   | "reference-design-fails"
   | "night-invalid";
@@ -683,37 +631,26 @@ export function checkLevel(level: Level): LevelIssue[] {
     if (!part || part.unlockTier > level.tier) add("unknown-part", id);
   }
 
-  for (const entry of level.inventory) {
-    if (!level.loadOptions.some((o) => o.id === entry.optionId)) add("unknown-inventory-option", entry.optionId);
-  }
-
   if (level.tier >= FIRST_TABLE_TIER) {
     for (const key of TABLES_FROM_TIER_3) {
       if (!level.requiresTables.includes(key)) add("missing-required-table", key);
     }
   } else {
-    // Everything the client ordered, on one circuit: the most a cable could carry.
-    const totalCurrent = level.inventory.reduce((sum, entry) => {
-      const option = level.loadOptions.find((o) => o.id === entry.optionId);
-      if (!option) return sum;
-      const current = powerSinglePhase({ voltage_V: level.supply.nominalVoltage_V, powerFactor: 1, activePower_W: option.power_W })
+    // The loads of the reference design on one circuit, each counted as the
+    // strongest of its kind. Other loads a player buys are not covered (Q43).
+    const totalCurrent = level.referenceDesign.loads.reduce((sum, load) => {
+      const kind = level.loadOptions.find((o) => o.id === load.optionId)?.kind;
+      const power_W = Math.max(0, ...level.loadOptions.filter((o) => o.kind === kind).map((o) => o.power_W));
+      if (power_W === 0) return sum;
+      const current = powerSinglePhase({ voltage_V: level.supply.nominalVoltage_V, powerFactor: 1, activePower_W: power_W })
         .result.current_A;
-      return sum + entry.count * current;
+      return sum + current;
     }, 0);
     for (const option of level.cableOptions) {
       if (totalCurrent / option.crossSection_mm2 > SAFE_CURRENT_DENSITY_A_PER_MM2) add("unsafe-cable-option", option.id);
     }
   }
 
-  if ("optionId" in level.prediction) {
-    const { optionId } = level.prediction;
-    if (!level.loadOptions.some((o) => o.id === optionId)) add("unknown-prediction-target", optionId);
-    else if (level.inventory.filter((e) => e.optionId === optionId).reduce((sum, e) => sum + e.count, 0) !== 1) {
-      add("prediction-target-ambiguous", optionId);
-    }
-  }
-  const topic = predictionTopic(level.prediction);
-  if (!level.topics.includes(topic)) add("prediction-topic-missing", topic);
 
   if (level.night) {
     const { night } = level;
@@ -721,6 +658,9 @@ export function checkLevel(level: Level): LevelIssue[] {
       if (wave.at_s >= night.duration_s) add("night-invalid", `wave ${index + 1} after dawn`);
       if (!night.zombies[wave.kind]) add("night-invalid", `no data for ${wave.kind}`);
     });
+    for (const option of level.loadOptions) {
+      if (TURRET_KINDS.includes(option.kind) && !night.turrets[option.id]) add("night-invalid", `no data for ${option.id}`);
+    }
     if (night.zombies["cable-biter"] && night.zombies["cable-biter"].biteTime_s === undefined) {
       add("night-invalid", "cable-biter needs biteTime_s");
     }
@@ -733,7 +673,7 @@ export function checkLevel(level: Level): LevelIssue[] {
     readiness.issues.forEach((issue) => add("reference-design-invalid", issue.id ? `${issue.code}: ${issue.id}` : issue.code));
     return issues;
   }
-  readiness.missingInventory.forEach((entry) => add("reference-design-fails", `not placed: ${entry.optionId}`));
+  if (readiness.noLoads) add("reference-design-fails", "no loads");
   readiness.unconnectedLoadIds.forEach((id) => add("reference-design-fails", `unconnected: ${id}`));
   const wiring = analyseWiring(level, level.referenceDesign);
   wiring.faults.forEach((fault) => add("reference-design-fails", `wiring: ${fault.boxId} ${fault.kind}`));

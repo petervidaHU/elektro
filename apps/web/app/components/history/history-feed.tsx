@@ -157,9 +157,11 @@ export function HistoryFeed({
                   <Text size="xs" c="dimmed">
                     {timeFormat.format(new Date(entry.at))}
                   </Text>
-                  <Badge variant="light" color={statusColor(entry)}>
-                    {entry.kind === "game" ? t(`history.gameVerdict.${entry.verdict}`) : t(`history.status.${statusKey(entry)}`)}
-                  </Badge>
+                  {entry.kind !== "game" && (
+                    <Badge variant="light" color={statusColor(entry)}>
+                      {t(`history.status.${statusKey(entry)}`)}
+                    </Badge>
+                  )}
                   {entry.kind === "game" && typeof entry.survived === "boolean" && (
                     <Badge variant="light" color={entry.survived ? "teal" : "red"} data-testid="history-night">
                       {t(entry.survived ? "history.nightSurvived" : "history.nightLost")}
@@ -175,14 +177,14 @@ export function HistoryFeed({
   );
 }
 
-function statusKey(entry: HistoryEntry): string {
+type StatusEntry = Exclude<HistoryEntry, { kind: "game" }>;
+
+function statusKey(entry: StatusEntry): string {
   if (entry.kind === "lesson") return entry.completed ? "lessonDone" : "lessonOpened";
-  if (entry.kind === "game") return entry.verdict;
   return entry.status === "finished" ? "finished" : entry.status === "active" ? "active" : "abandoned";
 }
 
-function statusColor(entry: HistoryEntry): string {
-  if (entry.kind === "game") return entry.verdict === "correct" ? "green" : entry.verdict === "close" ? "yellow" : "red";
+function statusColor(entry: StatusEntry): string {
   const key = statusKey(entry);
   return key === "lessonDone" || key === "finished" ? "green" : key === "abandoned" ? "gray" : "blue";
 }

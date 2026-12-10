@@ -98,8 +98,9 @@ export async function tapCell(canvas: Locator, x: number, y: number) {
   await canvas.tap({ position });
 }
 
-/** Picks a part in the power-defence library: its category chip, then its tile (tapping it again puts it back). */
+/** Build mode, then a part from the library: its category chip, then its tile (tapping it again puts it back). */
 export async function pickPart(page: Page, category: string, key: string) {
+  await page.getByTestId("pd-mode-build").tap();
   await page.getByTestId(`pd-cat-${category}`).tap();
   await page.getByTestId(`pd-part-${key}`).tap();
   await expect(page.getByTestId(`pd-part-${key}`)).toHaveAttribute("aria-pressed", "true");
@@ -128,7 +129,7 @@ export async function runCable(page: Page, canvas: Locator, from: [number, numbe
 }
 
 /**
- * Wires a junction box (box tool picked, or no tool) wire by wire: each group
+ * Wires a junction box (investigate mode, or build mode with the box or no tool) wire by wire: each group
  * of wires is picked and put into a new connector. `groups` lists the wires
  * per connector, e.g. ["k1.L k2.L", "k1.N k2.N"].
  */

@@ -6,15 +6,16 @@ import {
   autoRoute,
   cableStarts,
   circuitOf,
+  contentAt,
+  destroyAt,
   emptyDesign,
-  hiddenReadouts,
+  insertBox,
   loadName,
   loadSavedDesign,
   placeBox,
   placedLoads,
   placeLoad,
   preview,
-  remainingInventory,
   removeAt,
   removeCable,
   removeCircuit,
@@ -50,16 +51,11 @@ const level: powerDefence.PlayableLevel = {
     { id: "lamp-230", kind: "lamp", power_W: 230, cost: 0 },
     { id: "heat-tower-690", kind: "heat-tower", power_W: 690, maxVoltageDropPercent: 3, cost: 0 },
   ],
-  inventory: [
-    { optionId: "lamp-230", count: 1 },
-    { optionId: "heat-tower-690", count: 1 },
-  ],
   structures: [{ id: "store", kind: "store", from: [2, 10], to: [4, 11] }],
   crates: [[4, 10]],
   newParts: [],
   junctionBox: { cost: 2 },
   budget: 100,
-  prediction: { quantity: "load-voltage-drop-percent", optionId: "heat-tower-690" },
 };
 
 function ok(result: { design: powerDefence.Design } | { error: string }): powerDefence.Design {
@@ -111,9 +107,8 @@ describe("placing parts from the library", () => {
     expect(addCircuit(design, "b16").circuitId).toBe("c2");
   });
 
-  it("refuses a taken cell and an empty inventory", () => {
+  it("refuses a taken cell", () => {
     expect(placeLoad(level, emptyDesign(), "lamp-230", [3, 11])).toEqual({ error: "cell-taken" });
-    expect(placeLoad(level, built(), "lamp-230", [0, 0])).toEqual({ error: "inventory-empty" });
     expect(placeBox(level, built(), [1, 3])).toEqual({ error: "cell-taken" });
   });
 
@@ -122,12 +117,8 @@ describe("placing parts from the library", () => {
     expect(placeBox(level, emptyDesign(), [4, 10])).toEqual({ error: "cell-blocked" });
   });
 
-  it("counts what is left of the inventory", () => {
-    expect(remainingInventory(level, emptyDesign())).toEqual([
-      { optionId: "lamp-230", left: 1 },
-      { optionId: "heat-tower-690", left: 1 },
-    ]);
-    expect(remainingInventory(level, built()).every((entry) => entry.left === 0)).toBe(true);
+  it("places any number of a load", () => {
+    expect(ok(placeLoad(level, built(), "lamp-230", [0, 0])).loads).toHaveLength(3);
   });
 
   it("starts cables at the board and at junction boxes", () => {
@@ -237,23 +228,6 @@ describe("live preview", () => {
   });
 });
 
-describe("what the readout hides before the prediction", () => {
-  it("hides the predicted load's drop once it is placed", () => {
-    expect(hiddenReadouts(level, built())).toEqual({ totalCurrent: false, loadCurrent: [], loadDrop: ["t1"] });
-    expect(hiddenReadouts(level, emptyDesign()).loadDrop).toEqual([]);
-  });
-
-  it("hides the load's current", () => {
-    const current = { ...level, prediction: { quantity: "load-current" as const, optionId: "lamp-230" } };
-    expect(hiddenReadouts(current, built()).loadCurrent).toEqual(["l1"]);
-  });
-
-  it("hides the total and circuit currents", () => {
-    const total = { ...level, prediction: { quantity: "total-current" as const } };
-    expect(hiddenReadouts(total, built()).totalCurrent).toBe(true);
-  });
-});
-
 describe("load names", () => {
   it("numbers placed loads within their kind", () => {
     const loads = placedLoads(level, built());
@@ -286,5 +260,95 @@ describe("saved design", () => {
     expect(loadSavedDesign(storage, "test")).toBeNull();
     storage.setItem("power-defence:design:test", JSON.stringify({ circuits: [], cables: [] }));
     expect(loadSavedDesign(storage, "test")).toBeNull();
+  });
+});
+
+describe("what is on a cell (investigate and destroy modes, Q45)", () => {
+  it("names the part standing there before anything under it", () => {
+    expect(contentAt(level, built(), [3, 11])).toEqual({ kind: "board" });
+    expect(contentAt(level, built(), [3, 3])).toEqual({ kind: "box", boxId: "x1" });
+    expect(contentAt(level, built(), [1, 3])).toEqual({ kind: "load", loadId: "l1" });
+  });
+
+  it("finds the cables passing through, also over a structure", () => {
+    expect(contentAt(level, built(), [2, 3])).toEqual({ kind: "cables", cableIds: ["k2"] });
+    // Inside the store, where k1 leaves the board.
+    expect(contentAt(level, built(), [3, 10])).toEqual({ kind: "cables", cableIds: ["k1"] });
+  });
+
+  it("names crates and structures, and nothing on empty ground", () => {
+    expect(contentAt(level, built(), [4, 10])).toEqual({ kind: "crate" });
+    expect(contentAt(level, built(), [2, 10])).toEqual({ kind: "structure", structure: "store" });
+    expect(contentAt(level, built(), [0, 0])).toBeNull();
+  });
+});
+
+describe("destroy mode (Q45)", () => {
+  it("removes a load or a box at once, with its cables", () => {
+    expect(destroyAt(level, built(), [1, 3])).toEqual({ design: removeAt(level, built(), [1, 3]) });
+    expect(destroyAt(level, built(), [3, 3])).toEqual({ design: removeAt(level, built(), [3, 3]) });
+  });
+
+  it("removes the one cable on a cell, and asks which when there are several", () => {
+    expect(destroyAt(level, built(), [2, 3])).toEqual({ design: removeCable(built(), "k2") });
+    const doubled = addCable(built(), { cableOptionId: "cu-1.5", route: [[3, 3], [0, 3]] });
+    expect(destroyAt(level, doubled, [2, 3])).toEqual({ choose: true });
+  });
+
+  it("asks before taking a circuit out of the board", () => {
+    expect(destroyAt(level, built(), [3, 11])).toEqual({ choose: true });
+    expect(destroyAt(level, emptyDesign(), [3, 11])).toBeNull();
+  });
+
+  it("does nothing to the yard or to empty ground", () => {
+    expect(destroyAt(level, built(), [4, 10])).toBeNull();
+    expect(destroyAt(level, built(), [2, 10])).toBeNull();
+    expect(destroyAt(level, built(), [0, 0])).toBeNull();
+  });
+});
+
+describe("a junction box put into a cable (Q46)", () => {
+  const split = () => ok(insertBox(level, wired(), "k1", [3, 6]));
+
+  it("cuts the cable there; the circuit stays with the half at the board", () => {
+    const design = split();
+    expect(design.boxes[1]).toEqual({ id: "x2", cell: [3, 6], connectors: [] });
+    expect(design.cables.find((cable) => cable.id === "k1")).toEqual({
+      id: "k1", circuitId: "c1", cableOptionId: "cu-1.5", route: [[3, 11], [3, 6]],
+    });
+    expect(design.cables.at(-1)).toEqual({ id: "k4", cableOptionId: "cu-1.5", route: [[3, 6], [3, 3]] });
+    expect(powerDefence.checkDesign(level, design)).toEqual([]);
+  });
+
+  it("moves the wires in the far box over to the far half", () => {
+    const wires = split().boxes[0]!.connectors.flatMap((connector) => connector.wires.map((wire) => wire.cableId));
+    expect(wires).toContain("k4");
+    expect(wires).not.toContain("k1");
+  });
+
+  it("costs the box and no extra cable", () => {
+    expect(powerDefence.designCost(level, split())).toBe(
+      powerDefence.designCost(level, wired()) + level.junctionBox.cost,
+    );
+  });
+
+  it("keeps the corners of a route that turns", () => {
+    const bent = addCable(built(), { cableOptionId: "cu-2.5", route: [[3, 3], [3, 1], [6, 1]] });
+    const routes = (cell: powerDefence.Cell) =>
+      ok(insertBox(level, bent, "k4", cell)).cables.filter((cable) => ["k4", "k5"].includes(cable.id)).map((c) => c.route);
+    expect(routes([5, 1])).toEqual([[[3, 3], [3, 1], [5, 1]], [[5, 1], [6, 1]]]);
+    expect(routes([3, 1])).toEqual([[[3, 3], [3, 1]], [[3, 1], [6, 1]]]);
+  });
+
+  it("lets a branch start there", () => {
+    let design = ok(placeLoad(level, split(), "lamp-230", [6, 6]));
+    design = addCable(design, { cableOptionId: "cu-1.5", route: [[3, 6], [6, 6]] });
+    expect(powerDefence.checkDesign(level, design)).toEqual([]);
+    expect(preview(level, design).unconnectedLoadIds).toEqual([]);
+  });
+
+  it("is refused where no part may stand", () => {
+    // Inside the store.
+    expect(insertBox(level, built(), "k1", [3, 10])).toEqual({ error: "cell-blocked" });
   });
 });

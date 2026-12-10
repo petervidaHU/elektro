@@ -21,13 +21,11 @@ const level = {
   breakerOptions: [{ id: "b1", rating_A: 10, overloadTripCurrent_A: 13, instantTripCurrent_A: 50, cost: 5 }],
   cableOptions: [{ id: "cu-1.5", material: "copper", crossSection_mm2: 1.5, costPerCell: 1 }],
   loadOptions: [{ id: "lamp-230", kind: "lamp", power_W: 230, cost: 0 }],
-  inventory: [{ optionId: "lamp-230", count: 1 }],
   structures: [{ id: "store", kind: "store", from: [0, 5], to: [1, 5] }],
   crates: [],
   newParts: [],
   junctionBox: { cost: 2 },
   budget: 50,
-  prediction: { quantity: "load-current", optionId: "lamp-230" },
   referenceDesign: {
     circuits: [{ id: "c1", breakerOptionId: "b1" }],
     loads: [{ id: "l1", optionId: "lamp-230", cell: [0, 1] }],

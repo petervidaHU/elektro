@@ -179,10 +179,8 @@ export const contentReports = pgTable(
 );
 
 /**
- * Game runs (docs/POWER_DEFENCE.md §7.3): the design and the server's verdict
- * on the prediction, as shown to the player. The prediction itself also goes
- * to `practice_attempts` (that is what feeds progress); night results (PD4)
- * stay here and never count towards mastery.
+ * Game runs (docs/POWER_DEFENCE.md §7.3): the design, what happened at
+ * power-on and the night (PD4). Runs never count towards mastery (Q41).
  */
 export const gameRuns = pgTable(
   "game_runs",
@@ -193,10 +191,11 @@ export const gameRuns = pgTable(
       .references(() => user.id, { onDelete: "cascade" }),
     /** Level file id, e.g. "t1-first-light". */
     levelId: text("level_id").notNull(),
-    /** The topic the prediction counts towards. */
+    /** The level's main topic, for the History filter. */
     topicId: text("topic_id", { enum: TOPIC_IDS }).notNull(),
     design: jsonb("design").$type<powerDefence.Design>().notNull(),
-    result: jsonb("result").$type<powerDefence.PredictionResult>().notNull(),
+    result: jsonb("result").$type<{ powerOn: powerDefence.PowerOnSummary }>().notNull(),
+    /** Only on runs from before Q41, when power-on asked a calculation question. */
     practiceAttemptId: uuid("practice_attempt_id").references(() => practiceAttempts.id, { onDelete: "set null" }),
     /** Night simulation (PD4): seed, nights survived, penalties. */
     seed: bigint("seed", { mode: "number" }),

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import type { FastifyInstance } from "fastify";
-import { powerDefence, type ListedTableState, type MasteryLevel, type TopicId } from "@elektro/shared";
+import { powerDefence, type ListedTableState } from "@elektro/shared";
 import { as, buildTestApp } from "../test/test-app.js";
 import type { GameRunRecord, GameRunRepository, NewGameRun } from "../game/repository.js";
 import { gameRoutes } from "./game.js";
@@ -26,13 +26,11 @@ const base: powerDefence.Level = {
   breakerOptions: [{ id: "b1", rating_A: 10, overloadTripCurrent_A: 13, instantTripCurrent_A: 50, cost: 5 }],
   cableOptions: [{ id: "cu-1.5", material: "copper", crossSection_mm2: 1.5, costPerCell: 1 }],
   loadOptions: [{ id: "lamp-230", kind: "lamp", power_W: 230, cost: 0 }],
-  inventory: [{ optionId: "lamp-230", count: 1 }],
   structures: [{ id: "store", kind: "store", from: [0, 5], to: [1, 5] }],
   crates: [],
   newParts: [],
   junctionBox: { cost: 2 },
   budget: 50,
-  prediction: { quantity: "load-current", optionId: "lamp-230" },
   referenceDesign: {
     circuits: [{ id: "c1", breakerOptionId: "b1" }],
     loads: [{ id: "l1", optionId: "lamp-230", cell: [0, 1] }],
@@ -52,7 +50,7 @@ const nightly: powerDefence.Level = {
     zombies: { walker: { health: 5, speed_cellsPerS: 1, damagePerS: 1 } },
     waves: [{ at_s: 0.5, kind: "walker", count: 2 }],
     lamp: { radius_cells: 2 },
-    turrets: { "heat-tower": { range_cells: 3, damagePerS: 10 } },
+    turrets: { "heat-tower-690": { range_cells: 3, damagePerS: 10 } },
   },
 };
 const locked: powerDefence.Level = {
@@ -67,7 +65,6 @@ afterEach(async () => app.close());
 
 /** In-memory runs; `saved` keeps what the route asked to store (run + practice attempt). */
 let saved: NewGameRun[];
-let recomputed: { userId: string; topicId: TopicId }[];
 
 const memoryRuns = (): GameRunRepository => {
   const runs: GameRunRecord[] = [];
@@ -98,19 +95,11 @@ const memoryRuns = (): GameRunRepository => {
 
 async function setup(draftsVisible = false, tables: ListedTableState[] = []) {
   saved = [];
-  recomputed = [];
   app = await buildTestApp(gameRoutes, {
     levels: () => [locked, unreviewed, base, nightly],
     draftsVisible: async () => draftsVisible,
     tableStates: async () => tables,
     runs: memoryRuns(),
-    progress: {
-      current: async (): Promise<MasteryLevel> => "none",
-      recompute: async (userId: string, topicId: TopicId): Promise<MasteryLevel> => {
-        recomputed.push({ userId, topicId });
-        return "practising";
-      },
-    },
   });
 }
 
@@ -182,60 +171,41 @@ describe("GET /game/power-defence/levels/:levelId", () => {
   });
 });
 
-describe("POST /game/runs (the prediction, PD5)", () => {
+describe("POST /game/runs (power-on)", () => {
   const design = base.referenceDesign;
-  // l1: I = 230 W / 230 V = 1 A
   const post = async (body: unknown, headers?: Record<string, string>) =>
     app.inject({ method: "POST", url: "/game/runs", payload: body as object, ...(headers && { headers }) });
 
   it("requires a login", async () => {
     await setup();
-    expect((await post({ levelId: "open", design, prediction: 1 })).statusCode).toBe(401);
+    expect((await post({ levelId: "open", design })).statusCode).toBe(401);
     expect(saved).toEqual([]);
   });
 
-  it("checks a student's prediction on the server and stores it as a practice attempt", async () => {
+  it("stores a student's run with the power-on summary the server worked out", async () => {
     await setup();
-    const response = await post({ levelId: "open", design, prediction: 1.005 }, student);
+    const response = await post({ levelId: "open", design }, student);
     expect(response.statusCode).toBe(200);
-    const body = response.json() as { runId: string; result: powerDefence.PredictionResult; mastery: MasteryLevel };
-    expect(body.result).toMatchObject({ verdict: "correct", correct: true, expected: 1, unit: "ampere", topicId: "power-and-energy" });
-    expect(body.mastery).toBe("practising");
+    expect(response.json()).toEqual({ runId: expect.any(String), night: false });
     expect(saved).toHaveLength(1);
     expect(saved[0]).toMatchObject({
       userId: "anna",
       levelId: "open",
+      topicId: "ohms-law",
       design,
-      attempt: {
-        topicId: "power-and-energy",
-        taskRef: "power-defence.open.prediction",
-        difficulty: 1,
-        outcome: "unaided",
-        isCorrect: true,
-      },
+      result: { powerOn: { mainOverloaded: false, overloadedCircuitIds: [], loadsOverLimit: [] } },
     });
-    expect(recomputed).toEqual([{ userId: "anna", topicId: "power-and-energy" }]);
   });
 
-  it("a wrong prediction gets the worked calculation and counts as a revealed solution", async () => {
+  it("ignores any outcome the client sends", async () => {
     await setup();
-    const body = (await post({ levelId: "open", design, prediction: 2 }, student)).json() as {
-      result: powerDefence.PredictionResult;
-    };
-    expect(body.result).toMatchObject({ verdict: "incorrect", correct: false, expected: 1 });
-    expect(body.result.worked).toEqual([expect.objectContaining({ kind: "load-current", loadId: "l1" })]);
-    expect(saved[0]!.attempt).toMatchObject({ outcome: "solution_shown", isCorrect: false });
-  });
-
-  it("ignores any verdict the client sends", async () => {
-    await setup();
-    const response = await post({ levelId: "open", design, prediction: 5, verdict: "correct", correct: true }, student);
-    expect((response.json() as { result: { correct: boolean } }).result.correct).toBe(false);
+    await post({ levelId: "open", design, result: { powerOn: { mainOverloaded: true } } }, student);
+    expect(saved[0]!.result.powerOn.mainOverloaded).toBe(false);
   });
 
   it("refuses a design that is not ready to power on, and stores nothing", async () => {
     await setup();
-    const response = await post({ levelId: "open", design: { ...design, cables: [] }, prediction: 1 }, student);
+    const response = await post({ levelId: "open", design: { ...design, cables: [] } }, student);
     expect(response.statusCode).toBe(400);
     expect(response.json()).toEqual({ code: "GAME_DESIGN_NOT_READY" });
     expect(saved).toEqual([]);
@@ -243,21 +213,20 @@ describe("POST /game/runs (the prediction, PD5)", () => {
 
   it("refuses a malformed body", async () => {
     await setup();
-    expect((await post({ levelId: "open", design, prediction: "egy" }, student)).statusCode).toBe(400);
-    expect((await post({ levelId: "open", design: { circuits: "x" }, prediction: 1 }, student)).statusCode).toBe(400);
+    expect((await post({ levelId: "open", design: { circuits: "x" } }, student)).statusCode).toBe(400);
     expect(saved).toEqual([]);
   });
 
   it("hides unreviewed and locked levels from a student", async () => {
     await setup();
-    expect((await post({ levelId: "unreviewed", design, prediction: 1 }, student)).statusCode).toBe(404);
-    expect((await post({ levelId: "locked", design, prediction: 1 }, student)).statusCode).toBe(404);
-    expect((await post({ levelId: "nope", design, prediction: 1 }, student)).statusCode).toBe(404);
+    expect((await post({ levelId: "unreviewed", design }, student)).statusCode).toBe(404);
+    expect((await post({ levelId: "locked", design }, student)).statusCode).toBe(404);
+    expect((await post({ levelId: "nope", design }, student)).statusCode).toBe(404);
   });
 
   it.each([["teacher", teacher], ["admin", admin]])("lets a %s play an unreviewed level for their own record", async (_role, headers) => {
     await setup();
-    expect((await post({ levelId: "unreviewed", design, prediction: 1 }, headers)).statusCode).toBe(200);
+    expect((await post({ levelId: "unreviewed", design }, headers)).statusCode).toBe(200);
     expect(saved[0]!.userId).toBe(headers["x-test-user"]!.split(":")[0]);
   });
 });
@@ -271,7 +240,7 @@ describe("GET /game/runs/:runId", () => {
     const response = await app.inject({
       method: "POST",
       url: "/game/runs",
-      payload: { levelId: "open", design: base.referenceDesign, prediction: 2 },
+      payload: { levelId: "open", design: base.referenceDesign },
       headers: student,
     });
     return (response.json() as { runId: string }).runId;
@@ -282,7 +251,7 @@ describe("GET /game/runs/:runId", () => {
     expect((await get(id)).statusCode).toBe(401);
   });
 
-  it("shows the player their run with the stored verdict", async () => {
+  it("shows the player their run with the stored power-on summary", async () => {
     const id = await played();
     const response = await get(id, student);
     expect(response.statusCode).toBe(200);
@@ -292,7 +261,7 @@ describe("GET /game/runs/:runId", () => {
         levelId: "open",
         userId: "anna",
         loads: [{ id: "l1", kind: "lamp" }],
-        result: { verdict: "incorrect", expected: 1 },
+        result: { powerOn: { mainOverloaded: false } },
       },
     });
   });
@@ -322,7 +291,7 @@ describe("POST /game/runs/:runId/night (PD4)", () => {
     const response = await app.inject({
       method: "POST",
       url: "/game/runs",
-      payload: { levelId, design: base.referenceDesign, prediction: 1 },
+      payload: { levelId, design: base.referenceDesign },
       headers: student,
     });
     return response.json() as { runId: string; night: boolean };

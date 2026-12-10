@@ -9,7 +9,7 @@ import { PowerDefenceCanvas, type CanvasCable, type CanvasLoad } from "../compon
 import { Eyebrow, GAME, GameScreen } from "../components/game/game-theme";
 import { localePath } from "../i18n/locale";
 import { ApiError, apiFetch } from "../lib/api";
-import { loadName, placedLoads } from "../lib/power-defence-build";
+import { isStrongLoad, loadName, placedLoads } from "../lib/power-defence-build";
 import { requireUser } from "../lib/session";
 import { useLayoutData } from "../lib/use-layout-data";
 import type { Route } from "./+types/game-night";
@@ -190,6 +190,7 @@ export default function PowerDefenceNight() {
     cell: load.cell,
     glow: state.power[load.id] ?? 0,
     warning: false,
+    strong: isStrongLoad(level, load.optionId),
     radius_cells: load.kind === "lamp" ? powerDefence.lampRadius(ctx, state, load.id) : undefined,
     off: loadOffShown(load.id),
   }));
