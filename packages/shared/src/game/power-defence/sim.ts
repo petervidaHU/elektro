@@ -39,8 +39,8 @@ import { analyseWiring, type WiringFaultKind } from "./wiring.js";
  * - The circuit is re-solved only when something electrical changes.
  *
  * Game rules (game-only numbers from the level's `night`):
- * - Walkers go for the nearest crate or the store along the grid (walls,
- *   fences, the store and crates block the way). At a crate they carry it off
+ * - Walkers go for the nearest crate or the store along the grid (the store
+ *   and crates block the way). At a crate they carry it off
  *   after the level's carry time (burnt meanwhile, the crate stays);
  *   at the store they damage it until burnt. A destroyed store ends the night.
  * - Cable biters go for the nearest exposed cable cell (not under a structure,

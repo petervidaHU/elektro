@@ -274,14 +274,13 @@ describe("checkDesign", () => {
     expect(checkDesign(level(), twice)).toEqual([{ code: "wire-invalid", id: "x1" }]);
   });
 
-  it("keeps loads and boxes off the store, walls, fences and crates; cables may cross them", () => {
-    const walled = { ...level(), structures: [...level().structures, { id: "w1", kind: "wall" as const, from: [0, 6] as [number, number], to: [7, 6] as [number, number] }] };
-    // k1 crosses the store and the new wall: allowed.
-    expect(checkDesign(walled, design())).toEqual([]);
-    const onWall = design();
-    onWall.loads[0]!.cell = [1, 6];
-    onWall.cables[1]!.route = [[3, 3], [1, 3], [1, 6]];
-    expect(codes(checkDesign(walled, onWall))).toContain("cell-blocked");
+  it("keeps loads and boxes off the store and crates; cables may cross them", () => {
+    // k1 crosses the store: allowed.
+    expect(checkDesign(level(), design())).toEqual([]);
+    const onStore = design();
+    onStore.loads[0]!.cell = [2, 10];
+    onStore.cables[1]!.route = [[3, 3], [2, 3], [2, 10]];
+    expect(codes(checkDesign(level(), onStore))).toContain("cell-blocked");
     const onCrate = design();
     onCrate.boxes[0]!.cell = [4, 10];
     expect(codes(checkDesign(level(), onCrate))).toContain("cell-blocked");
@@ -378,12 +377,12 @@ describe("checkLevel", () => {
   it("rejects a board or structure off the grid, and an inverted structure", () => {
     const bad = level();
     bad.board.cell = [8, 11];
-    bad.structures.push(
-      { id: "wall-1", kind: "wall", from: [0, 2], to: [0, 12] },
-      { id: "wall-2", kind: "wall", from: [7, 4], to: [5, 2] },
-    );
-    // The board off the grid is outside the store too.
-    expect(codes(checkLevel(bad)).sort()).toEqual(["area-invalid", "board-outside-store", "cell-off-grid", "cell-off-grid"]);
+    bad.structures = [
+      { id: "store", kind: "store", from: [0, 2], to: [0, 12] },
+      { id: "store-2", kind: "store", from: [7, 4], to: [5, 2] },
+    ];
+    // Two stores are one too many, too.
+    expect(codes(checkLevel(bad)).sort()).toEqual(["area-invalid", "cell-off-grid", "cell-off-grid", "store-missing"]);
   });
 
   it("has exactly one store, and the board stands in it", () => {

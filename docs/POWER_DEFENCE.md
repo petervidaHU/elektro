@@ -171,9 +171,11 @@ apps/web   routes/game-run.tsx   PD5  results screen (power-on outcome, night ou
 - **Rendering stays dumb:** PixiJS draws the state `sim.ts` returns and turns taps
   into events. It is loaded with a dynamic `import()` inside the client-only
   game component, so SSR and every other route stay Pixi-free.
-- **Grid and touch:** a 12 × 12 yard with the store in the centre (Q38;
-  was a portrait 8 × 12 grid) and ≥ 44 px cells; on a phone the map scrolls
-  sideways (swipe, `touch-action: manipulation`). Tap a component
+- **Grid and touch:** a 36 × 36 yard of **1 m cells** with the store in the
+  centre (Q38, Q49; the first yard was 12 × 12 cells of 3 m). The whole yard does not fit a
+  phone at a tappable size, so the map has zoom buttons (−, +, whole yard; from
+  "the yard fits the width" up to 44 px cells) and pans by swiping its box
+  (native scrolling). It opens at 28 px cells on the board. Tap a component
   in the Mantine tray, tap a cell to place; tap a cell, tap another to run a
   cable; cable size and device rating are chosen in a Mantine bottom sheet, not
   on the canvas. No drag, pinch or long-press is required.
@@ -204,7 +206,7 @@ Each task is one PR. Sizes: S ≈ 1 day, M ≈ 2–3 days, L ≈ 1 week.
 | --- | --- | --- | --- | --- |
 | PD1 | Radial circuit solver (`circuit.ts`): source → main breaker → circuits → cables → loads; per-branch I, ΔU, ΔU%, delivered P, overload/short-circuit trip decisions from explicit device data. Test-first, first tests from textbook voltage-drop examples plus the calculator-parity test | – | M | Unit tests green; parity test against `calculateVoltageDrop` |
 | PD2 | Level format + validator (`level.ts`) and the `mcb-trip-characteristics` key in `REQUIRED_TABLES`; `content:check` also validates level files | PD1 | S | A broken or unsafe level file fails `content:check` |
-| PD3c | Look and world refresh (§7.4b, decided with the user 2026-12-04): dark game screens in the board palette, the store yard on the map (store with the board, walls, fences, crates), the turret becomes the heat tower, library with category chips and tile states, new-part cards, briefing screen, inspector. No new physics | PD3b | M | The PD3 acceptance test runs through briefing, cards and build |
+| PD3c | Look and world refresh (§7.4b, decided with the user 2026-12-04): dark game screens in the board palette, the store yard on the map (store with the board, crates), the turret becomes the heat tower, library with category chips and tile states, new-part cards, briefing screen, inspector. No new physics | PD3b | M | The PD3 acceptance test runs through briefing, cards and build |
 | PD3 | Game route, client-only Pixi canvas, grid, build mode with tap-to-place and tap-to-connect, bottom sheet for sizes and ratings, live ΔU readout per load | PD1, PD2 | L | One level can be built with touch only on a phone viewport |
 | PD5 | Prediction prompt, `POST /api/game/runs` with server-side check, `game_runs` table + migration, results screen with the worked calculation, History entry | PD1, PD3 | M | Fastify `inject` tests per role; a correct prediction raises topic progress |
 | PD4 | Night loop (`sim.ts`): seeded waves, load spikes, cable damage, trips, tap actions (reset, isolate, switch zone); lamp radius and turret rate from delivered power | PD1, PD3 | L | Deterministic sim tests; one night playable end to end |
@@ -275,7 +277,7 @@ settings, the connector choice, refused taps and the prediction. The canvas
 renders on change only (no 60 fps ticker). Acceptance:
 `e2e/tests/pd3-power-defence-build.spec.ts` (rewritten) and PD-M1.
 PD3c done (2026-12-04, §7.4b): level format adds `structures` (exactly one
-store around the board, walls, fences), `crates` and `newParts`; loads and
+store around the board), `crates` and `newParts`; loads and
 boxes never stand on a structure or a crate (`cell-blocked`), cables may cross
 them. The load kind `turret` became `heat-tower` (a heating resistor, so the
 resistive solver fits it); a defend zone takes any turret kind. `parts.ts`
@@ -385,7 +387,7 @@ they do on a real job.**
 **What the player defends (Q28 update).** The store ("Villanybolt") and its yard.
 - **Stock:** crates are the stock. Crates still standing at dawn become the next
   day's budget, a game-only quantity (§3).
-- **Structures:** walls and fences (from level 1); the warehouse with shelves,
+- **Structures:** the store and the crates (from level 1; walls and fences were removed, Q48); the warehouse with shelves,
   the gate and sandbags (level 2); the container, the motorised shutter and the
   loading dock (level 3).
 - **Structures have no electrical meaning**, except where a part is a load (the
@@ -474,7 +476,7 @@ numbers in the level file).
 
 | Level | Unlocks |
 | --- | --- |
-| 1 | Service connection, board, MCB, 3×1,5 mm² cable, junction box, 3-port connectors, lamp, switch, heat tower, store, crates, wall, fence |
+| 1 | Service connection, board, MCB, 3×1,5 mm² cable, junction box, 3-port connectors, lamp, switch, heat tower, store, crates |
 | 2 | 3×2,5 mm² cable, 5-port connectors, two-way switching, warehouse, gate, sandbags |
 | 3 | Motion sensor, twilight switch, floodlight, generator with changeover switch, motor cannon, motorised shutter and gate, container, loading dock |
 | 4 | RCD, outdoor socket, portable floodlight, emergency lighting, electric fence |
@@ -803,3 +805,6 @@ data and the simulator.
 | Q45 | What a tap on the map does while building | **Decided 2026-12-07:** three modes. **Investigate** (the default): a tap shows what is there (board, load, cable, crate, structure) with the readout's values; a junction box opens its wiring; empty ground does nothing. **Build:** the parts library appears and a tap places the picked part. **Destroy:** a tap removes a load or box with its cables, or a cable; the board asks which circuit, and a cell with several cables asks which one. The library's delete tile is gone |
 | Q46 | Branching off a cable | **Decided 2026-12-07:** in build mode a tap on a cable puts a junction box into it, cutting the cable in two: with the box tool at once, with the cable tool as the start of the branch (the box is placed and paid when the branch is laid). Several cables on the cell: the player picks one. The new box is empty, so the player wires it as any other (Q39): until then the far half is dead |
 | Q47 | Several nights per level, and an economy in step with the enemies | **Decided 2026-12-10** (§7.4c; the user accepted every default: 5 nights, lost crates stay lost, retry from the night's morning, 50 % refund): a level is a campaign of N nights (5 in tier 1) on the same yard. The installation persists. Income per night = night pay + saved crates × value + a bonus for a night without an overload trip; unspent money carries over; removing an earlier part refunds 50 %. Bitten cables must be replaced. Threat grows 20–30 % per night, and a balance check keeps income tied to what the next night needs. A lost night can be retried from its morning |
+| Q48 | Walls and fences | **Decided 2026-12-11:** removed from the game: no `wall` or `fence` structure kind (a level file with one fails `content:check`), no library cards, no map drawing. The yard is the store and the crates, and zombies walk straight to them. The electric fence (tier 4, certified energiser) stays in the catalogue. Plan lines below that mention walls (the wall breaker, routing on walls) are future ideas and need a rethink before they are built |
+| Q49 | A 1 m grid | **Decided 2026-12-11:** the map is made of 1 m cells (`cellLength_m: 1`). `t1-first-light` keeps its real yard, 36 × 36 m, so it is 36 × 36 cells; every cell quantity is ×3: coordinates, the store (12 × 6), speeds (1,8 and 2,4 cells/s), the lamp radius (9) and the turret range (15). A crate is still one cell (a crate is about a metre). Money is ×3 too, so a cable costs 1 or 2 credits per metre and everything else costs three times what it did (budget 360, lamp 15, heat tower 45 and 75, breaker 30 and 42, box 9, night pay 75, crate 15); balance and cable lengths are unchanged. The map zooms and pans (§7.2); the canvas bitmap is capped at a density of 2. Schema caps rose to a 64 × 64 grid, range and radius 40 cells, speed 30 cells/s |
+| Q50 | The game in the main navigation | **Decided 2026-12-11:** the game is a root-level tab, "Játék", on the phone bar and the desktop header, in the place of "Szimulátor" (students: Kezdőlap · Tananyag · Számolás · Játék · Profil). The simulator stays on the home page and the topic hubs. Teachers and admins keep "Tanári" (five tabs) and reach the game from the home page. Guests see no game tab (it needs a login). The URLs stay `/:locale/game/power-defence/...`; the tab opens the level list and is active on every page below it. Plan §3.2 and Q24 are updated |

@@ -40,8 +40,6 @@ export const PART_CATALOGUE: readonly CatalogPart[] = [
   { id: "heat-tower", category: "turrets", unlockTier: 1, topicId: "power-and-energy" },
   { id: "store", category: "structures", unlockTier: 1 },
   { id: "crates", category: "structures", unlockTier: 1 },
-  { id: "wall", category: "structures", unlockTier: 1 },
-  { id: "fence", category: "structures", unlockTier: 1 },
   // Tier 2
   { id: "two-way-switch", category: "lighting", unlockTier: 2, topicId: "lighting-circuits" },
   { id: "warehouse", category: "structures", unlockTier: 2 },
@@ -81,7 +79,7 @@ export const catalogPart = (id: string): CatalogPart | undefined => PART_CATALOG
 
 /**
  * Parts the build mode can place today (PD3b). The others are drawn as map
- * pieces (store, crates, walls), or wait for their PD task.
+ * pieces (store, crates), or wait for their PD task.
  */
 const PLAYABLE_PARTS: ReadonlySet<string> = new Set(["lamp", "heat-tower", "mcb", "cable", "junction-box", "connector"]);
 

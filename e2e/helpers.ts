@@ -81,21 +81,27 @@ export async function solveTask(page: Page) {
 }
 
 /**
- * Taps the centre of a grid cell of the power-defence canvas. The map can be
- * wider than a phone (it scrolls sideways), so the cell's column is scrolled into view first.
+ * Taps the centre of a grid cell of the power-defence canvas. The map is
+ * bigger than its box on a phone (it pans by scrolling, Q49), so the box is
+ * scrolled until the cell is in the middle first.
  */
 export async function tapCell(canvas: Locator, x: number, y: number) {
   const size = Number(await canvas.getAttribute("data-cell-size"));
-  const position = { x: x * size + size / 2, y: y * size + size / 2 };
-  await canvas.evaluate((element, left) => {
-    for (let node = element.parentElement; node; node = node.parentElement) {
-      if (node.scrollWidth > node.clientWidth) {
-        node.scrollLeft = left - node.clientWidth / 2;
-        break;
-      }
+  const at = { x: x * size + size / 2, y: y * size + size / 2 };
+  const point = await canvas.evaluate((element, target) => {
+    const box = element.parentElement?.parentElement;
+    if (box && (box.scrollWidth > box.clientWidth || box.scrollHeight > box.clientHeight)) {
+      box.scrollLeft = target.x - box.clientWidth / 2;
+      box.scrollTop = target.y - box.clientHeight / 2;
+      // The sticky header and footer must not cover the box.
+      box.scrollIntoView({ block: "center", inline: "nearest" });
+    } else {
+      element.scrollIntoView({ block: "center", inline: "nearest" });
     }
-  }, position.x);
-  await canvas.tap({ position });
+    const rect = element.getBoundingClientRect();
+    return { x: rect.left + target.x, y: rect.top + target.y };
+  }, at);
+  await canvas.page().touchscreen.tap(point.x, point.y);
 }
 
 /** Build mode, then a part from the library: its category chip, then its tile (tapping it again puts it back). */
@@ -155,28 +161,28 @@ export const straightThrough = (cableIds: string[]) =>
  */
 export async function buildFirstLight(page: Page, canvas: Locator, x1Wiring = straightThrough(["k1", "k2", "k3", "k4"])) {
   await pickPart(page, "lighting", "load-lamp-115");
-  await tapCell(canvas, 1, 2);
-  await tapCell(canvas, 10, 2);
-  await tapCell(canvas, 1, 9);
+  await tapCell(canvas, 4, 7);
+  await tapCell(canvas, 31, 7);
+  await tapCell(canvas, 4, 28);
   await pickPart(page, "turrets", "load-heat-tower-690");
-  await tapCell(canvas, 10, 9);
+  await tapCell(canvas, 31, 28);
 
   await pickPart(page, "distribution", "breaker-b10");
-  await tapCell(canvas, 5, 6);
+  await tapCell(canvas, 16, 19);
 
   await pickPart(page, "wiring", "box");
-  await tapCell(canvas, 6, 9);
-  await tapCell(canvas, 6, 2);
+  await tapCell(canvas, 19, 28);
+  await tapCell(canvas, 19, 7);
 
   await pickPart(page, "wiring", "cable-cu-1.5");
-  await runCable(page, canvas, [5, 6], [6, 9]);
-  await runCable(page, canvas, [6, 9], [1, 9]);
-  await runCable(page, canvas, [6, 9], [10, 9]);
-  await runCable(page, canvas, [6, 9], [6, 2]);
-  await runCable(page, canvas, [6, 2], [1, 2]);
-  await runCable(page, canvas, [6, 2], [10, 2]);
+  await runCable(page, canvas, [16, 19], [19, 28]);
+  await runCable(page, canvas, [19, 28], [4, 28]);
+  await runCable(page, canvas, [19, 28], [31, 28]);
+  await runCable(page, canvas, [19, 28], [19, 7]);
+  await runCable(page, canvas, [19, 7], [4, 7]);
+  await runCable(page, canvas, [19, 7], [31, 7]);
 
   await pickPart(page, "wiring", "box");
-  await wireBox(page, canvas, [6, 9], x1Wiring);
-  await wireBox(page, canvas, [6, 2], straightThrough(["k4", "k5", "k6"]));
+  await wireBox(page, canvas, [19, 28], x1Wiring);
+  await wireBox(page, canvas, [19, 7], straightThrough(["k4", "k5", "k6"]));
 }

@@ -7,7 +7,7 @@
     "home": "Kezdőlap",
     "lessons": "Tananyag",
     "calculators": "Számolás",
-    "simulator": "Szimulátor",
+    "game": "Játék",
     "account": "Profil",
     "login": "Belépés",
     "logout": "Kijelentkezés",
@@ -1365,8 +1365,8 @@
       "breaker": "Koppints az elosztóra: oda kerül a kismegszakító. Minden kismegszakító egy új áramkör.",
       "box": "Koppints egy üres mezőre vagy egy kábelre a kötődoboz lerakásához, vagy egy meglévő dobozra a bekötéséhez.",
       "cancelStart": "Kezdőpont elvetése",
-      "canvasLabel": "Az udvar alaprajza: a bolt az elosztóval, falak, ládák, fogyasztók, kötődobozok és kábelek",
-      "legend": "Egy rácslépés {{length}} kábel. A kábel átvezethető falon és ládán, de alkatrész nem kerülhet rájuk.",
+      "canvasLabel": "Az udvar alaprajza: a bolt az elosztóval, ládák, fogyasztók, kötődobozok és kábelek",
+      "legend": "Egy rácslépés {{length}} kábel. A kábel átvezethető a boltón és a ládán, de alkatrész nem kerülhet rájuk. Nagyíts a mezők pontos kiválasztásához, húzással tologathatod a térképet.",
       "title": "Tervezés",
       "eyebrow": "Nappal · tervezés · {{tier}}. szint",
       "budgetStock": "Keret · készlet",
@@ -1418,7 +1418,7 @@
       "fed-twice": "Egy dobozhoz vagy fogyasztóhoz két betápláló kábel fut.",
       "feed-cycle": "A kötődobozok körbe táplálják egymást.",
       "over-budget": "A terv túllépi a keretet.",
-      "cell-blocked": "Egy alkatrész épületen, falon, kerítésen vagy ládán áll.",
+      "cell-blocked": "Egy alkatrész a boltban vagy egy ládán áll.",
       "wire-invalid": "Egy kötődobozban olyan vezeték van bekötve, amelynek a kábele már nincs ott."
     },
     "powerOn": {
@@ -1524,12 +1524,15 @@
       "cable-wrong-start": "Kábel csak az elosztóból, egy kötődobozból vagy egy meglévő kábelről indulhat.",
       "cable-wrong-end": "A kábelnek egy kötődobozban vagy egy fogyasztónál kell végződnie. Kábelt nem lehet csak úgy a levegőben elvágni.",
       "already-fed": "Ide már fut egy betápláló kábel. Egy dobozba vagy fogyasztóhoz csak egy kábel érkezhet; elágazni a kötődobozból lehet.",
-      "cell-blocked": "Ide nem tehetsz alkatrészt: épület, fal, kerítés vagy láda áll rajta. A kábel átvezethető rajta.",
+      "cell-blocked": "Ide nem tehetsz alkatrészt: a bolt vagy egy láda áll rajta. A kábel átvezethető rajta.",
       "cable-onto-cable": "Meglévő kábelre nem köthetsz rá egy másik betápot. Elágazáshoz fordítva rakd: előbb koppints a kábelre, utána a fogyasztóra."
     },
     "eyebrow": "Gyakorló játék · villanybolt",
     "map": {
-      "store": "VILLANYBOLT"
+      "store": "VILLANYBOLT",
+      "zoomIn": "Nagyítás",
+      "zoomOut": "Kicsinyítés",
+      "zoomFit": "Az egész udvar"
     },
     "inspector": {
       "title": "Tervezési hibák",
@@ -1609,12 +1612,6 @@
       },
       "crates": {
         "name": "Ládák"
-      },
-      "wall": {
-        "name": "Fal"
-      },
-      "fence": {
-        "name": "Kerítés"
       },
       "two-way-switch": {
         "name": "Váltókapcsoló"
@@ -1814,7 +1811,6 @@
       "light": "Fénykör",
       "range": "Hatótáv",
       "damage": "Sebzés",
-      "cells": "{{n}} cella",
       "perSecond": "{{n}} / mp",
       "turretNote": "Teljes teljesítményen. A torony csak a megvilágított zombira lő.",
       "cable": "Kábel",
@@ -1822,14 +1818,10 @@
       "crateText_one": "Ezt véded: a zombik megpróbálják elvinni. Most {{count}} láda van az udvaron.",
       "crateText_other": "Ezt véded: a zombik megpróbálják elvinni. Most {{count}} láda van az udvaron.",
       "structure": {
-        "store": "Villanybolt",
-        "wall": "Fal",
-        "fence": "Kerítés"
+        "store": "Villanybolt"
       },
       "structureText": {
-        "store": "Itt van az elosztó. Ha a zombik éjjel ledöntik a boltot, vége az éjszakának.",
-        "wall": "A zombik nem jutnak át rajta, kerülniük kell. Kábelt átvezethetsz rajta, alkatrész nem kerülhet rá.",
-        "fence": "A zombik nem jutnak át rajta, kerülniük kell. Kábelt átvezethetsz rajta, alkatrész nem kerülhet rá."
+        "store": "Itt van az elosztó. Ha a zombik éjjel ledöntik a boltot, vége az éjszakának."
       }
     },
     "remove": {

@@ -1,13 +1,25 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { ActionIcon, Group } from "@mantine/core";
+import { useTranslation } from "react-i18next";
 import type { Application, Graphics } from "pixi.js";
 import type { powerDefence } from "@elektro/shared";
 import { GAME, GAME_HEX } from "./game-theme";
 
 type Cell = powerDefence.Cell;
 
-/** At least the app's touch target (docs/POWER_DEFENCE.md §7.2: ≥ 44 px cells). */
-const MIN_CELL_PX = 44;
-const MAX_CELL_PX = 64;
+/**
+ * Zoom (docs/POWER_DEFENCE.md §7.2, Q49): the map has 1 m cells, so the whole
+ * yard does not fit a phone at a tappable size. The cell size runs from "the
+ * yard fits the width" up to the app's touch target; the player zooms with
+ * the buttons and pans by swiping the map. The interactive map opens at a
+ * working size, the briefing preview shows the whole yard.
+ */
+const MAX_CELL_PX = 44;
+const WORKING_CELL_PX = 28;
+const MIN_FIT_PX = 6;
+const ZOOM_FACTOR = 1.3;
+/** The canvas bitmap is kept small: 36 cells at 44 px and a density of 3 would be 40 million pixels. */
+const MAX_DENSITY = 2;
 
 export interface CanvasLoad {
   id: string;
@@ -85,6 +97,7 @@ export interface PowerDefenceCanvasProps {
  * only: in the day on every edit, at night on every simulation step.
  */
 export function PowerDefenceCanvas(props: PowerDefenceCanvasProps) {
+  const outer = useRef<HTMLDivElement>(null);
   const host = useRef<HTMLDivElement>(null);
   const app = useRef<Application | null>(null);
   const layers = useRef<{ base: Graphics; glow: Graphics; top: Graphics } | null>(null);
@@ -93,22 +106,59 @@ export function PowerDefenceCanvas(props: PowerDefenceCanvasProps) {
   useEffect(() => {
     latest.current = props;
   });
-  const [cellPx, setCellPx] = useState(MIN_CELL_PX);
+  const scroller = useRef<HTMLDivElement>(null);
+  const interactive = props.onCellTap !== undefined;
+  const { t } = useTranslation();
   const [ready, setReady] = useState(false);
+  // The width of the map's column decides what "the whole yard" means.
+  const [width, setWidth] = useState(0);
+  const [zoomed, setZoomed] = useState<number | null>(null);
+  const fitPx = Math.max(MIN_FIT_PX, Math.min(MAX_CELL_PX, Math.floor(width / props.grid.width)));
+  const cellPx = interactive ? Math.max(fitPx, Math.min(MAX_CELL_PX, zoomed ?? WORKING_CELL_PX)) : fitPx;
+  // What to keep in the middle of the view when the zoom changes, in cell units.
+  const anchor = useRef<{ x: number; y: number } | null>(null);
 
-  // Cell size follows the available width, never below the touch target.
   useEffect(() => {
-    const element = host.current?.parentElement;
+    const element = outer.current;
     if (!element) return;
-    const measure = () => {
-      const fit = Math.floor(element.clientWidth / latest.current.grid.width);
-      setCellPx(Math.max(MIN_CELL_PX, Math.min(MAX_CELL_PX, fit)));
-    };
+    const measure = () => setWidth(element.clientWidth);
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(element);
     return () => observer.disconnect();
   }, []);
+
+  const zoomTo = (target: number) => {
+    const view = scroller.current;
+    if (view) {
+      anchor.current = {
+        x: (view.scrollLeft + view.clientWidth / 2) / cellPx,
+        y: (view.scrollTop + view.clientHeight / 2) / cellPx,
+      };
+    }
+    setZoomed(Math.max(fitPx, Math.min(MAX_CELL_PX, Math.round(target))));
+  };
+
+  // After a zoom: the middle of the view stays where it was.
+  useLayoutEffect(() => {
+    const view = scroller.current;
+    const at = anchor.current;
+    if (!view || !at) return;
+    anchor.current = null;
+    view.scrollLeft = at.x * cellPx - view.clientWidth / 2;
+    view.scrollTop = at.y * cellPx - view.clientHeight / 2;
+  }, [cellPx]);
+
+  // The first view of an interactive map is on the board.
+  const opened = useRef(false);
+  useEffect(() => {
+    const view = scroller.current;
+    if (!ready || !view || !interactive || opened.current || width === 0) return;
+    opened.current = true;
+    const [bx, by] = latest.current.board.cell;
+    view.scrollLeft = (bx + 0.5) * cellPx - view.clientWidth / 2;
+    view.scrollTop = (by + 0.5) * cellPx - view.clientHeight / 2;
+  }, [ready, interactive, width, cellPx]);
 
   useEffect(() => {
     let cancelled = false;
@@ -124,7 +174,7 @@ export function PowerDefenceCanvas(props: PowerDefenceCanvasProps) {
         // The 2D canvas renderer, not WebGL: the WebGL map was left unpainted
         // after scrolling, with stale copies of the page showing in its place.
         preference: "canvas",
-        resolution: window.devicePixelRatio || 1,
+        resolution: Math.min(window.devicePixelRatio || 1, MAX_DENSITY),
         autoDensity: true,
         // The board is static between taps: no 60 fps ticker, one render per change.
         autoStart: false,
@@ -183,26 +233,6 @@ export function PowerDefenceCanvas(props: PowerDefenceCanvasProps) {
     const centre = (cell: Cell) => [cell[0] * size + size / 2, cell[1] * size + size / 2] as const;
     const area = (from: Cell, to: Cell) =>
       [from[0] * size, from[1] * size, (to[0] - from[0] + 1) * size, (to[1] - from[1] + 1) * size] as const;
-    /** A dashed rectangle: Pixi has no dash, so the sides are drawn in pieces. */
-    const dashedRect = (x: number, y: number, w: number, h: number, color: number, width = 2) => {
-      const dash = 6;
-      const gap = 5;
-      const side = (x0: number, y0: number, x1: number, y1: number) => {
-        const length = Math.hypot(x1 - x0, y1 - y0);
-        for (let s = 0; s < length; s += dash + gap) {
-          const e = Math.min(length, s + dash);
-          g.moveTo(x0 + ((x1 - x0) * s) / length, y0 + ((y1 - y0) * s) / length).lineTo(
-            x0 + ((x1 - x0) * e) / length,
-            y0 + ((y1 - y0) * e) / length,
-          );
-        }
-        g.stroke({ width, color });
-      };
-      side(x, y, x + w, y);
-      side(x + w, y, x + w, y + h);
-      side(x + w, y + h, x, y + h);
-      side(x, y + h, x, y);
-    };
 
     g.clear();
     glow.clear();
@@ -214,15 +244,7 @@ export function PowerDefenceCanvas(props: PowerDefenceCanvasProps) {
 
     for (const structure of structures) {
       const [x, y, w, h] = area(structure.from, structure.to);
-      if (structure.kind === "store") {
-        g.rect(x + 2, y + 2, w - 4, h - 4).fill(GAME_HEX.panel).stroke({ width: 2, color: GAME_HEX.text });
-      } else if (structure.kind === "wall") {
-        g.rect(x + 3, y + size * 0.3, w - 6, h - size * 0.6)
-          .fill(GAME_HEX.structureFill)
-          .stroke({ width: 2, color: GAME_HEX.structure });
-      } else {
-        dashedRect(x + 3, y + size * 0.42, w - 6, h - size * 0.84, GAME_HEX.structure);
-      }
+      g.rect(x + 2, y + 2, w - 4, h - 4).fill(GAME_HEX.panel).stroke({ width: 2, color: GAME_HEX.text });
     }
 
     // Crates: rounded and taped, so they never read as zombie squares.
@@ -379,9 +401,49 @@ export function PowerDefenceCanvas(props: PowerDefenceCanvasProps) {
   );
 
   return (
-    <div style={{ width: "100%", overflowX: "auto" }}>
-      <div ref={host} style={{ position: "relative", width: grid.width * cellPx, lineHeight: 0 }}>
-        {ready && store && tag("store", store.from, labels.store, GAME.text)}
+    <div ref={outer} style={{ width: "100%" }}>
+      {interactive && (
+        <Group gap="xs" justify="flex-end" mb="xs">
+          <ActionIcon
+            variant="default"
+            size={44}
+            aria-label={t("powerDefence.map.zoomOut")}
+            data-testid="pd-zoom-out"
+            disabled={cellPx <= fitPx}
+            onClick={() => zoomTo(cellPx / ZOOM_FACTOR)}
+          >
+            −
+          </ActionIcon>
+          <ActionIcon
+            variant="default"
+            size={44}
+            aria-label={t("powerDefence.map.zoomIn")}
+            data-testid="pd-zoom-in"
+            disabled={cellPx >= MAX_CELL_PX}
+            onClick={() => zoomTo(cellPx * ZOOM_FACTOR)}
+          >
+            +
+          </ActionIcon>
+          <ActionIcon
+            variant="default"
+            size={44}
+            aria-label={t("powerDefence.map.zoomFit")}
+            data-testid="pd-zoom-fit"
+            disabled={cellPx <= fitPx}
+            onClick={() => zoomTo(fitPx)}
+          >
+            ⤢
+          </ActionIcon>
+        </Group>
+      )}
+      {/* The map pans by swiping this box (native scrolling, no custom gesture). */}
+      <div
+        ref={scroller}
+        style={{ overflow: interactive ? "auto" : "hidden", maxHeight: interactive ? "70vh" : undefined, borderRadius: 12 }}
+      >
+        <div ref={host} style={{ position: "relative", width: grid.width * cellPx, lineHeight: 0 }}>
+          {ready && store && tag("store", store.from, labels.store, GAME.text)}
+        </div>
       </div>
     </div>
   );

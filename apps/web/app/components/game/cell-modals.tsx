@@ -133,14 +133,14 @@ export function CellInfoModal(props: {
           {option.kind === "lamp" && level.night && (
             <Row
               label={t("powerDefence.info.light")}
-              value={t("powerDefence.info.cells", { n: formatNumber(level.night.lamp.radius_cells, locale) })}
+              value={metres(level.night.lamp.radius_cells * level.grid.cellLength_m)}
             />
           )}
           {turret && (
             <>
               <Row
                 label={t("powerDefence.info.range")}
-                value={t("powerDefence.info.cells", { n: formatNumber(turret.range_cells, locale) })}
+                value={metres(turret.range_cells * level.grid.cellLength_m)}
               />
               <Row
                 label={t("powerDefence.info.damage")}

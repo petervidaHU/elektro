@@ -77,7 +77,7 @@ export type ZombieKind = (typeof ZOMBIE_KINDS)[number];
  */
 const zombieSchema = z.object({
   health: positive.max(1000),
-  speed_cellsPerS: positive.max(10),
+  speed_cellsPerS: positive.max(30),
   /** Damage to the store per second while at it. */
   damagePerS: positive.max(1000),
   /** How long carrying a crate off takes once at it (default 0: at once). */
@@ -92,9 +92,9 @@ export const nightRulesSchema = z.object({
   storeHealth: positive.max(10_000),
   zombies: z.object(Object.fromEntries(ZOMBIE_KINDS.map((kind) => [kind, zombieSchema.optional()])) as Record<ZombieKind, z.ZodOptional<typeof zombieSchema>>),
   /** Lit radius of a lamp at its rated power, in cells; it follows delivered power. */
-  lamp: z.object({ radius_cells: positive.max(12) }),
+  lamp: z.object({ radius_cells: positive.max(40) }),
   /** Per turret load option, at rated power: reach in cells and damage per second (game-only). */
-  turrets: z.record(idSchema, z.object({ range_cells: positive.max(12), damagePerS: positive.max(1000) })),
+  turrets: z.record(idSchema, z.object({ range_cells: positive.max(40), damagePerS: positive.max(1000) })),
 });
 export type NightRules = z.infer<typeof nightRulesSchema>;
 
@@ -117,7 +117,7 @@ export type Night = z.infer<typeof nightSchema>;
  * only take up cells, so no load or junction box stands on them. Cables may
  * cross them. The store houses the meter and the board.
  */
-export const STRUCTURE_KINDS = ["store", "wall", "fence"] as const;
+export const STRUCTURE_KINDS = ["store"] as const;
 export type StructureKind = (typeof STRUCTURE_KINDS)[number];
 
 /**
@@ -206,9 +206,9 @@ export const levelSchema = z.object({
   topics: z.array(z.enum(TOPIC_IDS)).min(1),
   requiresTables: z.array(z.enum(requiredTableKeys)),
   grid: z.object({
-    width: z.number().int().min(2).max(16),
-    height: z.number().int().min(2).max(24),
-    /** Route length of one grid step, m (job spec). */
+    width: z.number().int().min(2).max(64),
+    height: z.number().int().min(2).max(64),
+    /** Route length of one grid step, m (job spec). Levels use 1 m cells (Q49). */
     cellLength_m: positive,
   }),
   board: z.object({
@@ -246,7 +246,7 @@ export const levelSchema = z.object({
       }),
     )
     .min(1),
-  /** The store yard: exactly one store (around the board), walls and fences; corners inclusive. */
+  /** The store yard: exactly one store (around the board); corners inclusive. */
   structures: z
     .array(z.object({ id: idSchema, kind: z.enum(STRUCTURE_KINDS), from: cellSchema, to: cellSchema }))
     .max(MAX_PARTS * 2),

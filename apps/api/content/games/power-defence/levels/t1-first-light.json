@@ -7,14 +7,14 @@
   ],
   "requiresTables": [],
   "grid": {
-    "width": 12,
-    "height": 12,
-    "cellLength_m": 3
+    "width": 36,
+    "height": 36,
+    "cellLength_m": 1
   },
   "board": {
     "cell": [
-      5,
-      6
+      16,
+      19
     ],
     "slots": 12
   },
@@ -34,14 +34,14 @@
       "rating_A": 10,
       "overloadTripCurrent_A": 14.5,
       "instantTripCurrent_A": 50,
-      "cost": 10
+      "cost": 30
     },
     {
       "id": "b16",
       "rating_A": 16,
       "overloadTripCurrent_A": 23.2,
       "instantTripCurrent_A": 80,
-      "cost": 14
+      "cost": 42
     }
   ],
   "cableOptions": [
@@ -63,19 +63,19 @@
       "id": "lamp-115",
       "kind": "lamp",
       "power_W": 115,
-      "cost": 5
+      "cost": 15
     },
     {
       "id": "heat-tower-690",
       "kind": "heat-tower",
       "power_W": 690,
-      "cost": 15
+      "cost": 45
     },
     {
       "id": "heat-tower-1000",
       "kind": "heat-tower",
       "power_W": 1000,
-      "cost": 25
+      "cost": 75
     }
   ],
   "structures": [
@@ -83,87 +83,39 @@
       "id": "store",
       "kind": "store",
       "from": [
-        4,
-        5
+        12,
+        15
       ],
       "to": [
-        7,
-        6
-      ]
-    },
-    {
-      "id": "wall-west",
-      "kind": "wall",
-      "from": [
-        0,
-        5
-      ],
-      "to": [
-        0,
-        6
-      ]
-    },
-    {
-      "id": "wall-east",
-      "kind": "wall",
-      "from": [
-        11,
-        5
-      ],
-      "to": [
-        11,
-        6
-      ]
-    },
-    {
-      "id": "fence-north",
-      "kind": "fence",
-      "from": [
-        5,
-        0
-      ],
-      "to": [
-        6,
-        0
-      ]
-    },
-    {
-      "id": "fence-south",
-      "kind": "fence",
-      "from": [
-        5,
-        11
-      ],
-      "to": [
-        6,
-        11
+        23,
+        20
       ]
     }
   ],
   "crates": [
     [
-      3,
-      5
+      10,
+      16
     ],
     [
-      3,
-      6
+      10,
+      19
     ],
     [
-      8,
-      5
+      25,
+      16
     ],
     [
-      8,
-      6
+      25,
+      19
     ],
     [
-      4,
-      7
+      13,
+      22
     ],
     [
-      7,
-      7
+      22,
+      22
     ]
   ],
   "newParts": [
@@ -175,13 +127,13 @@
     "heat-tower"
   ],
   "junctionBox": {
-    "cost": 3
+    "cost": 9
   },
   "economy": {
-    "startBudget": 120,
-    "nightPay": 25,
-    "crateValue": 5,
-    "cleanBonus": 10,
+    "startBudget": 360,
+    "nightPay": 75,
+    "crateValue": 15,
+    "cleanBonus": 30,
     "refundRate": 0.5
   },
   "referenceCampaign": [
@@ -205,32 +157,32 @@
           "id": "l1",
           "optionId": "lamp-115",
           "cell": [
-            5,
-            3
+            16,
+            10
           ]
         },
         {
           "id": "l2",
           "optionId": "lamp-115",
           "cell": [
-            2,
-            6
+            7,
+            19
           ]
         },
         {
           "id": "l3",
           "optionId": "lamp-115",
           "cell": [
-            9,
-            6
+            28,
+            19
           ]
         },
         {
           "id": "t1",
           "optionId": "heat-tower-690",
           "cell": [
-            5,
-            8
+            16,
+            25
           ]
         }
       ],
@@ -238,8 +190,8 @@
         {
           "id": "x1",
           "cell": [
-            5,
-            4
+            16,
+            13
           ],
           "connectors": [
             {
@@ -300,12 +252,12 @@
           "cableOptionId": "cu-1.5",
           "route": [
             [
-              5,
-              6
+              16,
+              19
             ],
             [
-              5,
-              4
+              16,
+              13
             ]
           ]
         },
@@ -314,12 +266,12 @@
           "cableOptionId": "cu-1.5",
           "route": [
             [
-              5,
-              4
+              16,
+              13
             ],
             [
-              5,
-              3
+              16,
+              10
             ]
           ]
         },
@@ -328,16 +280,16 @@
           "cableOptionId": "cu-1.5",
           "route": [
             [
-              5,
-              4
+              16,
+              13
             ],
             [
-              2,
-              4
+              7,
+              13
             ],
             [
-              2,
-              6
+              7,
+              19
             ]
           ]
         },
@@ -346,12 +298,12 @@
           "cableOptionId": "cu-1.5",
           "route": [
             [
-              5,
-              6
+              16,
+              19
             ],
             [
-              9,
-              6
+              28,
+              19
             ]
           ],
           "circuitId": "c3"
@@ -362,12 +314,12 @@
           "cableOptionId": "cu-1.5",
           "route": [
             [
-              5,
-              6
+              16,
+              19
             ],
             [
-              5,
-              8
+              16,
+              25
             ]
           ]
         }
@@ -378,7 +330,7 @@
     "Kismegszakítók (B jelleggörbe, MSZ EN 60898-1): túlterhelési kioldóáram = 1,45 · In (B10: 14,5 A; B16: 23,2 A; B25 főkapcsoló: 36,25 A) – előtöltött érték, forrás alapján ellenőrizendő",
     "Kismegszakítók pillanatkioldása (B jelleggörbe): legkésőbb 5 · In-nél (B10: 50 A; B16: 80 A; B25: 125 A) – előtöltött érték, forrás alapján ellenőrizendő",
     "Hurokimpedancia az elosztónál: 0,5 Ω (a feladat adata, nem szabványérték)",
-    "Egy rácslépés 3 m kábelhossz (a feladat adata)",
+    "Egy rácslépés 1 m kábelhossz (a feladat adata)",
     "Kötődobozok összekötői (WAGO-típusú): a játék ideálisnak veszi őket (nincs ellenállás, nincs névleges áram), és bármennyi vezeték kerülhet egybe – játékbeli egyszerűsítés",
     "Bekötési hibák következményei bekapcsoláskor (L–N rövidzárlat, L–PE zárlat a védővezetőn át és a zárlati áram a feladat hurokimpedanciájából, N–PE összekötés, felcserélt L–N, hiányzó vagy feszültség alá kerülő PE, N nélküli fogyasztó) – tanári ellenőrzésre vár (Q37)",
     "Valós bekötésre vonatkozó állítások az alkatrész-kártyákon és a tervezési hibaüzenetekben (Q37), pl. a hőtorony fűtőellenállásként ohmos fogyasztó – tanári ellenőrzésre vár",
@@ -391,27 +343,27 @@
     "zombies": {
       "walker": {
         "health": 10,
-        "speed_cellsPerS": 0.6,
+        "speed_cellsPerS": 1.8,
         "damagePerS": 1.5,
         "carryTime_s": 4
       },
       "cable-biter": {
         "health": 6,
-        "speed_cellsPerS": 0.8,
+        "speed_cellsPerS": 2.4,
         "damagePerS": 1.5,
         "biteTime_s": 3
       }
     },
     "lamp": {
-      "radius_cells": 3
+      "radius_cells": 9
     },
     "turrets": {
       "heat-tower-690": {
-        "range_cells": 5,
+        "range_cells": 15,
         "damagePerS": 6
       },
       "heat-tower-1000": {
-        "range_cells": 5,
+        "range_cells": 15,
         "damagePerS": 9
       }
     }

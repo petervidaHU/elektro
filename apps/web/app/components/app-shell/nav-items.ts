@@ -3,7 +3,7 @@ import { localePath } from "../../i18n/locale";
 import type { IconName } from "../icons";
 
 export interface NavItem {
-  key: "home" | "lessons" | "calculators" | "simulator" | "teacher" | "account" | "login";
+  key: "home" | "lessons" | "calculators" | "game" | "teacher" | "account" | "login";
   /** Path below the locale prefix. */
   path: string;
   /** i18next key of the label. */
@@ -30,11 +30,12 @@ const CALCULATORS: NavItem = {
   labelKey: "nav.calculators",
   icon: "calculator",
 };
-const SIMULATOR: NavItem = {
-  key: "simulator",
-  path: "simulator",
-  labelKey: "nav.simulator",
-  icon: "gauge",
+/** The power-defence game (docs/POWER_DEFENCE.md, Q50): its level list, and every page below it. */
+const GAME: NavItem = {
+  key: "game",
+  path: "game/power-defence",
+  labelKey: "nav.game",
+  icon: "gamepad",
 };
 /** Teachers and admins: students, review queue, reports, insights (plan §3.3). */
 const TEACHER: NavItem = {
@@ -49,16 +50,16 @@ const LOGIN: NavItem = { key: "login", path: "login", labelKey: "nav.login", ico
 
 /**
  * The main navigation (docs/DEVELOPMENT_PLAN.md §3.2). Guests get the public
- * areas plus login; signed-in users get the simulator and their profile.
- * Teachers and admins swap the simulator tab for their own area (the
- * simulator stays on the home page); the bar keeps five tabs on a phone.
+ * areas plus login; students get the game and their profile. Teachers and
+ * admins swap the game tab for their own area (the game and the simulator stay
+ * on the home page); the bar keeps five tabs on a phone (Q24, Q50).
  */
 export function navItems(user: { role: Role } | null): NavItem[] {
   if (!user) {
     return [HOME, LESSONS, CALCULATORS, LOGIN];
   }
   return user.role === "student"
-    ? [HOME, LESSONS, CALCULATORS, SIMULATOR, ACCOUNT]
+    ? [HOME, LESSONS, CALCULATORS, GAME, ACCOUNT]
     : [HOME, LESSONS, CALCULATORS, TEACHER, ACCOUNT];
 }
 

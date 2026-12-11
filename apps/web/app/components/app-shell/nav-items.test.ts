@@ -12,17 +12,17 @@ describe("navItems", () => {
     ]);
   });
 
-  it("gives students the simulator and their profile instead of login", () => {
+  it("gives students the game and their profile instead of login", () => {
     expect(navItems({ role: "student" }).map((item) => item.key)).toEqual([
       "home",
       "lessons",
       "calculators",
-      "simulator",
+      "game",
       "account",
     ]);
   });
 
-  it("gives teachers and admins their own area in place of the simulator", () => {
+  it("gives teachers and admins their own area in place of the game", () => {
     for (const role of ["teacher", "admin"] as const) {
       expect(navItems({ role }).map((item) => item.key)).toEqual([
         "home",
@@ -45,6 +45,22 @@ describe("navItems", () => {
   it("matches the home tab exactly, so it is not active on every page", () => {
     const home = navItems(null).find((item) => item.key === "home");
     expect(home).toMatchObject({ path: "", end: true });
+  });
+});
+
+describe("game tab", () => {
+  it("stays active on the level list, a level, the build and a night", () => {
+    const game = navItems({ role: "student" }).find((item) => item.key === "game")!;
+    expect(game).toMatchObject({ path: "game/power-defence", icon: "gamepad" });
+    for (const path of [
+      "/hu/game/power-defence",
+      "/hu/game/power-defence/t1-first-light",
+      "/hu/game/power-defence/t1-first-light/build",
+      "/hu/game/power-defence/runs/r1/night",
+    ]) {
+      expect(isNavItemActive(game, "hu", path), path).toBe(true);
+    }
+    expect(isNavItemActive(game, "hu", "/hu/simulator")).toBe(false);
   });
 });
 

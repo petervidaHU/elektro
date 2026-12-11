@@ -49,7 +49,7 @@ test("PD4: the night after power-on, played by touch, ends in the results and Hi
   await expect(breaker).toHaveAttribute("data-state", "on");
 
   // Shedding a load: tap the lamp in the corner on the map, then switch it back on from the list.
-  await tapCell(page.getByTestId("pd-night-map"), 1, 2);
+  await tapCell(page.getByTestId("pd-night-map"), 4, 7);
   const lamp = page.getByTestId("pd-night-load-l1");
   await expect(lamp).toHaveText(hu.powerDefence.night.loadOn);
   await lamp.tap();
